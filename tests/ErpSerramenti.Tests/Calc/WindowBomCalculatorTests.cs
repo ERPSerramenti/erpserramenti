@@ -1,0 +1,201 @@
+using ErpSerramenti.Calc.Bom;
+using ErpSerramenti.Domain.Profiles;
+using Xunit;
+
+namespace ErpSerramenti.Tests.Calc;
+
+public sealed class WindowBomCalculatorTests
+{
+    private static readonly ProfileSpec Frame = new(1, "T60", new ProfileDimensions(60, 70, 0, 0, 20, 2), 1.5m, 3m);
+    private static readonly ProfileSpec Sash = new(2, "A80", new ProfileDimensions(80, 70, 8, 0, 20, 2), 1.2m, 3m);
+    private static readonly ProfileSpec Bead = new(3, "FV", new ProfileDimensions(15, 20, 0, 0, 0, 0), 0.2m, 0m);
+    private static readonly ProfileSpec Mullion = new(4, "M80", new ProfileDimensions(80, 70, 0, 0, 0, 0), 1.6m, 0m);
+
+    private static readonly WindowBomCalculator Calculator = new();
+
+    private static ProfileCut Cut(BomResult r, ProfileRole role, decimal net) =>
+        r.Cuts.Single(c => c.Role == role && c.NetLengthMm == net);
+
+    [Fact]
+    public void TwoSashMeeting_TwoSashes_CorrectFrameCuts()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var result = Calculator.Calculate(spec);
+
+        var frameH = Cut(result, ProfileRole.Frame, 1200m);
+        Assert.Equal(2, frameH.Quantity);
+        Assert.Equal(1206m, frameH.CutLengthMm);
+        Assert.Equal(45m, frameH.AngleStart);
+        Assert.Equal(45m, frameH.AngleEnd);
+
+        var frameV = Cut(result, ProfileRole.Frame, 1400m);
+        Assert.Equal(2, frameV.Quantity);
+        Assert.Equal(1406m, frameV.CutLengthMm);
+        Assert.Equal(45m, frameV.AngleStart);
+        Assert.Equal(45m, frameV.AngleEnd);
+    }
+
+    [Fact]
+    public void TwoSashMeeting_TwoSashes_CorrectSashCuts()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var result = Calculator.Calculate(spec);
+
+        var sashV = Cut(result, ProfileRole.Sash, 553m);
+        Assert.Equal(4, sashV.Quantity);
+        Assert.Equal(559m, sashV.CutLengthMm);
+
+        var sashH = Cut(result, ProfileRole.Sash, 1296m);
+        Assert.Equal(4, sashH.Quantity);
+        Assert.Equal(1302m, sashH.CutLengthMm);
+    }
+
+    [Fact]
+    public void TwoSashMeeting_TwoSashes_CorrectSashSizes()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var result = Calculator.Calculate(spec);
+
+        Assert.Equal(2, result.Sashes.Count);
+        Assert.All(result.Sashes, s =>
+        {
+            Assert.Equal(553m, s.WidthMm);
+            Assert.Equal(1296m, s.HeightMm);
+        });
+    }
+
+    [Fact]
+    public void TwoSashMeeting_TwoSashes_CorrectGlass()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var result = Calculator.Calculate(spec);
+
+        Assert.Single(result.Glass);
+        Assert.Equal(2, result.Glass[0].Quantity);
+        Assert.Equal(429m, result.Glass[0].WidthMm);
+        Assert.Equal(1172m, result.Glass[0].HeightMm);
+    }
+
+    [Fact]
+    public void TwoSashMeeting_TwoSashes_CorrectGlazingBeadCuts()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var result = Calculator.Calculate(spec);
+
+        var beadV = Cut(result, ProfileRole.GlazingBead, 393m);
+        Assert.Equal(4, beadV.Quantity);
+        Assert.Equal(393m, beadV.CutLengthMm);
+
+        var beadH = Cut(result, ProfileRole.GlazingBead, 1136m);
+        Assert.Equal(4, beadH.Quantity);
+    }
+
+    [Fact]
+    public void TwoSashMeeting_TwoSashes_CorrectTotalWeight()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var result = Calculator.Calculate(spec);
+
+        var weights = new Dictionary<int, decimal> { [1] = 1.5m, [2] = 1.2m, [3] = 0.2m };
+        Assert.Equal(17.992m, result.TotalWeightKg(weights));
+    }
+
+    [Fact]
+    public void FixedWindow_CorrectGlass()
+    {
+        var spec = new WindowSpec(1000, 1000, 0, Frame, null, Bead, null, 0m);
+        var result = Calculator.Calculate(spec);
+
+        Assert.Single(result.Glass);
+        Assert.Equal(1, result.Glass[0].Quantity);
+        Assert.Equal(916m, result.Glass[0].WidthMm);
+        Assert.Equal(916m, result.Glass[0].HeightMm);
+    }
+
+    [Fact]
+    public void FixedWindow_CorrectGlazingBeadCuts()
+    {
+        var spec = new WindowSpec(1000, 1000, 0, Frame, null, Bead, null, 0m);
+        var result = Calculator.Calculate(spec);
+
+        var bead = Cut(result, ProfileRole.GlazingBead, 880m);
+        Assert.Equal(4, bead.Quantity);
+    }
+
+    [Fact]
+    public void FixedWindow_NoSashSizes()
+    {
+        var spec = new WindowSpec(1000, 1000, 0, Frame, null, Bead, null, 0m);
+        var result = Calculator.Calculate(spec);
+
+        Assert.Empty(result.Sashes);
+    }
+
+    [Fact]
+    public void TwoSashWithMullion_CorrectSashSizes()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
+        var result = Calculator.Calculate(spec);
+
+        Assert.Equal(2, result.Sashes.Count);
+        Assert.All(result.Sashes, s =>
+        {
+            Assert.Equal(516m, s.WidthMm);
+            Assert.Equal(1296m, s.HeightMm);
+        });
+    }
+
+    [Fact]
+    public void TwoSashWithMullion_CorrectMullionCut()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
+        var result = Calculator.Calculate(spec);
+
+        var mullion = Cut(result, ProfileRole.Mullion, 1280m);
+        Assert.Equal(1, mullion.Quantity);
+        Assert.Equal(90m, mullion.AngleStart);
+        Assert.Equal(90m, mullion.AngleEnd);
+        Assert.Equal(1280m, mullion.CutLengthMm);
+    }
+
+    [Fact]
+    public void TwoSashWithMullion_NoGlazingBeadCuts()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
+        var result = Calculator.Calculate(spec);
+
+        Assert.DoesNotContain(result.Cuts, c => c.Role == ProfileRole.GlazingBead);
+    }
+
+    [Fact]
+    public void SingleSash_CorrectSashSize()
+    {
+        var spec = new WindowSpec(800, 1200, 1, Frame, Sash, Bead, null, 0m);
+        var result = Calculator.Calculate(spec);
+
+        Assert.Single(result.Sashes);
+        Assert.Equal(696m, result.Sashes[0].WidthMm);
+        Assert.Equal(1096m, result.Sashes[0].HeightMm);
+    }
+
+    [Fact]
+    public void TwoSashWithNullSash_ThrowsArgumentException()
+    {
+        var spec = new WindowSpec(1200, 1400, 2, Frame, null, Bead, null, 10m);
+        Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
+    }
+
+    [Fact]
+    public void ZeroWidth_ThrowsArgumentException()
+    {
+        var spec = new WindowSpec(0, 1400, 2, Frame, Sash, Bead, null, 10m);
+        Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
+    }
+
+    [Fact]
+    public void SashCountSeven_ThrowsArgumentException()
+    {
+        var spec = new WindowSpec(1200, 1400, 7, Frame, Sash, Bead, null, 10m);
+        Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
+    }
+}

@@ -25,10 +25,11 @@ public sealed class WindowBomCalculator
         decimal lw = spec.WidthMm - 2 * frame.Dimensions.FaceWidth;
         decimal lh = spec.HeightMm - 2 * frame.Dimensions.FaceWidth;
 
-        // Frame cuts: 2 horizontal + 2 vertical
-        decimal frameCutLength = lh + 2 * frame.WeldAllowanceMm;
-        cuts.Add(new ProfileCut(frame.ProfileId, frame.Code, ProfileRole.Frame, 2, lh, frameCutLength, 45m, 45m));
-        cuts.Add(new ProfileCut(frame.ProfileId, frame.Code, ProfileRole.Frame, 2, lw, frameCutLength, 45m, 45m));
+        // Frame cuts: 2 horizontal (width) + 2 vertical (height)
+        decimal frameCutLengthW = spec.WidthMm + 2 * frame.WeldAllowanceMm;
+        cuts.Add(new ProfileCut(frame.ProfileId, frame.Code, ProfileRole.Frame, 2, spec.WidthMm, frameCutLengthW, 45m, 45m));
+        decimal frameCutLengthH = spec.HeightMm + 2 * frame.WeldAllowanceMm;
+        cuts.Add(new ProfileCut(frame.ProfileId, frame.Code, ProfileRole.Frame, 2, spec.HeightMm, frameCutLengthH, 45m, 45m));
 
         if (spec.SashCount == 0)
         {
