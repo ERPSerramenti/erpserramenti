@@ -76,6 +76,7 @@ public partial class ShellViewModel : ViewModelBase
         return key switch
         {
             "parties" => CreatePage<PartiesViewModel>(),
+            "profiles" => CreatePage<ProfileSystemsViewModel>(),
             "materials" => CreatePage<FinishesViewModel>(),
             _ => null,
         };

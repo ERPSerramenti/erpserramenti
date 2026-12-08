@@ -41,6 +41,7 @@ public partial class App : Avalonia.Application
             builder.Services.AddTransient<ShellViewModel>();
             builder.Services.AddTransient<FinishesViewModel>();
             builder.Services.AddTransient<PartiesViewModel>();
+            builder.Services.AddTransient<ProfileSystemsViewModel>();
 
             _host = builder.Build();
             _scope = _host.Services.CreateScope();

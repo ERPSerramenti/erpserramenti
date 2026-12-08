@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Profiles"
+             x:DataType="vm:ProfileListViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.ProfileListView">
+
+    <Grid ColumnDefinitions="*,380">
+
+        <!-- Left column: profiles list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Profili" FontSize="22" FontWeight="Bold" />
+
+            <CheckBox Content="Mostra disattivati"
+                      IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+
+            <Button Content="Nuovo profilo" Command="{Binding NewCommand}" />
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:Profile">
+                        <Grid ColumnDefinitions="110,*,110,80">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Description}" Margin="8,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Role}" />
+                            <TextBlock Grid.Column="3"
+                                       Text="{Binding WeightKgPerMeter, StringFormat={}{0:N3}}"
+                                       HorizontalAlignment="Right" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Margin="16" Spacing="8">
+                <TextBlock Text="Codice" />
+                <TextBox Text="{Binding Code, Mode=TwoWay}" />
+
+                <TextBlock Text="Descrizione" />
+                <TextBox Text="{Binding Description, Mode=TwoWay}" />
+
+                <TextBlock Text="Ruolo" />
+                <ComboBox ItemsSource="{x:Static vm:ProfileListViewModel.Roles}"
+                          SelectedItem="{Binding Role, Mode=TwoWay}" />
+
+                <TextBlock Text="Quote (mm)" FontWeight="Bold" Margin="0,8,0,0" />
+
+                <TextBlock Text="Larghezza in vista" />
+                <NumericUpDown Value="{Binding FaceWidth, Mode=TwoWay}"
+                               FormatString="N2" Minimum="0" />
+
+                <TextBlock Text="Profondità" />
+                <NumericUpDown Value="{Binding Depth, Mode=TwoWay}"
+                               FormatString="N2" Minimum="0" />
+
+                <TextBlock Text="Sormonto" />
+                <NumericUpDown Value="{Binding Overlap, Mode=TwoWay}"
+                               FormatString="N2" Minimum="0" />
+
+                <TextBlock Text="Battuta" />
+                <NumericUpDown Value="{Binding Rebate, Mode=TwoWay}"
+                               FormatString="N2" Minimum="0" />
+
+                <TextBlock Text="Sede vetro" />
+                <NumericUpDown Value="{Binding GlazingDepth, Mode=TwoWay}"
+                               FormatString="N2" Minimum="0" />
+
+                <TextBlock Text="Gioco" />
+                <NumericUpDown Value="{Binding Clearance, Mode=TwoWay}"
+                               FormatString="N2" Minimum="0" />
+
+                <TextBlock Text="Peso kg/m" Margin="0,8,0,0" />
+                <NumericUpDown Value="{Binding WeightKgPerMeter, Mode=TwoWay}"
+                               FormatString="N3" Minimum="0" />
+
+                <TextBlock Text="Lunghezza barra mm" />
+                <NumericUpDown Value="{Binding BarLengthMm, Mode=TwoWay}"
+                               FormatString="N0" Minimum="1000" Maximum="12000" />
+
+                <TextBlock Text="Maggiorazione saldatura mm" />
+                <NumericUpDown Value="{Binding WeldAllowanceMm, Mode=TwoWay}"
+                               FormatString="N2" Minimum="0" Maximum="20" />
+
+                <TextBlock Text="Quote confermate"
+                           Foreground="Green"
+                           IsVisible="{Binding DimensionsConfirmed}" />
+
+                <TextBlock Text="Quote da confermare"
+                           Foreground="Orange"
+                           IsVisible="{Binding DimensionsConfirmed, Converter={x:Static BoolConverters.Not}}" />
+
+                <Button Content="Conferma quote"
+                        Command="{Binding ConfirmDimensionsCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <TextBlock Text="{Binding SectionFileName}" Margin="0,8,0,0" />
+
+                <Button x:Name="AttachButton"
+                        Content="Carica sezione DXF/DWG..."
+                        HorizontalAlignment="Stretch" />
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="Red"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <Button Content="Salva" Command="{Binding SaveCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>

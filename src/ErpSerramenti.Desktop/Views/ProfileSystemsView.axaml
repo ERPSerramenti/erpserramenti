@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Profiles"
+             xmlns:par="using:ErpSerramenti.Domain.Parties"
+             x:DataType="vm:ProfileSystemsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.ProfileSystemsView">
+
+    <Grid ColumnDefinitions="300,*">
+
+        <!-- Left column: systems list + form -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Sistemi" FontSize="22" FontWeight="Bold" />
+
+            <CheckBox Content="Mostra disattivati"
+                      IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+
+            <Button Content="Nuovo sistema" Command="{Binding NewCommand}" />
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                     MaxHeight="250">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:ProfileSystem">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding Name}" />
+                            <TextBlock Text="{Binding Material}" Foreground="Gray" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Form -->
+            <TextBlock Text="Produttore" />
+            <ComboBox ItemsSource="{Binding Manufacturers}"
+                      SelectedItem="{Binding SelectedManufacturer, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="par:Party">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <TextBlock Text="Nome serie" />
+            <TextBox Text="{Binding SystemName, Mode=TwoWay}" />
+
+            <TextBlock Text="Materiale" />
+            <ComboBox ItemsSource="{x:Static vm:ProfileSystemsViewModel.Materials}"
+                      SelectedItem="{Binding Material, Mode=TwoWay}" />
+
+            <TextBlock Text="Note" />
+            <TextBox Text="{Binding Notes, Mode=TwoWay}"
+                     AcceptsReturn="True"
+                     MinHeight="60" />
+
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="Red"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Button Content="Salva" Command="{Binding SaveCommand}"
+                    HorizontalAlignment="Stretch" />
+
+            <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
+                    HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <!-- Right column: profile list -->
+        <ContentControl Grid.Column="1" Content="{Binding ProfileList}" />
+
+    </Grid>
+</UserControl>
