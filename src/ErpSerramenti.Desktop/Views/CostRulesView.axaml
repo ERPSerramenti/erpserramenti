@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Catalog"
+             x:DataType="vm:CostRulesViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.CostRulesView"
+>
+
+    <Expander Header="Costi di acquisto" IsExpanded="True">
+        <StackPanel Spacing="8">
+
+            <!-- Storico regole -->
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="dom:CostRule">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" Margin="4,2">
+                            <TextBlock Grid.Column="0" Text="{Binding ValidFrom}" FontWeight="Bold" />
+                            <TextBlock Grid.Column="1" Text="{Binding ValidTo, TargetNullValue='in corso'}" />
+                            <TextBlock Grid.Column="2" Text="{Binding Amount, StringFormat='N4'}" />
+                            <TextBlock Grid.Column="3" Text="{Binding Unit}" />
+                            <TextBlock Grid.Column="4" Text="{Binding MinimumQuantity, StringFormat='N2'}"
+                                       IsVisible="{Binding MinimumQuantity, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <Button Grid.Column="5" Content="Elimina"
+                                    Command="{Binding $parent[ItemsControl].((vm:CostRulesViewModel)DataContext).DeleteCommand}"
+                                    CommandParameter="{Binding}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Separatore -->
+            <Separator />
+
+            <!-- Riga di inserimento -->
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                <DatePicker Grid.Column="0" SelectedDate="{Binding ValidFrom}" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Units}" SelectedItem="{Binding Unit}" MinWidth="120" />
+                <NumericUpDown Grid.Column="2" Value="{Binding Amount}" FormatString="N4" Minimum="0" PlaceholderText="Importo" MinWidth="100" />
+                <NumericUpDown Grid.Column="3" Value="{Binding MinimumQuantity}" FormatString="N2" Minimum="0"
+                               PlaceholderText="m² minimi" MinWidth="100"
+                               IsVisible="{Binding IsGlass}" />
+                <Button Grid.Column="4" Content="Aggiungi costo" Command="{Binding AddCommand}" />
+            </Grid>
+
+            <!-- Errore -->
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="Red" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        </StackPanel>
+    </Expander>
+
+</UserControl>
