@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             x:DataType="vm:MaterialsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.MaterialsView">
+
+    <TabControl Margin="8">
+        <TabItem Header="Colori e finiture">
+            <ContentControl Content="{Binding Finishes}" />
+        </TabItem>
+        <TabItem Header="Articoli">
+            <ContentControl Content="{Binding Articles}" />
+        </TabItem>
+        <TabItem Header="Vetri">
+            <ContentControl Content="{Binding Glasses}" />
+        </TabItem>
+    </TabControl>
+</UserControl>

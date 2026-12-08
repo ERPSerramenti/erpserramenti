@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Catalog"
+             xmlns:par="using:ErpSerramenti.Domain.Parties"
+             x:DataType="vm:ArticlesViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.ArticlesView">
+
+    <Grid ColumnDefinitions="*,360">
+
+        <!-- Left column: list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Articoli" FontSize="22" FontWeight="Bold" />
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <ComboBox ItemsSource="{x:Static vm:ArticlesViewModel.CategoryFilters}"
+                          SelectedItem="{Binding CategoryFilter, Mode=TwoWay}"
+                          Width="160">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:CompileBindings="False">
+                            <TextBlock Text="{Binding FallbackValue=Tutte, TargetNullValue=Tutte}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <CheckBox Content="Mostra disattivati"
+                          IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+                <Button Content="Nuovo" Command="{Binding NewCommand}" />
+            </StackPanel>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:Article">
+                        <Grid ColumnDefinitions="120,*,120,100">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Description}" Margin="8,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Category}" />
+                            <TextBlock Grid.Column="3" Text="{Binding Unit}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <Border Grid.Column="1" Padding="16" Background="#F5F5F5">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Codice" />
+                <TextBox Text="{Binding Code, Mode=TwoWay}" />
+
+                <TextBlock Text="Descrizione" />
+                <TextBox Text="{Binding Description, Mode=TwoWay}" />
+
+                <TextBlock Text="Categoria" />
+                <ComboBox ItemsSource="{Binding Categories}"
+                          SelectedItem="{Binding Category, Mode=TwoWay}" />
+
+                <TextBlock Text="Unità" />
+                <ComboBox ItemsSource="{Binding Units}"
+                          SelectedItem="{Binding Unit, Mode=TwoWay}" />
+
+                <TextBlock Text="Fornitore" />
+                <ComboBox ItemsSource="{Binding Suppliers}"
+                          SelectedItem="{Binding SelectedSupplier, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="par:Party">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Text="Codice fornitore" />
+                <TextBox Text="{Binding SupplierCode, Mode=TwoWay}" />
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="Red"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <Button Content="Salva" Command="{Binding SaveCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+        </Border>
+
+    </Grid>
+</UserControl>
