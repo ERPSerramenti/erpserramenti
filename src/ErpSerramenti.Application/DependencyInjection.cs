@@ -1,3 +1,4 @@
+using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<ICurrentUser, CurrentUser>();
         services.AddScoped<AuthService>();
+        services.AddScoped<FinishService>();
         return services;
     }
 }
