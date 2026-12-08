@@ -7,11 +7,6 @@ namespace ErpSerramenti.Domain.Catalog;
 /// </summary>
 public class Article : Entity
 {
-    private string _code = null!;
-    private string _description = null!;
-    private int? _supplierId;
-    private string? _supplierCode;
-
     /// <summary>Costruttore vuoto per EF Core.</summary>
     private Article() { }
 
@@ -25,26 +20,15 @@ public class Article : Entity
     /// <exception cref="DomainException">Se i dati non sono validi.</exception>
     public Article(string code, string description, ArticleCategory category, CostUnit unit)
     {
-        Code = code;
-        Description = description;
-        Category = category;
-        Unit = unit;
+        Update(code, description, category, unit);
         IsActive = true;
     }
 
     /// <summary>Codice articolo (obbligatorio, max 30).</summary>
-    public string Code
-    {
-        get => _code;
-        private set => _code = value;
-    }
+    public string Code { get; private set; } = null!;
 
     /// <summary>Descrizione (obbligatoria, max 200).</summary>
-    public string Description
-    {
-        get => _description;
-        private set => _description = value;
-    }
+    public string Description { get; private set; } = null!;
 
     /// <summary>Categoria dell'articolo.</summary>
     public ArticleCategory Category { get; private set; }
@@ -53,18 +37,10 @@ public class Article : Entity
     public CostUnit Unit { get; private set; }
 
     /// <summary>Identificativo del soggetto fornitore.</summary>
-    public int? SupplierId
-    {
-        get => _supplierId;
-        private set => _supplierId = value;
-    }
+    public int? SupplierId { get; private set; }
 
     /// <summary>Codice fornitore (max 50).</summary>
-    public string? SupplierCode
-    {
-        get => _supplierCode;
-        private set => _supplierCode = value;
-    }
+    public string? SupplierCode { get; private set; }
 
     /// <summary>Indica se l'articolo è attivo.</summary>
     public bool IsActive { get; private set; }
@@ -79,8 +55,8 @@ public class Article : Entity
     /// <exception cref="DomainException">Se i dati non sono validi.</exception>
     public void Update(string code, string description, ArticleCategory category, CostUnit unit)
     {
-        Code = code;
-        Description = description;
+        Code = ValidateCode(code);
+        Description = ValidateDescription(description);
         Category = category;
         Unit = unit;
     }

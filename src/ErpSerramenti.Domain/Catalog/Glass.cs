@@ -7,14 +7,6 @@ namespace ErpSerramenti.Domain.Catalog;
 /// </summary>
 public class Glass : Entity
 {
-    private string _code = null!;
-    private string _description = null!;
-    private decimal _thicknessMm;
-    private decimal? _ug;
-    private decimal? _g;
-    private int? _rw;
-    private string? _composition;
-
     /// <summary>Costruttore vuoto per EF Core.</summary>
     private Glass() { }
 
@@ -27,9 +19,7 @@ public class Glass : Entity
     /// <exception cref="DomainException">Se i dati non sono validi.</exception>
     public Glass(string code, string description, decimal thicknessMm)
     {
-        Code = code;
-        Description = description;
-        ThicknessMm = thicknessMm;
+        Update(code, description, thicknessMm, null, false);
         IsActive = true;
     }
 
@@ -37,56 +27,28 @@ public class Glass : Entity
     public int? ManufacturerId { get; private set; }
 
     /// <summary>Codice vetro (max 30).</summary>
-    public string Code
-    {
-        get => _code;
-        private set => _code = value;
-    }
+    public string Code { get; private set; } = null!;
 
     /// <summary>Descrizione (max 200).</summary>
-    public string Description
-    {
-        get => _description;
-        private set => _description = value;
-    }
+    public string Description { get; private set; } = null!;
 
     /// <summary>Spessore del vetro in millimetri (> 0 e ≤ 100).</summary>
-    public decimal ThicknessMm
-    {
-        get => _thicknessMm;
-        private set => _thicknessMm = value;
-    }
+    public decimal ThicknessMm { get; private set; }
 
     /// <summary>Valore Ug in W/m²K (0–6).</summary>
-    public decimal? Ug
-    {
-        get => _ug;
-        private set => _ug = value;
-    }
+    public decimal? Ug { get; private set; }
 
     /// <summary>Fattore solare G (0–1).</summary>
-    public decimal? G
-    {
-        get => _g;
-        private set => _g = value;
-    }
+    public decimal? G { get; private set; }
 
     /// <summary>Riduzione acustica Rw in dB (0–60).</summary>
-    public int? Rw
-    {
-        get => _rw;
-        private set => _rw = value;
-    }
+    public int? Rw { get; private set; }
 
     /// <summary>Indica se si tratta di un vetrocamera.</summary>
     public bool IsInsulatedUnit { get; private set; }
 
     /// <summary>Composizione del vetrocamera (es. "4-16-4 BE argon", max 100).</summary>
-    public string? Composition
-    {
-        get => _composition;
-        private set => _composition = value;
-    }
+    public string? Composition { get; private set; }
 
     /// <summary>Indica se il vetro è attivo.</summary>
     public bool IsActive { get; private set; }
@@ -102,10 +64,10 @@ public class Glass : Entity
     /// <exception cref="DomainException">Se i dati non sono validi.</exception>
     public void Update(string code, string description, decimal thicknessMm, string? composition, bool isInsulatedUnit)
     {
-        Code = code;
-        Description = description;
-        ThicknessMm = thicknessMm;
-        Composition = composition;
+        Code = ValidateCode(code);
+        Description = ValidateDescription(description);
+        ThicknessMm = ValidateThickness(thicknessMm);
+        Composition = ValidateComposition(composition);
         IsInsulatedUnit = isInsulatedUnit;
     }
 
