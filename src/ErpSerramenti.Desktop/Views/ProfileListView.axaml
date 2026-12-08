@@ -97,6 +97,7 @@
                         HorizontalAlignment="Stretch" />
 
                 <TextBlock Text="{Binding SectionFileName}" Margin="0,8,0,0" />
+                <TextBlock Text="{Binding SectionInfo}" TextWrapping="Wrap" Foreground="Gray" />
 
                 <Button x:Name="AttachButton"
                         Content="Carica sezione DXF/DWG..."
