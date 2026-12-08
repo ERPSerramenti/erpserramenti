@@ -1,6 +1,7 @@
 using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Identity;
 using ErpSerramenti.Application.Parties;
+using ErpSerramenti.Application.Profiles;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ErpSerramenti.Application;
@@ -22,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<FinishService>();
         services.AddScoped<PartyService>();
         services.AddScoped<PaymentTermService>();
+        services.AddScoped<ProfileSystemService>();
+        services.AddScoped<ProfileService>();
         return services;
     }
 }
