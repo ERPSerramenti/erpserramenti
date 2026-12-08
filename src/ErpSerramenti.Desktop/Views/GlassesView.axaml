@@ -87,6 +87,7 @@
 
                 <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
                         HorizontalAlignment="Stretch" />
+                <ContentControl Content="{Binding CostRules}" Margin="0,12,0,0" />
             </StackPanel>
         </Border>
 

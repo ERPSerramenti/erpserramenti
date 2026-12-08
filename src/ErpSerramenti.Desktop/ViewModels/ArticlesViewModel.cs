@@ -17,6 +17,7 @@ public partial class ArticlesViewModel : ViewModelBase, ILoadablePage
 {
     private readonly ArticleService service;
     private readonly PartyService parties;
+    private readonly CostRuleService costRuleService;
 
     /// <summary>
     /// Categorie di articolo disponibili.
@@ -111,14 +112,22 @@ public partial class ArticlesViewModel : ViewModelBase, ILoadablePage
     private bool isEditingExisting;
 
     /// <summary>
+    /// ViewModel delle regole di costo per l'articolo selezionato.
+    /// </summary>
+    [ObservableProperty]
+    private CostRulesViewModel? costRules;
+
+    /// <summary>
     /// Costruttore del ViewModel articoli.
     /// </summary>
     /// <param name="service">Servizio applicativo articoli.</param>
     /// <param name="parties">Servizio applicativo controparti.</param>
-    public ArticlesViewModel(ArticleService service, PartyService parties)
+    /// <param name="costRules">Servizio applicativo regole di costo.</param>
+    public ArticlesViewModel(ArticleService service, PartyService parties, CostRuleService costRules)
     {
         this.service = service;
         this.parties = parties;
+        this.costRuleService = costRules;
     }
 
     /// <summary>
@@ -157,6 +166,12 @@ public partial class ArticlesViewModel : ViewModelBase, ILoadablePage
             SupplierCode = value.SupplierCode;
             SelectedSupplier = Suppliers.FirstOrDefault(s => s.Id == value.SupplierId);
             IsEditingExisting = true;
+            CostRules = new CostRulesViewModel(costRuleService, CostItemKind.Article, value.Id);
+            _ = CostRules.LoadCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            CostRules = null;
         }
     }
 

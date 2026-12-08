@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Parties;
 using ErpSerramenti.Application.Profiles;
 using ErpSerramenti.Domain.Common;
@@ -18,6 +19,7 @@ public partial class ProfileSystemsViewModel : ViewModelBase, ILoadablePage
     private readonly ProfileSystemService _systems;
     private readonly ProfileService _profiles;
     private readonly PartyService _parties;
+    private readonly CostRuleService _costRules;
 
     /// <summary>Enum dei materiali disponibili.</summary>
     public static IReadOnlyList<ProfileMaterial> Materials { get; } = Enum.GetValues<ProfileMaterial>();
@@ -74,11 +76,12 @@ public partial class ProfileSystemsViewModel : ViewModelBase, ILoadablePage
     }
 
     /// <summary>Crea una nuova istanza di <see cref="ProfileSystemsViewModel"/>.</summary>
-    public ProfileSystemsViewModel(ProfileSystemService systems, ProfileService profiles, PartyService parties)
+    public ProfileSystemsViewModel(ProfileSystemService systems, ProfileService profiles, PartyService parties, CostRuleService costRules)
     {
         _systems = systems;
         _profiles = profiles;
         _parties = parties;
+        _costRules = costRules;
     }
 
     /// <summary>Carica produttori e sistemi di profilati.</summary>
@@ -114,7 +117,7 @@ public partial class ProfileSystemsViewModel : ViewModelBase, ILoadablePage
             Notes = value.Notes;
             SelectedManufacturer = Manufacturers.FirstOrDefault(m => m.Id == value.ManufacturerId);
             IsEditingExisting = true;
-            ProfileList = new ProfileListViewModel(_profiles, value.Id);
+            ProfileList = new ProfileListViewModel(_profiles, value.Id, _costRules);
             _ = ProfileList.LoadCommand.ExecuteAsync(null);
         }
         else

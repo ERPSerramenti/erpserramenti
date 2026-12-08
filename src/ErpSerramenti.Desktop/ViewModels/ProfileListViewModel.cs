@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Profiles;
 using ErpSerramenti.Domain.Common;
 using ErpSerramenti.Domain.Profiles;
@@ -15,6 +16,7 @@ public partial class ProfileListViewModel : ViewModelBase
 {
     private readonly ProfileService service;
     private readonly int systemId;
+    private readonly CostRuleService costRuleService;
 
     /// <summary>
     /// Ruoli profilo disponibili.
@@ -141,14 +143,22 @@ public partial class ProfileListViewModel : ViewModelBase
     private string? sectionInfo;
 
     /// <summary>
+    /// ViewModel delle regole di costo per il profilo selezionato.
+    /// </summary>
+    [ObservableProperty]
+    private CostRulesViewModel? costRules;
+
+    /// <summary>
     /// Costruttore del ViewModel lista profili.
     /// </summary>
     /// <param name="service">Servizio applicativo profili.</param>
     /// <param name="systemId">Identificativo del sistema di appartenenza.</param>
-    public ProfileListViewModel(ProfileService service, int systemId)
+    /// <param name="costRules">Servizio applicativo regole di costo.</param>
+    public ProfileListViewModel(ProfileService service, int systemId, CostRuleService costRules)
     {
         this.service = service;
         this.systemId = systemId;
+        this.costRuleService = costRules;
     }
 
     /// <summary>
@@ -186,6 +196,13 @@ public partial class ProfileListViewModel : ViewModelBase
             DimensionsConfirmed = value.DimensionsConfirmed;
             SectionFileName = value.SectionFileName;
             IsEditingExisting = true;
+
+            CostRules = new CostRulesViewModel(costRuleService, CostItemKind.Profile, value.Id);
+            _ = CostRules.LoadCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            CostRules = null;
         }
     }
 

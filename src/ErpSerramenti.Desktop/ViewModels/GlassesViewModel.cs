@@ -14,6 +14,7 @@ namespace ErpSerramenti.Desktop.ViewModels;
 public partial class GlassesViewModel : ViewModelBase, ILoadablePage
 {
     private readonly GlassService service;
+    private readonly CostRuleService costRuleService;
 
     /// <summary>
     /// Collezione dei vetri visualizzati.
@@ -93,12 +94,20 @@ public partial class GlassesViewModel : ViewModelBase, ILoadablePage
     private bool isEditingExisting;
 
     /// <summary>
+    /// ViewModel delle regole di costo per il vetro selezionato.
+    /// </summary>
+    [ObservableProperty]
+    private CostRulesViewModel? costRules;
+
+    /// <summary>
     /// Costruttore del ViewModel vetri.
     /// </summary>
     /// <param name="service">Servizio applicativo vetri.</param>
-    public GlassesViewModel(GlassService service)
+    /// <param name="costRules">Servizio applicativo regole di costo.</param>
+    public GlassesViewModel(GlassService service, CostRuleService costRules)
     {
         this.service = service;
+        this.costRuleService = costRules;
     }
 
     /// <summary>
@@ -130,6 +139,13 @@ public partial class GlassesViewModel : ViewModelBase, ILoadablePage
             G = value.G;
             Rw = value.Rw;
             IsEditingExisting = true;
+
+            CostRules = new CostRulesViewModel(costRuleService, CostItemKind.Glass, value.Id);
+            _ = CostRules.LoadCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            CostRules = null;
         }
     }
 
