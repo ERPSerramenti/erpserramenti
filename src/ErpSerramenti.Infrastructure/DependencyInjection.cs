@@ -1,8 +1,10 @@
 using ErpSerramenti.Application.Abstractions;
 using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Identity;
+using ErpSerramenti.Application.Parties;
 using ErpSerramenti.Infrastructure.Catalog;
 using ErpSerramenti.Infrastructure.Identity;
+using ErpSerramenti.Infrastructure.Parties;
 using ErpSerramenti.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +48,8 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<IFinishRepository, FinishRepository>();
+        services.AddScoped<IPartyRepository, PartyRepository>();
+        services.AddScoped<IPaymentTermRepository, PaymentTermRepository>();
 
         return services;
     }
