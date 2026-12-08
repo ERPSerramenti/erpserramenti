@@ -22,6 +22,114 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ErpSerramenti.Domain.Catalog.Article", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Category")
+                        .HasMaxLength(20)
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("SupplierCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("SupplierId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Unit")
+                        .HasMaxLength(20)
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("articles", (string)null);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Catalog.CostRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int?>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("GlassId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("MinimumQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int?>("ProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SupplierId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Unit")
+                        .HasMaxLength(20)
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("date");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId");
+
+                    b.HasIndex("GlassId");
+
+                    b.HasIndex("ProfileId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("cost_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cost_rules_single_item", "(CASE WHEN \"ProfileId\" IS NULL THEN 0 ELSE 1 END) + (CASE WHEN \"ArticleId\" IS NULL THEN 0 ELSE 1 END) + (CASE WHEN \"GlassId\" IS NULL THEN 0 ELSE 1 END) = 1");
+                        });
+                });
+
             modelBuilder.Entity("ErpSerramenti.Domain.Catalog.Finish", b =>
                 {
                     b.Property<int>("Id")
@@ -80,6 +188,66 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("finishes", (string)null);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Catalog.Glass", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Composition")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("G")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("numeric(9,3)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsInsulatedUnit")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("ManufacturerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Rw")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ThicknessMm")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<decimal?>("Ug")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("numeric(9,3)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("ManufacturerId");
+
+                    b.ToTable("glasses", (string)null);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Identity.User", b =>
@@ -493,6 +661,45 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("profile_systems", (string)null);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Catalog.Article", b =>
+                {
+                    b.HasOne("ErpSerramenti.Domain.Parties.Party", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Catalog.CostRule", b =>
+                {
+                    b.HasOne("ErpSerramenti.Domain.Catalog.Article", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ErpSerramenti.Domain.Catalog.Glass", null)
+                        .WithMany()
+                        .HasForeignKey("GlassId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ErpSerramenti.Domain.Profiles.ProfileSystem", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ErpSerramenti.Domain.Parties.Party", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Catalog.Glass", b =>
+                {
+                    b.HasOne("ErpSerramenti.Domain.Parties.Party", null)
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Parties.Party", b =>

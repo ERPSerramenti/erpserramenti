@@ -50,6 +50,9 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<IFinishRepository, FinishRepository>();
+        services.AddScoped<IArticleRepository, ArticleRepository>();
+        services.AddScoped<IGlassRepository, GlassRepository>();
+        services.AddScoped<ICostRuleRepository, CostRuleRepository>();
         services.AddScoped<IPartyRepository, PartyRepository>();
         services.AddScoped<IPaymentTermRepository, PaymentTermRepository>();
         services.AddScoped<IProfileSystemRepository, ProfileSystemRepository>();
