@@ -1,5 +1,7 @@
 using ErpSerramenti.Application.Abstractions;
+using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Identity;
+using ErpSerramenti.Infrastructure.Catalog;
 using ErpSerramenti.Infrastructure.Identity;
 using ErpSerramenti.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<IClock, SystemClock>();
+        services.AddScoped<IFinishRepository, FinishRepository>();
 
         return services;
     }
