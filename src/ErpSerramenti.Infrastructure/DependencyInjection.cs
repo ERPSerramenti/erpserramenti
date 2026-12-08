@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentTermRepository, PaymentTermRepository>();
         services.AddScoped<IProfileSystemRepository, ProfileSystemRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
+        services.AddSingleton<ISectionImporter, AcadSectionImporter>();
 
         return services;
     }
