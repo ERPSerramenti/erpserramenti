@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ErpSerramenti.Application.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ErpSerramenti.Desktop.ViewModels;
 
@@ -11,6 +12,7 @@ public partial class ShellViewModel : ViewModelBase
 {
     private readonly AuthService _auth;
     private readonly ICurrentUser _currentUser;
+    private readonly IServiceProvider _services;
 
     /// <summary>
     /// La pagina corrente visualizzata nella shell.
@@ -23,10 +25,12 @@ public partial class ShellViewModel : ViewModelBase
     /// </summary>
     /// <param name="auth">Servizio di autenticazione.</param>
     /// <param name="currentUser">Sessione corrente.</param>
-    public ShellViewModel(AuthService auth, ICurrentUser currentUser)
+    /// <param name="services">Provider dei servizi per la risoluzione delle dipendenze.</param>
+    public ShellViewModel(AuthService auth, ICurrentUser currentUser, IServiceProvider services)
     {
         _auth = auth ?? throw new ArgumentNullException(nameof(auth));
         _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
+        _services = services ?? throw new ArgumentNullException(nameof(services));
     }
 
     /// <summary>
@@ -58,12 +62,28 @@ public partial class ShellViewModel : ViewModelBase
 
     private void OnLoggedIn()
     {
-        CurrentPage = new MainViewModel(_currentUser, Logout);
+        CurrentPage = new MainViewModel(_currentUser, Logout, CreatePage);
     }
 
     private void Logout()
     {
         _auth.Logout();
         ShowLogin();
+    }
+
+    private ViewModelBase? CreatePage(string key)
+    {
+        return key switch
+        {
+            "materials" => CreateFinishesPage(),
+            _ => null,
+        };
+    }
+
+    private ViewModelBase CreateFinishesPage()
+    {
+        var vm = _services.GetRequiredService<FinishesViewModel>();
+        _ = vm.LoadCommand.ExecuteAsync(null);
+        return vm;
     }
 }

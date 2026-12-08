@@ -10,6 +10,7 @@ namespace ErpSerramenti.Desktop.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly Action _onLogout;
+    private readonly Func<string, ViewModelBase?> _pageFactory;
 
     /// <summary>
     /// Il nome visualizzato dell'utente autenticato.
@@ -28,27 +29,40 @@ public partial class MainViewModel : ViewModelBase
     public partial ModuleItem? SelectedModule { get; set; }
 
     /// <summary>
+    /// La pagina corrente del modulo selezionato.
+    /// </summary>
+    [ObservableProperty]
+    public partial ViewModelBase? CurrentPage { get; set; }
+
+    /// <summary>
     /// Inizializza una nuova istanza di <see cref="MainViewModel"/>.
     /// </summary>
     /// <param name="currentUser">La sessione corrente.</param>
     /// <param name="onLogout">Callback da invocare al logout.</param>
-    public MainViewModel(ICurrentUser currentUser, Action onLogout)
+    /// <param name="pageFactory">Factory che crea la pagina per una chiave di modulo.</param>
+    public MainViewModel(ICurrentUser currentUser, Action onLogout, Func<string, ViewModelBase?> pageFactory)
     {
         _onLogout = onLogout ?? throw new ArgumentNullException(nameof(onLogout));
+        _pageFactory = pageFactory ?? throw new ArgumentNullException(nameof(pageFactory));
         UserDisplayName = currentUser.User?.DisplayName ?? string.Empty;
 
         Modules = new List<ModuleItem>
         {
-            new("Anagrafiche", "Clienti, fornitori e produttori di sistemi"),
-            new("Profili e sistemi", "Produttori, serie e profili importati da DXF/DWG"),
-            new("Materiali e costi", "Costi di profili, vetri, ferramenta e accessori"),
-            new("Catalogo tecnico", "Tipologie di apertura, ferramenta, kit, opzioni e accessori"),
-            new("Listini di vendita", "Listini tabellari e maggiorazioni"),
-            new("Preventivi e ordini", "Documenti a posizioni configurate"),
-            new("Impostazioni", "Azienda, utenti e numeratori"),
+            new("parties", "Anagrafiche", "Clienti, fornitori e produttori di sistemi"),
+            new("profiles", "Profili e sistemi", "Produttori, serie e profili importati da DXF/DWG"),
+            new("materials", "Materiali e costi", "Costi di profili, vetri, ferramenta e accessori"),
+            new("catalog", "Catalogo tecnico", "Tipologie di apertura, ferramenta, kit, opzioni e accessori"),
+            new("pricelists", "Listini di vendita", "Listini tabellari e maggiorazioni"),
+            new("documents", "Preventivi e ordini", "Documenti a posizioni configurate"),
+            new("settings", "Impostazioni", "Azienda, utenti e numeratori"),
         };
 
         SelectedModule = Modules[0];
+    }
+
+    partial void OnSelectedModuleChanged(ModuleItem? value)
+    {
+        CurrentPage = value is null ? null : _pageFactory(value.Key);
     }
 
     /// <summary>
