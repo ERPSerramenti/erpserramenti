@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ErpSerramenti.Application/ErpSerramenti.Application.csproj" />
+    <Project Path="src/ErpSerramenti.Calc/ErpSerramenti.Calc.csproj" />
+    <Project Path="src/ErpSerramenti.Desktop/ErpSerramenti.Desktop.csproj" />
+    <Project Path="src/ErpSerramenti.Domain/ErpSerramenti.Domain.csproj" />
+    <Project Path="src/ErpSerramenti.Infrastructure/ErpSerramenti.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ErpSerramenti.Tests/ErpSerramenti.Tests.csproj" />
+  </Folder>
+</Solution>
