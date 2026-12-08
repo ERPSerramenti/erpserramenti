@@ -45,7 +45,6 @@ public sealed class ProfileRepository : IProfileRepository
     public async Task<Profile?> GetAsync(int id, CancellationToken ct)
     {
         return await _db.Set<Profile>()
-            .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == id, ct);
     }
 

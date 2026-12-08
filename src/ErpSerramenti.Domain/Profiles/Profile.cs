@@ -9,23 +9,11 @@ public class Profile : Entity
 {
     private const int MaxSectionFileSize = 20 * 1024 * 1024; // 20 MB
 
-    private int _systemId;
-    private string _code = null!;
-    private string _description = null!;
-    private ProfileRole _role;
-    private ProfileDimensions _dimensions;
-    private decimal _weightKgPerMeter;
-    private int _barLengthMm;
-    private decimal _weldAllowanceMm;
-    private string? _sectionFileName;
-    private byte[]? _sectionFile;
-    private string? _sectionOutline;
-
     /// <summary>Costruttore senza parametri richiesto da EF Core.</summary>
     private Profile()
     {
-        _dimensions = ProfileDimensions.Empty;
-        _barLengthMm = 6000;
+        Dimensions = ProfileDimensions.Empty;
+        BarLengthMm = 6000;
     }
 
     /// <summary>
@@ -41,91 +29,47 @@ public class Profile : Entity
         if (systemId <= 0)
             throw new DomainException("L'identificatore del sistema è obbligatorio.");
 
-        _systemId = systemId;
-        _code = NormalizeCode(code);
-        _description = ValidateDescription(description);
-        _role = role;
-        _dimensions = ProfileDimensions.Empty;
-        _barLengthMm = 6000;
+        SystemId = systemId;
+        Code = NormalizeCode(code);
+        Description = ValidateDescription(description);
+        Role = role;
+        Dimensions = ProfileDimensions.Empty;
+        BarLengthMm = 6000;
         IsActive = true;
     }
 
     /// <summary>Identificatore del sistema di profili a cui appartiene.</summary>
-    public int SystemId
-    {
-        get => _systemId;
-        private set => _systemId = value;
-    }
+    public int SystemId { get; private set; }
 
     /// <summary>Codice del profilo.</summary>
-    public string Code
-    {
-        get => _code;
-        private set => _code = value;
-    }
+    public string Code { get; private set; } = null!;
 
     /// <summary>Descrizione del profilo.</summary>
-    public string Description
-    {
-        get => _description;
-        private set => _description = value;
-    }
+    public string Description { get; private set; } = null!;
 
     /// <summary>Ruolo del profilo nel serramento.</summary>
-    public ProfileRole Role
-    {
-        get => _role;
-        private set => _role = value;
-    }
+    public ProfileRole Role { get; private set; }
 
     /// <summary>Quote dimensionali del profilo.</summary>
-    public ProfileDimensions Dimensions
-    {
-        get => _dimensions;
-        private set => _dimensions = value;
-    }
+    public ProfileDimensions Dimensions { get; private set; } = null!;
 
     /// <summary>Peso in chilogrammi per metro lineare.</summary>
-    public decimal WeightKgPerMeter
-    {
-        get => _weightKgPerMeter;
-        private set => _weightKgPerMeter = value;
-    }
+    public decimal WeightKgPerMeter { get; private set; }
 
     /// <summary>Lunghezza della barra in millimetri.</summary>
-    public int BarLengthMm
-    {
-        get => _barLengthMm;
-        private set => _barLengthMm = value;
-    }
+    public int BarLengthMm { get; private set; }
 
     /// <summary>Maggiorazione di saldatura per estremità in millimetri.</summary>
-    public decimal WeldAllowanceMm
-    {
-        get => _weldAllowanceMm;
-        private set => _weldAllowanceMm = value;
-    }
+    public decimal WeldAllowanceMm { get; private set; }
 
     /// <summary>Nome del file della sezione.</summary>
-    public string? SectionFileName
-    {
-        get => _sectionFileName;
-        private set => _sectionFileName = value;
-    }
+    public string? SectionFileName { get; private set; }
 
     /// <summary>Contenuto binario del file della sezione.</summary>
-    public byte[]? SectionFile
-    {
-        get => _sectionFile;
-        private set => _sectionFile = value;
-    }
+    public byte[]? SectionFile { get; private set; }
 
     /// <summary>Contorno della sezione (SVG path o testo).</summary>
-    public string? SectionOutline
-    {
-        get => _sectionOutline;
-        private set => _sectionOutline = value;
-    }
+    public string? SectionOutline { get; private set; }
 
     /// <summary>Indica se l'utente ha confermato le quote lette dal disegno.</summary>
     public bool DimensionsConfirmed { get; private set; }
@@ -141,9 +85,9 @@ public class Profile : Entity
     /// <param name="role">Nuovo ruolo.</param>
     public void Update(string code, string description, ProfileRole role)
     {
-        _code = NormalizeCode(code);
-        _description = ValidateDescription(description);
-        _role = role;
+        Code = NormalizeCode(code);
+        Description = ValidateDescription(description);
+        Role = role;
     }
 
     /// <summary>
@@ -155,7 +99,7 @@ public class Profile : Entity
     {
         ArgumentNullException.ThrowIfNull(dimensions);
         dimensions.Validate();
-        _dimensions = dimensions;
+        Dimensions = dimensions;
         DimensionsConfirmed = false;
     }
 
@@ -173,7 +117,7 @@ public class Profile : Entity
     {
         if (weightKgPerMeter < 0)
             throw new DomainException("Il peso per metro non può essere negativo.");
-        _weightKgPerMeter = weightKgPerMeter;
+        WeightKgPerMeter = weightKgPerMeter;
     }
 
     /// <summary>
@@ -189,8 +133,8 @@ public class Profile : Entity
         if (weldAllowanceMm < 0 || weldAllowanceMm > 20)
             throw new DomainException("La maggiorazione di saldatura deve essere tra 0 e 20 mm.");
 
-        _barLengthMm = barLengthMm;
-        _weldAllowanceMm = weldAllowanceMm;
+        BarLengthMm = barLengthMm;
+        WeldAllowanceMm = weldAllowanceMm;
     }
 
     /// <summary>
@@ -212,9 +156,9 @@ public class Profile : Entity
         if (content.Length > MaxSectionFileSize)
             throw new DomainException("Il file della sezione non può superare 20 MB.");
 
-        _sectionFileName = trimmedName;
-        _sectionFile = content;
-        _sectionOutline = NormalizeOptional(outline);
+        SectionFileName = trimmedName;
+        SectionFile = content;
+        SectionOutline = NormalizeOptional(outline);
     }
 
     /// <summary>
@@ -222,9 +166,9 @@ public class Profile : Entity
     /// </summary>
     public void RemoveSection()
     {
-        _sectionFileName = null;
-        _sectionFile = null;
-        _sectionOutline = null;
+        SectionFileName = null;
+        SectionFile = null;
+        SectionOutline = null;
     }
 
     /// <summary>
@@ -248,7 +192,7 @@ public class Profile : Entity
         if (lengthMm < 0)
             throw new ArgumentOutOfRangeException(nameof(lengthMm), "La lunghezza non può essere negativa.");
 
-        return Math.Round(lengthMm / 1000m * _weightKgPerMeter, 4, MidpointRounding.AwayFromZero);
+        return Math.Round(lengthMm / 1000m * WeightKgPerMeter, 4, MidpointRounding.AwayFromZero);
     }
 
     private static string NormalizeCode(string code)
