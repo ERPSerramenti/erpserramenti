@@ -1,0 +1,73 @@
+using ErpSerramenti.Application.Abstractions;
+using ErpSerramenti.Application.Identity;
+using ErpSerramenti.Infrastructure.Identity;
+using ErpSerramenti.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ErpSerramenti.Infrastructure;
+
+/// <summary>
+/// Metodi di registrazione dei servizi di infrastruttura nel contenitore DI.
+/// </summary>
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Registra i servizi di infrastruttura nel contenitore DI.
+    /// </summary>
+    /// <param name="services">La collezione di servizi DI.</param>
+    /// <param name="options">Le opzioni di configurazione del database.</param>
+    /// <returns>La collezione di servizi DI.</returns>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        DatabaseOptions options)
+    {
+        services.AddSingleton(options);
+
+        services.AddDbContext<ErpDbContext>(o =>
+        {
+            switch (options.Provider)
+            {
+                case DatabaseProvider.PostgreSql:
+                    o.UseNpgsql(options.ConnectionString);
+                    break;
+                case DatabaseProvider.Sqlite:
+                    o.UseSqlite(options.ConnectionString);
+                    break;
+                default:
+                    throw new NotSupportedException(
+                        $"Database provider '{options.Provider}' non supportato.");
+            }
+        });
+
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<IClock, SystemClock>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Inizializza il database creando lo schema (SQLite) o applicando le migrazioni (PostgreSQL).
+    /// </summary>
+    /// <param name="provider">Il provider di servizi.</param>
+    /// <param name="ct">Token di annullamento.</param>
+    /// <returns>Un task asincrono che rappresenta l'operazione.</returns>
+    public static async Task InitializeDatabaseAsync(
+        this IServiceProvider provider,
+        CancellationToken ct = default)
+    {
+        using IServiceScope scope = provider.CreateScope();
+        ErpDbContext db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        DatabaseOptions options = scope.ServiceProvider.GetRequiredService<DatabaseOptions>();
+
+        if (options.Provider == DatabaseProvider.Sqlite)
+        {
+            await db.Database.EnsureCreatedAsync(ct);
+        }
+        else
+        {
+            await db.Database.MigrateAsync(ct);
+        }
+    }
+}
