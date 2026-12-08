@@ -1,0 +1,22 @@
+using ErpSerramenti.Application.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ErpSerramenti.Application;
+
+/// <summary>
+/// Metodi di estensione per la registrazione dei servizi dell'applicazione nel container DI.
+/// </summary>
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Registra i servizi dell'Application layer nel container DI.
+    /// </summary>
+    /// <param name="services">La collezione di servizi.</param>
+    /// <returns>La stessa collezione per concatenamento.</returns>
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddSingleton<ICurrentUser, CurrentUser>();
+        services.AddScoped<AuthService>();
+        return services;
+    }
+}

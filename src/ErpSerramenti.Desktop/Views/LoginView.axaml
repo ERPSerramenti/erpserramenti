@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             x:Class="ErpSerramenti.Desktop.Views.LoginView"
+             x:DataType="vm:LoginViewModel">
+    <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Width="320" Spacing="12">
+            <TextBlock Text="ErpSerramenti"
+                       FontSize="24"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="Accesso"
+                       FontSize="16"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,8" />
+            <TextBox Text="{Binding Username}"
+                     PlaceholderText="Nome utente" />
+            <TextBox Text="{Binding Password}"
+                     PlaceholderText="Password"
+                     PasswordChar="●" />
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="Red"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Button Content="Accedi"
+                    Command="{Binding LoginCommand}"
+                    IsDefault="True"
+                    IsEnabled="{Binding !IsBusy}"
+                    HorizontalAlignment="Stretch" />
+        </StackPanel>
+    </Panel>
+</UserControl>

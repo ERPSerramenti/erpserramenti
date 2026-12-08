@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             x:Class="ErpSerramenti.Desktop.Views.SetupView"
+             x:DataType="vm:SetupViewModel">
+    <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Width="320" Spacing="12">
+            <TextBlock Text="ErpSerramenti"
+                       FontSize="24"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="Primo avvio"
+                       FontSize="16"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="Crea l'utente amministratore"
+                       FontSize="14"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,8" />
+            <TextBox Text="{Binding Username}"
+                     PlaceholderText="Nome utente" />
+            <TextBox Text="{Binding DisplayName}"
+                     PlaceholderText="Nome visualizzato" />
+            <TextBox Text="{Binding Password}"
+                     PlaceholderText="Password"
+                     PasswordChar="●" />
+            <TextBox Text="{Binding ConfirmPassword}"
+                     PlaceholderText="Conferma password"
+                     PasswordChar="●" />
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="Red"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Button Content="Crea amministratore"
+                    Command="{Binding CreateCommand}"
+                    IsDefault="True"
+
+                    HorizontalAlignment="Stretch" />
+        </StackPanel>
+    </Panel>
+</UserControl>
