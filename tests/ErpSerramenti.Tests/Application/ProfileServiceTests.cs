@@ -1,3 +1,7 @@
+using ACadSharp;
+using ACadSharp.Entities;
+using ACadSharp.IO;
+using CSMath;
 using ErpSerramenti.Application.Parties;
 using ErpSerramenti.Application.Profiles;
 using ErpSerramenti.Domain.Common;
@@ -128,7 +132,8 @@ public class ProfileServiceTests : IDisposable
 
             var profileService = new ProfileService(
                 new ProfileRepository(ctx),
-                new ProfileSystemRepository(ctx));
+                new ProfileSystemRepository(ctx),
+            new AcadSectionImporter());
 
             var input = new ProfileInput(
                 Code: "T70",
@@ -147,7 +152,8 @@ public class ProfileServiceTests : IDisposable
         {
             var profileService = new ProfileService(
                 new ProfileRepository(ctx),
-                new ProfileSystemRepository(ctx));
+                new ProfileSystemRepository(ctx),
+            new AcadSectionImporter());
 
             var reloaded = await profileService.GetAsync(profileId, ct);
 
@@ -178,7 +184,8 @@ public class ProfileServiceTests : IDisposable
 
         var profileService = new ProfileService(
             new ProfileRepository(ctx),
-            new ProfileSystemRepository(ctx));
+            new ProfileSystemRepository(ctx),
+            new AcadSectionImporter());
 
         var input = new ProfileInput(
             Code: "T70",
@@ -209,7 +216,8 @@ public class ProfileServiceTests : IDisposable
 
         var profileService = new ProfileService(
             new ProfileRepository(ctx),
-            new ProfileSystemRepository(ctx));
+            new ProfileSystemRepository(ctx),
+            new AcadSectionImporter());
 
         var input = new ProfileInput(
             Code: "T70",
@@ -251,7 +259,8 @@ public class ProfileServiceTests : IDisposable
 
         var profileService = new ProfileService(
             new ProfileRepository(ctx),
-            new ProfileSystemRepository(ctx));
+            new ProfileSystemRepository(ctx),
+            new AcadSectionImporter());
 
         var input = new ProfileInput(
             Code: "T70",
@@ -293,7 +302,8 @@ public class ProfileServiceTests : IDisposable
 
         var profileService = new ProfileService(
             new ProfileRepository(ctx),
-            new ProfileSystemRepository(ctx));
+            new ProfileSystemRepository(ctx),
+            new AcadSectionImporter());
 
         var input = new ProfileInput(
             Code: "T70",
@@ -306,20 +316,30 @@ public class ProfileServiceTests : IDisposable
 
         var profile = await profileService.CreateAsync(system.Id, input, ct);
 
-        byte[] content = [1, 2, 3];
-        await profileService.AttachSectionAsync(profile.Id, "section.pdf", content, "outline-data", ct);
+        // Build a valid DXF with a closed LwPolyline 70×80
+        var doc = new CadDocument();
+        doc.Entities.Add(new LwPolyline(new IVector[] { new XY(0, 0), new XY(70, 0), new XY(70, 80), new XY(0, 80) }) { IsClosed = true });
+
+        using var ms = new MemoryStream();
+        DxfWriter.Write(ms, doc, false, null, null);
+        byte[] content = ms.ToArray();
+
+        var result = await profileService.AttachSectionAsync(profile.Id, "section.dxf", content, ct);
+
+        Assert.Equal(70m, result.Width);
 
         using var ctx2 = _db.CreateContext();
         var profileService2 = new ProfileService(
             new ProfileRepository(ctx2),
-            new ProfileSystemRepository(ctx2));
+            new ProfileSystemRepository(ctx2),
+            new AcadSectionImporter());
 
         var reloaded = await profileService2.GetAsync(profile.Id, ct);
 
         Assert.NotNull(reloaded);
-        Assert.Equal("section.pdf", reloaded!.SectionFileName);
+        Assert.Equal("section.dxf", reloaded!.SectionFileName);
         Assert.NotNull(reloaded.SectionFile);
-        Assert.Equal([1, 2, 3], reloaded.SectionFile);
-        Assert.Equal("outline-data", reloaded.SectionOutline);
+        Assert.Equal(content, reloaded.SectionFile);
+        Assert.False(string.IsNullOrEmpty(reloaded.SectionOutline));
     }
 }

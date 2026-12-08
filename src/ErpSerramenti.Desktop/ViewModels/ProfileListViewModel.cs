@@ -135,6 +135,12 @@ public partial class ProfileListViewModel : ViewModelBase
     private bool isEditingExisting;
 
     /// <summary>
+    /// Informazioni sulla sezione importata (ingombro, entità, avvisi).
+    /// </summary>
+    [ObservableProperty]
+    private string? sectionInfo;
+
+    /// <summary>
     /// Costruttore del ViewModel lista profili.
     /// </summary>
     /// <param name="service">Servizio applicativo profili.</param>
@@ -203,6 +209,7 @@ public partial class ProfileListViewModel : ViewModelBase
         WeldAllowanceMm = 0m;
         DimensionsConfirmed = false;
         SectionFileName = null;
+        SectionInfo = null;
         SelectedItem = null;
         IsEditingExisting = false;
         ErrorMessage = null;
@@ -304,8 +311,18 @@ public partial class ProfileListViewModel : ViewModelBase
 
         try
         {
-            await service.AttachSectionAsync(SelectedItem.Id, fileName, content, null, CancellationToken.None);
+            var result = await service.AttachSectionAsync(SelectedItem.Id, fileName, content, CancellationToken.None);
+
+            var info = $"Ingombro {result.Width:N2} × {result.Height:N2} mm, {result.EntityCount} entità";
+            if (result.Warnings.Count > 0)
+            {
+                info += ", " + string.Join("; ", result.Warnings);
+            }
+
+            SectionInfo = info;
+
             await LoadAsync();
+            SelectedItem = Items.FirstOrDefault(p => p.Id == SelectedItem.Id);
             ErrorMessage = null;
         }
         catch (DomainException ex)

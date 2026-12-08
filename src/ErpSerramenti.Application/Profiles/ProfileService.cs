@@ -10,16 +10,19 @@ public sealed class ProfileService
 {
     private readonly IProfileRepository profiles;
     private readonly IProfileSystemRepository systems;
+    private readonly ISectionImporter importer;
 
     /// <summary>
     /// Costruttore del servizio profili.
     /// </summary>
     /// <param name="profiles">Repository dei profili.</param>
     /// <param name="systems">Repository dei sistemi di profilati.</param>
-    public ProfileService(IProfileRepository profiles, IProfileSystemRepository systems)
+    /// <param name="importer">Importer di sezioni DXF.</param>
+    public ProfileService(IProfileRepository profiles, IProfileSystemRepository systems, ISectionImporter importer)
     {
         this.profiles = profiles;
         this.systems = systems;
+        this.importer = importer;
     }
 
     /// <summary>
@@ -123,21 +126,24 @@ public sealed class ProfileService
     }
 
     /// <summary>
-    /// Allega il file di sezione a un profilo.
+    /// Importa la sezione DXF e la allega al profilo.
     /// </summary>
     /// <param name="id">Identificativo del profilo.</param>
     /// <param name="fileName">Nome del file.</param>
     /// <param name="content">Contenuto del file.</param>
-    /// <param name="outline">Contorno della sezione, se disponibile.</param>
     /// <param name="ct">Token di annullamento.</param>
-    /// <exception cref="DomainException">Se il profilo non esiste.</exception>
-    public async Task AttachSectionAsync(int id, string fileName, byte[] content, string? outline, CancellationToken ct)
+    /// <returns>Il risultato dell'importazione della sezione.</returns>
+    /// <exception cref="DomainException">Se il profilo non esiste o l'import fallisce.</exception>
+    public async Task<SectionImportResult> AttachSectionAsync(int id, string fileName, byte[] content, CancellationToken ct)
     {
         var profile = await profiles.GetAsync(id, ct)
             ?? throw new DomainException("Profilo non trovato.");
 
-        profile.AttachSection(fileName, content, outline);
+        var result = importer.Import(fileName, content);
+        profile.AttachSection(fileName, content, result.SvgPath);
         await profiles.SaveChangesAsync(ct);
+
+        return result;
     }
 
     /// <summary>
