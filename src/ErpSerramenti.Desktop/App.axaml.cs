@@ -40,6 +40,7 @@ public partial class App : Avalonia.Application
             builder.Services.AddInfrastructure(dbOptions);
             builder.Services.AddTransient<ShellViewModel>();
             builder.Services.AddTransient<FinishesViewModel>();
+            builder.Services.AddTransient<PartiesViewModel>();
 
             _host = builder.Build();
             _scope = _host.Services.CreateScope();

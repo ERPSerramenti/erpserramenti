@@ -11,7 +11,7 @@ namespace ErpSerramenti.Desktop.ViewModels;
 /// <summary>
 /// ViewModel per la gestione delle finiture.
 /// </summary>
-public partial class FinishesViewModel : ViewModelBase
+public partial class FinishesViewModel : ViewModelBase, ILoadablePage
 {
     private readonly FinishService service;
 

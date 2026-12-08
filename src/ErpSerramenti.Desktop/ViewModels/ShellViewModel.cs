@@ -75,14 +75,15 @@ public partial class ShellViewModel : ViewModelBase
     {
         return key switch
         {
-            "materials" => CreateFinishesPage(),
+            "parties" => CreatePage<PartiesViewModel>(),
+            "materials" => CreatePage<FinishesViewModel>(),
             _ => null,
         };
     }
 
-    private ViewModelBase CreateFinishesPage()
+    private ViewModelBase CreatePage<T>() where T : ViewModelBase, ILoadablePage
     {
-        var vm = _services.GetRequiredService<FinishesViewModel>();
+        var vm = _services.GetRequiredService<T>();
         _ = vm.LoadCommand.ExecuteAsync(null);
         return vm;
     }

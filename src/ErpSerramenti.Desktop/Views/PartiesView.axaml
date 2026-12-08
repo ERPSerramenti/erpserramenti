@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Parties"
+             x:DataType="vm:PartiesViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.PartiesView">
+
+    <Grid ColumnDefinitions="280,*">
+
+        <!-- Left panel: search, filters, list -->
+        <StackPanel Grid.Column="0" Margin="8" Spacing="6">
+            <TextBlock Text="Anagrafiche" FontSize="18" FontWeight="Bold" Margin="0,0,0,4"/>
+
+            <TextBox Text="{Binding SearchText}" PlaceholderText="Cerca per nome, codice o P.IVA"/>
+
+            <ComboBox ItemsSource="{x:Static vm:PartiesViewModel.RoleFilters}"
+                      SelectedItem="{Binding RoleFilter}"/>
+
+            <CheckBox Content="Mostra disattivati" IsChecked="{Binding ShowInactive}"/>
+
+            <Button Content="Nuovo" Command="{Binding NewCommand}"/>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:Party">
+                        <Grid ColumnDefinitions="100,*,140">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="4,0"/>
+                            <TextBlock Grid.Column="2" Text="{Binding VatNumber}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right panel: detail form -->
+        <ScrollViewer Grid.Column="1" Margin="8">
+            <StackPanel Margin="0,0,8,0" Spacing="6" MaxWidth="500" HorizontalAlignment="Left">
+                <TextBlock Text="Codice" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding Code}"/>
+
+                <TextBlock Text="Ragione sociale" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding Name}"/>
+
+                <CheckBox Content="Cliente" IsChecked="{Binding IsCustomer}" Margin="0,4,0,0"/>
+                <CheckBox Content="Fornitore" IsChecked="{Binding IsSupplier}"/>
+                <CheckBox Content="Produttore di sistemi" IsChecked="{Binding IsSystemManufacturer}"/>
+
+                <TextBlock Text="P.IVA" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding VatNumber}"/>
+
+                <TextBlock Text="Codice fiscale" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding TaxCode}"/>
+
+                <TextBlock Text="Codice SDI" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding SdiCode}"/>
+
+                <TextBlock Text="Email" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding Email}"/>
+
+                <TextBlock Text="PEC" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding Pec}"/>
+
+                <TextBlock Text="Telefono" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding Phone}"/>
+
+                <TextBlock Text="Condizione di pagamento" Margin="0,4,0,0"/>
+                <ComboBox ItemsSource="{Binding PaymentTerms}"
+                          SelectedItem="{Binding SelectedPaymentTerm}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="dom:PaymentTerm">
+                            <TextBlock Text="{Binding Description}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Text="Note" Margin="0,4,0,0"/>
+                <TextBox Text="{Binding Notes}" AcceptsReturn="True" Height="80"/>
+
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="Red" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button Content="Salva" Command="{Binding SaveCommand}"/>
+                    <Button Content="Attiva/Disattiva" Command="{Binding ToggleActiveCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>
