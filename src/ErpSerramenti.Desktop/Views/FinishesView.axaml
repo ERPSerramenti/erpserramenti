@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Catalog"
+             x:DataType="vm:FinishesViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.FinishesView">
+
+    <Grid ColumnDefinitions="*,360">
+
+        <!-- Left column: list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Colori e finiture" FontSize="22" FontWeight="Bold" />
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <CheckBox Content="Mostra disattivati"
+                          IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+                <Button Content="Nuova" Command="{Binding NewCommand}" />
+            </StackPanel>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:Finish">
+                        <Grid ColumnDefinitions="120,*,120,100">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding ColorReference}" />
+                            <TextBlock Grid.Column="3"
+                                       Text="{Binding CostAmount, StringFormat={}{0:N4}}"
+                                       HorizontalAlignment="Right" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <Border Grid.Column="1" Padding="16" Background="#F5F5F5">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Codice" />
+                <TextBox Text="{Binding Code, Mode=TwoWay}" />
+
+                <TextBlock Text="Nome" />
+                <TextBox Text="{Binding Name, Mode=TwoWay}" />
+
+                <TextBlock Text="Tipo" />
+                <ComboBox ItemsSource="{x:Static vm:FinishesViewModel.Types}"
+                          SelectedItem="{Binding Type, Mode=TwoWay}" />
+
+                <TextBlock Text="Lato" />
+                <ComboBox ItemsSource="{x:Static vm:FinishesViewModel.Sides}"
+                          SelectedItem="{Binding Side, Mode=TwoWay}" />
+
+                <TextBlock Text="Riferimento colore (RAL o codice pellicola)" />
+                <TextBox Text="{Binding ColorReference, Mode=TwoWay}" />
+
+                <TextBlock Text="Unità di costo" />
+                <ComboBox ItemsSource="{x:Static vm:FinishesViewModel.CostUnits}"
+                          SelectedItem="{Binding CostUnit, Mode=TwoWay}" />
+
+                <TextBlock Text="Costo" />
+                <NumericUpDown Value="{Binding CostAmount, Mode=TwoWay}"
+                               FormatString="N4"
+                               Minimum="0" />
+
+                <TextBlock Text="Maggiorazione vendita %" />
+                <NumericUpDown Value="{Binding SalesSurchargePercent, Mode=TwoWay}"
+                               Minimum="0"
+                               Maximum="1000" />
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="Red"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <Button Content="Salva" Command="{Binding SaveCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+        </Border>
+
+    </Grid>
+</UserControl>
