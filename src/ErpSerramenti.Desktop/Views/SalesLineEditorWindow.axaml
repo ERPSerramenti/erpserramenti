@@ -1,0 +1,136 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+        xmlns:ctl="using:ErpSerramenti.Desktop.Controls"
+        x:Class="ErpSerramenti.Desktop.Views.SalesLineEditorWindow"
+        x:DataType="vm:SalesLineEditorViewModel"
+        Title="{Binding Title}"
+        Width="1200" Height="800"
+        MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid Margin="20" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+
+        <!-- Riga 0: Titolo -->
+        <TextBlock Grid.Row="0"
+                   Text="{Binding Title}"
+                   FontSize="22"
+                   FontWeight="SemiBold" />
+
+        <!-- Riga 1: Contenuto principale -->
+        <Grid Grid.Row="1" ColumnDefinitions="440,*" ColumnSpacing="20">
+
+            <!-- Colonna 0: Disegno finestra -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    CornerRadius="10"
+                    Padding="16">
+                <Grid RowDefinitions="*,Auto" RowSpacing="12">
+
+                    <!-- Disegno -->
+                    <ctl:WindowDrawing Grid.Row="0"
+                                       WidthMm="{Binding DrawingWidthMm}"
+                                       HeightMm="{Binding DrawingHeightMm}"
+                                       SashCount="{Binding DrawingSashCount}"
+                                       Kind="{Binding DrawingKind}"
+                                       HingeSide="{Binding DrawingHingeSide}"
+                                       FrameFaceMm="{Binding FrameFaceMm}"
+                                       SashFaceMm="{Binding SashFaceMm}"
+                                       IsVisible="{Binding IsConfigured}" />
+
+                    <!-- Messaggio riga libera sovrapposto -->
+                    <TextBlock Grid.Row="0"
+                               Text="Riga libera: nessun disegno"
+                               Foreground="Gray"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding IsFreeLine}" />
+
+                    <!-- Riepilogo prezzo -->
+                    <TextBlock Grid.Row="1"
+                               Text="{Binding PriceSummary}"
+                               TextWrapping="Wrap"
+                               FontSize="13" />
+                </Grid>
+            </Border>
+
+            <!-- Colonna 1: Campi di modifica -->
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="12">
+
+                    <!-- Editor configurato -->
+                    <ContentControl Content="{Binding Editor}"
+                                    IsVisible="{Binding IsConfigured}" />
+
+                    <!-- Campi riga libera -->
+                    <StackPanel Spacing="6" IsVisible="{Binding IsFreeLine}">
+
+                        <TextBlock Text="Descrizione" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding Description}"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 MinHeight="60"
+                                 HorizontalAlignment="Stretch" />
+
+                        <TextBlock Text="Quantità" FontWeight="SemiBold" />
+                        <NumericUpDown Value="{Binding Quantity}"
+                                       Minimum="1"
+                                       FormatString="0"
+                                       HorizontalAlignment="Stretch" />
+
+                        <TextBlock Text="Prezzo unitario €" FontWeight="SemiBold" />
+                        <NumericUpDown Value="{Binding UnitPrice}"
+                                       Minimum="0"
+                                       FormatString="N2"
+                                       HorizontalAlignment="Stretch" />
+
+                        <TextBlock Text="Costo unitario €" FontWeight="SemiBold" />
+                        <NumericUpDown Value="{Binding UnitCost}"
+                                       Minimum="0"
+                                       FormatString="N2"
+                                       HorizontalAlignment="Stretch" />
+                    </StackPanel>
+
+                    <!-- Sconto riga -->
+                    <TextBlock Text="Sconto riga %" FontWeight="SemiBold" />
+                    <NumericUpDown Value="{Binding DiscountPercent}"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   FormatString="N2"
+                                   HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Riga 2: Messaggi e pulsanti -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+
+            <!-- Messaggi -->
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="#E05555"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Text="{Binding Warnings}"
+                           Foreground="#D9A400"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding Warnings, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Text="{Binding StatusMessage}"
+                           Foreground="#3FA34D"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <!-- Pulsanti -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Content="Salva"
+                        Classes="accent"
+                        Command="{Binding SaveCommand}"
+                        MinWidth="110" />
+                <Button x:Name="CloseButton"
+                        Content="Chiudi"
+                        MinWidth="110" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

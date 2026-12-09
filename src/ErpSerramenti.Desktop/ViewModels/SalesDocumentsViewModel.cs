@@ -27,6 +27,8 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     /// </summary>
     public PositionEditorViewModel Editor { get; }
 
+    private readonly Func<PositionEditorViewModel> editorFactory;
+
     /// <summary>
     /// Collezione dei documenti visualizzati.
     /// </summary>
@@ -166,8 +168,11 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
         PartyService parties,
         PriceListService priceLists,
         PositionEditorViewModel editor,
-        SalesDocumentPrintService printService)
+        SalesDocumentPrintService printService,
+        Func<PositionEditorViewModel> editorFactory)
     {
+        this.editorFactory = editorFactory;
+        Items.CollectionChanged += (_, _) => RebuildRows();
         this.service = service;
         this.printService = printService;
         this.parties = parties;
@@ -211,12 +216,15 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
         }
 
         await Editor.LoadDataAsync(ct);
+        RebuildRows();
     }
 
     partial void OnFilterIndexChanged(int value) => _ = LoadAsync();
 
     partial void OnSelectedDocumentChanged(SalesDocument? value)
     {
+        RebuildLineRows();
+        SyncSelectedRow();
         if (value is not null)
         {
             SelectedCustomer = CustomerList.FirstOrDefault(c => c.Id == value.CustomerId);
@@ -234,6 +242,8 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
 
     partial void OnSelectedLineChanged(SalesDocumentLine? value)
     {
+        if (!ReferenceEquals(SelectedLineRow?.Line, value))
+            SelectedLineRow = LineRows.FirstOrDefault(r => ReferenceEquals(r.Line, value));
         if (value is not null)
         {
             LineDiscount = value.DiscountPercent;

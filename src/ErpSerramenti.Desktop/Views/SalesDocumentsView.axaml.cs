@@ -18,6 +18,37 @@ public partial class SalesDocumentsView : UserControl
         InitializeComponent();
         PrintButton.Click += OnPrintButtonClickAsync;
         PrintCostsButton.Click += OnPrintCostsButtonClickAsync;
+        OpenLineButton.Click += (_, _) => OpenLine();
+        LinesGrid.DoubleTapped += (_, _) => OpenLine();
+    }
+
+    /// <summary>
+    /// Apre la riga selezionata nella finestra con il disegno e, se salvata, ricarica il documento.
+    /// </summary>
+    private async void OpenLine()
+    {
+        if (DataContext is not SalesDocumentsViewModel vm) return;
+        var editor = vm.CreateLineEditor();
+        if (editor is null)
+        {
+            vm.ErrorMessage = "Seleziona una riga da aprire.";
+            return;
+        }
+
+        try
+        {
+            await editor.LoadAsync();
+            var window = new SalesLineEditorWindow { DataContext = editor };
+            if (TopLevel.GetTopLevel(this) is Window owner)
+                await window.ShowDialog(owner);
+            else
+                window.Show();
+            if (editor.Saved) await vm.ReloadAfterLineEditAsync();
+        }
+        catch (Exception ex)
+        {
+            vm.ErrorMessage = ex.Message;
+        }
     }
 
 
