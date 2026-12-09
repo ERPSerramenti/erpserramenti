@@ -1,0 +1,63 @@
+using ErpSerramenti.Domain.Common;
+
+namespace ErpSerramenti.Domain.Sales;
+
+/// <summary>
+/// Configurazione di una posizione (tipologia di apertura, sistema, profili, vetri, finiture, opzioni e accessori).
+/// </summary>
+public sealed record PositionConfiguration
+{
+    /// <summary>Identificatore della tipologia di apertura.</summary>
+    public int OpeningTypeId { get; init; }
+
+    /// <summary>Identificatore del layout (opzionale).</summary>
+    public int? LayoutId { get; init; }
+
+    /// <summary>Identificatore del sistema.</summary>
+    public int SystemId { get; init; }
+
+    /// <summary>Larghezza in millimetri.</summary>
+    public int WidthMm { get; init; }
+
+    /// <summary>Altezza in millimetri.</summary>
+    public int HeightMm { get; init; }
+
+    /// <summary>Identificatore del profilo telaio.</summary>
+    public int FrameProfileId { get; init; }
+
+    /// <summary>Identificatore del profilo anta (opzionale).</summary>
+    public int? SashProfileId { get; init; }
+
+    /// <summary>Identificatore del profilo di chiusura vetro (opzionale).</summary>
+    public int? GlazingBeadProfileId { get; init; }
+
+    /// <summary>Identificatore del profilo montante (opzionale).</summary>
+    public int? MullionProfileId { get; init; }
+
+    /// <summary>Sovrapposizione anta-telaio in millimetri.</summary>
+    public decimal SashMeetingOverlapMm { get; init; }
+
+    /// <summary>Identificatore del vetro.</summary>
+    public int GlassId { get; init; }
+
+    /// <summary>Identificatore della finitura (opzionale).</summary>
+    public int? FinishId { get; init; }
+
+    /// <summary>Identificatori dei valori opzione selezionati.</summary>
+    public IReadOnlyList<int> OptionValueIds { get; init; } = [];
+
+    /// <summary>Identificatori degli accessori selezionati.</summary>
+    public IReadOnlyList<int> AccessoryIds { get; init; } = [];
+
+    /// <summary>
+    /// Valida la configurazione: le misure dimensionali devono essere maggiori di zero.
+    /// </summary>
+    /// <exception cref="DomainException">Se una misura non è valida.</exception>
+    public void Validate()
+    {
+        if (WidthMm <= 0)
+            throw new DomainException("La larghezza deve essere maggiore di zero.");
+        if (HeightMm <= 0)
+            throw new DomainException("L'altezza deve essere maggiore di zero.");
+    }
+}

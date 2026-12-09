@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<IOptionGroupRepository, OptionGroupRepository>();
         services.AddScoped<IKitRepository, KitRepository>();
         services.AddScoped<ErpSerramenti.Application.Sales.IPriceListRepository, Sales.PriceListRepository>();
+        services.AddScoped<ErpSerramenti.Application.Sales.ISalesDocumentRepository, Sales.SalesDocumentRepository>();
         services.AddScoped<IHardwareRuleSetRepository, HardwareRuleSetRepository>();
         services.AddScoped<IAccessoryRepository, AccessoryRepository>();
 
