@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Technical"
+             x:DataType="vm:OptionGroupsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.OptionGroupsView">
+
+    <Grid ColumnDefinitions="*,360">
+
+        <!-- Left column: list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Gruppi di opzioni" FontSize="22" FontWeight="Bold" />
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <CheckBox Content="Mostra disattivati"
+                          IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+                <Button Content="Nuovo" Command="{Binding NewCommand}" />
+            </StackPanel>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:OptionGroup">
+                        <Grid ColumnDefinitions="120,*,80">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding IsRequired}"
+                                       HorizontalAlignment="Right" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <Border Grid.Column="1" Padding="16" Background="#F5F5F5">
+            <ScrollViewer>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Codice" />
+                    <TextBox Text="{Binding Code, Mode=TwoWay}" />
+
+                    <TextBlock Text="Nome" />
+                    <TextBox Text="{Binding Name, Mode=TwoWay}" />
+
+                    <CheckBox Content="Obbligatorio"
+                              IsChecked="{Binding IsRequired, Mode=TwoWay}" />
+
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="Red"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <Button Content="Salva" Command="{Binding SaveCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <Button Content="Attiva/Disattiva" Command="{Binding ToggleActiveCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <Button Content="Elimina" Command="{Binding DeleteCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <!-- Values section -->
+                    <TextBlock Text="Valori" FontSize="18" FontWeight="Bold" Margin="0,16,0,0" />
+
+                    <ListBox ItemsSource="{Binding Values}"
+                             SelectedItem="{Binding SelectedValue, Mode=TwoWay}"
+                             MaxHeight="200">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="dom:OptionValue">
+                                <Grid ColumnDefinitions="120,*">
+                                    <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Text="Codice valore" />
+                    <TextBox Text="{Binding ValueCode, Mode=TwoWay}"
+                             PlaceholderText="es. OPT01" />
+
+                    <TextBlock Text="Nome valore" />
+                    <TextBox Text="{Binding ValueName, Mode=TwoWay}"
+                             PlaceholderText="es. Opzione standard" />
+
+                    <Button Content="Aggiungi valore" Command="{Binding AddValueCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <Button Content="Rimuovi valore" Command="{Binding RemoveValueCommand}"
+                            HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+    </Grid>
+</UserControl>

@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Technical"
+             xmlns:cat="using:ErpSerramenti.Domain.Catalog"
+             x:DataType="vm:KitsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.KitsView">
+
+    <Grid ColumnDefinitions="*,420">
+
+        <!-- Left column: kit list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Kit di ferramenta" FontSize="22" FontWeight="Bold" />
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <CheckBox Content="Mostra disattivati"
+                          IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+                <Button Content="Nuovo" Command="{Binding NewCommand}" />
+            </StackPanel>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:Kit">
+                        <Grid ColumnDefinitions="120,*">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <Border Grid.Column="1" Padding="16" Background="#F5F5F5">
+            <ScrollViewer>
+                <StackPanel Spacing="8">
+
+                    <!-- Kit fields -->
+                    <TextBlock Text="Codice" />
+                    <TextBox Text="{Binding Code, Mode=TwoWay}" />
+
+                    <TextBlock Text="Nome" />
+                    <TextBox Text="{Binding Name, Mode=TwoWay}" />
+
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="Red"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <Button Content="Salva" Command="{Binding SaveCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <Button Content="Elimina" Command="{Binding DeleteCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <!-- Kit items section -->
+                    <TextBlock Text="Articoli del kit" FontSize="16" FontWeight="Bold" Margin="0,12,0,0" />
+
+                    <ListBox ItemsSource="{Binding KitItems}"
+                             SelectedItem="{Binding SelectedKitItem, Mode=TwoWay}"
+                             MaxHeight="200">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:KitItemRow">
+                                <Grid ColumnDefinitions="80,*,60,80">
+                                    <TextBlock Grid.Column="0" Text="{Binding ArticleCode}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding ArticleDescription}" Margin="8,0" />
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding Quantity, StringFormat={}{0:N2}}"
+                                               HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="3"
+                                               Text="{Binding MinWidthMm, StringFormat={}{0} mm}"
+                                               HorizontalAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <Button Content="Rimuovi articolo" Command="{Binding RemoveItemCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <!-- Add item section -->
+                    <TextBlock Text="Aggiungi articolo" FontSize="14" FontWeight="Bold" Margin="0,12,0,0" />
+
+                    <TextBlock Text="Articolo" />
+                    <ComboBox ItemsSource="{Binding AllArticles}"
+                              SelectedItem="{Binding SelectedArticleToAdd, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="cat:Article">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding Code}" />
+                                    <TextBlock Text="{Binding Description}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Text="Quantità" />
+                    <NumericUpDown Value="{Binding AddQuantity, Mode=TwoWay}"
+                                   FormatString="N2"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   Increment="0.1" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="Largh. min mm" />
+                            <NumericUpDown Value="{Binding AddMinWidthMm, Mode=TwoWay}"
+                                           FormatString="N0"
+                                           Minimum="0"
+                                           Maximum="10000" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="Largh. max mm" />
+                            <NumericUpDown Value="{Binding AddMaxWidthMm, Mode=TwoWay}"
+                                           FormatString="N0"
+                                           Minimum="0"
+                                           Maximum="10000" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="Altezz. min mm" />
+                            <NumericUpDown Value="{Binding AddMinHeightMm, Mode=TwoWay}"
+                                           FormatString="N0"
+                                           Minimum="0"
+                                           Maximum="10000" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="Altezz. max mm" />
+                            <NumericUpDown Value="{Binding AddMaxHeightMm, Mode=TwoWay}"
+                                           FormatString="N0"
+                                           Minimum="0"
+                                           Maximum="10000" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Button Content="Aggiungi articolo" Command="{Binding AddItemCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+    </Grid>
+</UserControl>

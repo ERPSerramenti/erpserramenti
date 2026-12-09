@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             x:DataType="vm:TechnicalCatalogViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.TechnicalCatalogView">
+
+    <TabControl Margin="8">
+        <TabItem Header="Tipologie">
+            <ContentControl Content="{Binding OpeningTypes}" />
+        </TabItem>
+        <TabItem Header="Opzioni">
+            <ContentControl Content="{Binding OptionGroups}" />
+        </TabItem>
+        <TabItem Header="Kit">
+            <ContentControl Content="{Binding Kits}" />
+        </TabItem>
+        <TabItem Header="Schede ferramenta">
+            <ContentControl Content="{Binding RuleSets}" />
+        </TabItem>
+        <TabItem Header="Accessori">
+            <ContentControl Content="{Binding Accessories}" />
+        </TabItem>
+    </TabControl>
+</UserControl>

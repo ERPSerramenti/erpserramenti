@@ -1,0 +1,277 @@
+using System.Collections.ObjectModel;
+using ErpSerramenti.Application.Catalog;
+using ErpSerramenti.Application.Technical;
+using ErpSerramenti.Domain.Catalog;
+using ErpSerramenti.Domain.Common;
+using ErpSerramenti.Domain.Technical;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace ErpSerramenti.Desktop.ViewModels;
+
+/// <summary>
+/// ViewModel per la gestione degli accessori.
+/// </summary>
+public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
+{
+    private readonly AccessoryService service;
+    private readonly ArticleService articleService;
+
+    /// <summary>
+    /// Collezione degli accessori visualizzati.
+    /// </summary>
+    public ObservableCollection<Accessory> Items { get; } = [];
+
+    /// <summary>
+    /// Lista degli articoli disponibili per il collegamento.
+    /// </summary>
+    public ObservableCollection<Article> Articles { get; } = [];
+
+    /// <summary>
+    /// Categorie di accessorio disponibili.
+    /// </summary>
+    public IReadOnlyList<AccessoryCategory> Categories { get; } =
+        Enum.GetValues<AccessoryCategory>();
+
+    /// <summary>
+    /// Modalità di quantità disponibili.
+    /// </summary>
+    public IReadOnlyList<QuantityMode> QuantityModes { get; } =
+        Enum.GetValues<QuantityMode>();
+
+    /// <summary>
+    /// Accessorio selezionato nella lista.
+    /// </summary>
+    [ObservableProperty]
+    private Accessory? selectedItem;
+
+    /// <summary>
+    /// Indica se mostrare anche gli accessori disattivati.
+    /// </summary>
+    [ObservableProperty]
+    private bool showInactive;
+
+    /// <summary>
+    /// Codice dell'accessorio in modifica.
+    /// </summary>
+    [ObservableProperty]
+    private string code = string.Empty;
+
+    /// <summary>
+    /// Nome dell'accessorio in modifica.
+    /// </summary>
+    [ObservableProperty]
+    private string name = string.Empty;
+
+    /// <summary>
+    /// Categoria dell'accessorio in modifica.
+    /// </summary>
+    [ObservableProperty]
+    private AccessoryCategory selectedCategory;
+
+    /// <summary>
+    /// Modalità di quantità dell'accessorio in modifica.
+    /// </summary>
+    [ObservableProperty]
+    private QuantityMode selectedQuantityMode;
+
+    /// <summary>
+    /// Quantità fissa dell'accessorio in modifica.
+    /// </summary>
+    [ObservableProperty]
+    private decimal? fixedQuantity;
+
+    /// <summary>
+    /// Articolo collegato all'accessorio (opzionale).
+    /// </summary>
+    [ObservableProperty]
+    private Article? selectedArticle;
+
+    /// <summary>
+    /// Messaggio di errore da mostrare all'utente.
+    /// </summary>
+    [ObservableProperty]
+    private string? errorMessage;
+
+    /// <summary>
+    /// Indica se si sta modificando un accessorio esistente.
+    /// </summary>
+    [ObservableProperty]
+    private bool isEditingExisting;
+
+    /// <summary>
+    /// Testo di aiuto relativo alla modalità di quantità selezionata.
+    /// </summary>
+    public string QuantityModeHelp => SelectedQuantityMode switch
+    {
+        QuantityMode.Fixed => "Quantità fissa: viene usato il valore indicato nel campo \"Quantità fissa\".",
+        QuantityMode.PerimeterMeters => "Metri di perimetro: la quantità è il perimetro del serramento in metri (2×(larghezza+altezza)/1000).",
+        QuantityMode.WidthMeters => "Metri di larghezza: la quantità è la larghezza del serramento in metri (larghezza/1000).",
+        QuantityMode.HeightMeters => "Metri di altezza: la quantità è l'altezza del serramento in metri (altezza/1000).",
+        QuantityMode.AreaSquareMeters => "Metri quadrati: la quantità è l'area del serramento in mq (larghezza×altezza/1000000).",
+        _ => string.Empty
+    };
+
+    /// <summary>
+    /// Costruttore del ViewModel accessori.
+    /// </summary>
+    /// <param name="service">Servizio applicativo accessori.</param>
+    /// <param name="articleService">Servizio applicativo articoli.</param>
+    public AccessoriesViewModel(AccessoryService service, ArticleService articleService)
+    {
+        this.service = service;
+        this.articleService = articleService;
+    }
+
+    /// <summary>
+    /// Ricarica la lista degli accessori e degli articoli.
+    /// </summary>
+    [RelayCommand]
+    private async Task LoadAsync()
+    {
+        var list = await service.ListAsync(ShowInactive, CancellationToken.None);
+        Items.Clear();
+        foreach (var item in list)
+        {
+            Items.Add(item);
+        }
+
+        var articles = await articleService.ListAsync(null, false, CancellationToken.None);
+        Articles.Clear();
+        foreach (var article in articles)
+        {
+            Articles.Add(article);
+        }
+    }
+
+    partial void OnShowInactiveChanged(bool value) => _ = LoadAsync();
+
+    partial void OnSelectedQuantityModeChanged(QuantityMode value) => OnPropertyChanged(nameof(QuantityModeHelp));
+
+    partial void OnSelectedItemChanged(Accessory? value)
+    {
+        if (value is not null)
+        {
+            Code = value.Code;
+            Name = value.Name;
+            SelectedCategory = value.Category;
+            SelectedQuantityMode = value.QuantityMode;
+            FixedQuantity = value.FixedQuantity;
+            SelectedArticle = value.ArticleId is not null
+                ? Articles.FirstOrDefault(a => a.Id == value.ArticleId)
+                : null;
+            IsEditingExisting = true;
+        }
+        else
+        {
+            SelectedArticle = null;
+        }
+    }
+
+    /// <summary>
+    /// Prepara la creazione di un nuovo accessorio.
+    /// </summary>
+    [RelayCommand]
+    private void New()
+    {
+        Code = string.Empty;
+        Name = string.Empty;
+        SelectedCategory = AccessoryCategory.Other;
+        SelectedQuantityMode = QuantityMode.Fixed;
+        FixedQuantity = 1m;
+        SelectedArticle = null;
+        SelectedItem = null;
+        IsEditingExisting = false;
+        ErrorMessage = null;
+    }
+
+    /// <summary>
+    /// Azzera il collegamento all'articolo.
+    /// </summary>
+    [RelayCommand]
+    private void ClearArticle()
+    {
+        SelectedArticle = null;
+    }
+
+    /// <summary>
+    /// Salva l'accessorio (creazione o aggiornamento).
+    /// </summary>
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        try
+        {
+            var articleId = SelectedArticle?.Id;
+
+            if (IsEditingExisting && SelectedItem is not null)
+            {
+                await service.UpdateAsync(
+                    SelectedItem.Id, Code, Name, SelectedCategory,
+                    SelectedQuantityMode, FixedQuantity ?? 0m, articleId,
+                    CancellationToken.None);
+            }
+            else
+            {
+                await service.CreateAsync(
+                    Code, Name, SelectedCategory,
+                    SelectedQuantityMode, FixedQuantity ?? 0m, articleId,
+                    CancellationToken.None);
+            }
+
+            await LoadAsync();
+            ErrorMessage = null;
+        }
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ErrorMessage = "Il record è stato modificato da un'altra postazione. Ricarica e riprova.";
+        }
+    }
+
+    /// <summary>
+    /// Attiva o disattiva l'accessorio selezionato.
+    /// </summary>
+    [RelayCommand]
+    private async Task ToggleActiveAsync()
+    {
+        if (SelectedItem is null)
+        {
+            return;
+        }
+
+        await service.SetActiveAsync(SelectedItem.Id, !SelectedItem.IsActive, CancellationToken.None);
+        await LoadAsync();
+    }
+
+    /// <summary>
+    /// Elimina l'accessorio selezionato.
+    /// </summary>
+    [RelayCommand]
+    private async Task DeleteAsync()
+    {
+        if (SelectedItem is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await service.DeleteAsync(SelectedItem.Id, CancellationToken.None);
+            await LoadAsync();
+            ErrorMessage = null;
+        }
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ErrorMessage = "Il record è stato modificato da un'altra postazione. Ricarica e riprova.";
+        }
+    }
+}

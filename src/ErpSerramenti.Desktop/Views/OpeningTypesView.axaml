@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Technical"
+             x:DataType="vm:OpeningTypesViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.OpeningTypesView">
+
+    <Grid ColumnDefinitions="*,400">
+
+        <!-- Left column: list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Tipologie di apertura" FontSize="22" FontWeight="Bold" />
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <CheckBox Content="Mostra disattivate"
+                          IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+                <Button Content="Nuovo" Command="{Binding NewCommand}" />
+            </StackPanel>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:OpeningType">
+                        <Grid ColumnDefinitions="100,*,80,60">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Kind}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="3" Text="{Binding SashCount}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Margin="16" Spacing="8">
+                <TextBlock Text="Codice" />
+                <TextBox Text="{Binding Code, Mode=TwoWay}" />
+
+                <TextBlock Text="Nome" />
+                <TextBox Text="{Binding Name, Mode=TwoWay}" />
+
+                <TextBlock Text="Tipo apertura" />
+                <ComboBox ItemsSource="{Binding OpeningKinds}"
+                          SelectedItem="{Binding SelectedKind, Mode=TwoWay}" />
+
+                <TextBlock Text="Numero ante" />
+                <NumericUpDown Value="{Binding SashCount, Mode=TwoWay}"
+                               FormatString="N0"
+                               Minimum="1"
+                               Maximum="10" />
+
+                <TextBlock Text="Larghezza min mm" />
+                <NumericUpDown Value="{Binding MinWidthMm, Mode=TwoWay}"
+                               FormatString="N0"
+                               Minimum="0"
+                               Maximum="10000" />
+
+                <TextBlock Text="Larghezza max mm" />
+                <NumericUpDown Value="{Binding MaxWidthMm, Mode=TwoWay}"
+                               FormatString="N0"
+                               Minimum="0"
+                               Maximum="10000" />
+
+                <TextBlock Text="Altezza min mm" />
+                <NumericUpDown Value="{Binding MinHeightMm, Mode=TwoWay}"
+                               FormatString="N0"
+                               Minimum="0"
+                               Maximum="10000" />
+
+                <TextBlock Text="Altezza max mm" />
+                <NumericUpDown Value="{Binding MaxHeightMm, Mode=TwoWay}"
+                               FormatString="N0"
+                               Minimum="0"
+                               Maximum="10000" />
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="Red"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <Button Content="Salva" Command="{Binding SaveCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <Button Content="Elimina" Command="{Binding DeleteCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <!-- Variants section -->
+                <TextBlock Text="Varianti" FontSize="18" FontWeight="Bold" Margin="0,16,0,0" />
+
+                <ListBox ItemsSource="{Binding SelectedItem.Layouts}"
+                         SelectedItem="{Binding SelectedLayout, Mode=TwoWay}"
+                         MaxHeight="150">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="dom:OpeningLayout">
+                            <Grid ColumnDefinitions="80,*,80,60">
+                                <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding MainSashSide}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="3"
+                                           Text="{Binding WithHandle, StringFormat=Maniglia: {0}}"
+                                           HorizontalAlignment="Right" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Button Content="Rimuovi variante" Command="{Binding RemoveLayoutCommand}"
+                        HorizontalAlignment="Stretch" Margin="0,4,0,0" />
+
+                <TextBlock Text="Nuova variante" FontSize="16" FontWeight="Bold" Margin="0,12,0,0" />
+
+                <TextBlock Text="Codice" />
+                <TextBox Text="{Binding LayoutCode, Mode=TwoWay}"
+                         PlaceholderText="es. DX" />
+
+                <TextBlock Text="Nome" />
+                <TextBox Text="{Binding LayoutName, Mode=TwoWay}"
+                         PlaceholderText="es. Anta destra" />
+
+                <TextBlock Text="Lato anta principale" />
+                <ComboBox ItemsSource="{Binding HandSides}"
+                          SelectedItem="{Binding LayoutMainSashSide, Mode=TwoWay}" />
+
+                <CheckBox Content="Con maniglia"
+                          IsChecked="{Binding LayoutWithHandle, Mode=TwoWay}" />
+
+                <Button Content="Aggiungi variante" Command="{Binding AddLayoutCommand}"
+                        HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>
