@@ -86,7 +86,8 @@
                     <TextBlock Text="Aggiungi articolo" FontSize="14" FontWeight="Bold" Margin="0,12,0,0" />
 
                     <TextBlock Text="Articolo" />
-                    <ComboBox ItemsSource="{Binding AllArticles}"
+                    <TextBlock Text="Nessun articolo: crea cremonesi, cerniere ecc. in Materiali e costi > Articoli." Foreground="#D9A400" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding !AllArticles.Count}" />
+                <ComboBox ItemsSource="{Binding AllArticles}"
                               SelectedItem="{Binding SelectedArticleToAdd, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="cat:Article">

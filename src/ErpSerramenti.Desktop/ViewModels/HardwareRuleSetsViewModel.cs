@@ -175,6 +175,8 @@ public partial class HardwareRuleSetsViewModel : ViewModelBase, ILoadablePage
     [RelayCommand]
     private async Task LoadAsync()
     {
+        // Senza le liste di supporto i menu tipologia, sistema, articolo e kit restano vuoti.
+        await LoadLookupsAsync();
         var list = await service.ListAsync(ShowInactive, CancellationToken.None);
         Items.Clear();
         foreach (var item in list)

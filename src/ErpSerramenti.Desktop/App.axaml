@@ -30,5 +30,12 @@
     <Application.Styles>
         <Fluent2Theme />
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+        <!-- Menu a tendina e date a tutta larghezza nei moduli: si leggono e si cliccano meglio. -->
+        <Style Selector="ComboBox">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="CalendarDatePicker">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
     </Application.Styles>
 </Application>

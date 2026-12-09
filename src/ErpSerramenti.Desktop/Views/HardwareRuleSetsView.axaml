@@ -49,7 +49,8 @@
                 <TextBox Text="{Binding Name, Mode=TwoWay}" />
 
                 <TextBlock Text="Tipologia apertura" />
-                <ComboBox ItemsSource="{Binding OpeningTypes}"
+                <TextBlock Text="Nessuna tipologia: creala in Catalogo tecnico > Tipologie." Foreground="#D9A400" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding !OpeningTypes.Count}" />
+                <ComboBox PlaceholderText="Scegli la tipologia" ItemsSource="{Binding OpeningTypes}"
                           SelectedItem="{Binding SelectedOpeningType, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="dom:OpeningType">
@@ -59,7 +60,7 @@
                 </ComboBox>
 
                 <TextBlock Text="Sistema profili (opzionale)" />
-                <ComboBox ItemsSource="{Binding ProfileSystems}"
+                <ComboBox PlaceholderText="Tutti i sistemi" ItemsSource="{Binding ProfileSystems}"
                           SelectedItem="{Binding SelectedProfileSystem, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="prof:ProfileSystem">
@@ -117,7 +118,8 @@
                         <TextBlock Text="Aggiungi regola" FontWeight="Bold" />
 
                         <TextBlock Text="Articolo" />
-                        <ComboBox ItemsSource="{Binding Articles}"
+                        <TextBlock Text="Nessun articolo: crea cremonesi, cerniere ecc. in Materiali e costi > Articoli." Foreground="#D9A400" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding !Articles.Count}" />
+                <ComboBox PlaceholderText="Scegli un articolo (oppure un kit sotto)" ItemsSource="{Binding Articles}"
                                   SelectedItem="{Binding SelectedArticle, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="cat:Article">
@@ -127,7 +129,7 @@
                         </ComboBox>
 
                         <TextBlock Text="Kit" />
-                        <ComboBox ItemsSource="{Binding Kits}"
+                        <ComboBox PlaceholderText="Scegli un kit (oppure un articolo sopra)" ItemsSource="{Binding Kits}"
                                   SelectedItem="{Binding SelectedKit, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="dom:Kit">

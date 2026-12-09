@@ -64,6 +64,7 @@
                                Maximum="9999" />
 
                 <TextBlock Text="Articolo collegato" />
+                <TextBlock Text="Nessun articolo: crea cremonesi, cerniere ecc. in Materiali e costi > Articoli." Foreground="#D9A400" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding !Articles.Count}" />
                 <ComboBox ItemsSource="{Binding Articles}"
                           SelectedItem="{Binding SelectedArticle, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
