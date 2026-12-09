@@ -1,6 +1,7 @@
 using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Identity;
 using ErpSerramenti.Application.Parties;
+using ErpSerramenti.Application.Positions;
 using ErpSerramenti.Application.Profiles;
 using ErpSerramenti.Application.Technical;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<KitService>();
         services.AddScoped<HardwareRuleSetService>();
         services.AddScoped<AccessoryService>();
+        services.AddScoped<PositionCalculationService>();
         return services;
     }
 }
