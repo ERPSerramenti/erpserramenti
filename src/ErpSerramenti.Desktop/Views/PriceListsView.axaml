@@ -1,0 +1,236 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Sales"
+             xmlns:tech="using:ErpSerramenti.Domain.Technical"
+             xmlns:prof="using:ErpSerramenti.Domain.Profiles"
+             x:DataType="vm:PriceListsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.PriceListsView">
+
+    <Grid ColumnDefinitions="*,420">
+
+        <!-- Left column: list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Listini di vendita" FontSize="22" FontWeight="Bold" />
+
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <CheckBox Content="Mostra disattivati"
+                          IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+                <Button Content="Nuovo" Command="{Binding NewCommand}" />
+            </StackPanel>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:PriceList">
+                        <Grid ColumnDefinitions="100,*,100">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding ValidFrom, StringFormat={}{0:dd/MM/yyyy}}"
+                                       HorizontalAlignment="Right" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Spacing="8" Margin="16">
+
+                <!-- Header form -->
+                <TextBlock Text="Codice" />
+                <TextBox Text="{Binding Code, Mode=TwoWay}" />
+
+                <TextBlock Text="Nome" />
+                <TextBox Text="{Binding Name, Mode=TwoWay}" />
+
+                <TextBlock Text="Valido dal" />
+                <CalendarDatePicker SelectedDate="{Binding ValidFrom, Mode=TwoWay}" />
+
+                <TextBlock Text="Note" />
+                <TextBox Text="{Binding Notes, Mode=TwoWay}"
+                         PlaceholderText="Note"
+                         AcceptsReturn="True"
+                         MinHeight="60" />
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="Red"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Salva" Command="{Binding SaveCommand}" />
+                    <Button Content="Attiva/Disattiva" Command="{Binding ToggleActiveCommand}" />
+                    <Button Content="Elimina" Command="{Binding DeleteCommand}" />
+                </StackPanel>
+
+                <!-- TabControl -->
+                <TabControl IsVisible="{Binding IsEditingExisting}">
+
+                    <!-- Tab: Tabelle prezzi -->
+                    <TabItem Header="Tabelle prezzi">
+                        <StackPanel Spacing="8" Margin="4">
+
+                            <ListBox ItemsSource="{Binding TableItems}"
+                                     SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
+                                     MaxHeight="150">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="dom:PriceTable">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding OpeningTypeId}" />
+                                            <TextBlock Text="{Binding Mode}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <!-- Add table -->
+                            <TextBlock Text="Aggiungi tabella" FontWeight="Bold" />
+                            <ComboBox ItemsSource="{Binding OpeningTypeItems}"
+                                      SelectedItem="{Binding SelectedOpeningType, Mode=TwoWay}"
+                                      PlaceholderText="Tipologia apertura">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="tech:OpeningType">
+                                        <TextBlock Text="{Binding Code}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <ComboBox ItemsSource="{Binding SystemItems}"
+                                      SelectedItem="{Binding SelectedSystem, Mode=TwoWay}"
+                                      PlaceholderText="Sistema (vuoto = tutti)">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="prof:ProfileSystem">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <ComboBox ItemsSource="{Binding TableModes}"
+                                      SelectedItem="{Binding SelectedTableMode, Mode=TwoWay}"
+                                      PlaceholderText="Modalità" />
+
+                            <Button Content="Aggiungi tabella" Command="{Binding AddTableCommand}" />
+                            <Button Content="Rimuovi tabella" Command="{Binding RemoveTableCommand}" />
+
+                            <!-- PerSquareMeter section -->
+                            <StackPanel Spacing="4" IsVisible="{Binding IsPerSquareMeter}">
+                                <TextBlock Text="Prezzo al m²" FontWeight="Bold" />
+                                <NumericUpDown Value="{Binding TablePricePerSquareMeter, Mode=TwoWay}"
+                                               FormatString="N2"
+                                               Minimum="0"
+                                               Maximum="100000" />
+                                <TextBlock Text="m² minimi" />
+                                <NumericUpDown Value="{Binding TableMinimumSquareMeters, Mode=TwoWay}"
+                                               FormatString="N2"
+                                               Minimum="0"
+                                               Maximum="10000" />
+                                <Button Content="Salva prezzo m²" Command="{Binding SaveSquareMeterPriceCommand}" />
+                            </StackPanel>
+
+                            <!-- Grid section -->
+                            <StackPanel Spacing="4" IsVisible="{Binding IsGrid}">
+                                <TextBlock Text="Celule" FontWeight="Bold" />
+                                <ListBox ItemsSource="{Binding CellItems}"
+                                         SelectedItem="{Binding SelectedCell, Mode=TwoWay}"
+                                         MaxHeight="120">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="dom:PriceCell">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding WidthMm, StringFormat={}{0} mm}" />
+                                                <TextBlock Text="×" />
+                                                <TextBlock Text="{Binding HeightMm, StringFormat={}{0} mm}" />
+                                                <TextBlock Text="=" />
+                                                <TextBlock Text="{Binding Price, StringFormat={}{0:N2}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <TextBlock Text="Larghezza mm" />
+                                <NumericUpDown Value="{Binding CellWidthMm, Mode=TwoWay}"
+                                               FormatString="N0"
+                                               Minimum="1"
+                                               Maximum="10000" />
+
+                                <TextBlock Text="Altezza mm" />
+                                <NumericUpDown Value="{Binding CellHeightMm, Mode=TwoWay}"
+                                               FormatString="N0"
+                                               Minimum="1"
+                                               Maximum="10000" />
+
+                                <TextBlock Text="Prezzo" />
+                                <NumericUpDown Value="{Binding CellPrice, Mode=TwoWay}"
+                                               FormatString="N2"
+                                               Minimum="0"
+                                               Maximum="1000000" />
+
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Imposta cella" Command="{Binding SetCellCommand}" />
+                                    <Button Content="Rimuovi cella" Command="{Binding RemoveCellCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- Tab: Maggiorazioni -->
+                    <TabItem Header="Maggiorazioni">
+                        <StackPanel Spacing="8" Margin="4">
+
+                            <ListBox ItemsSource="{Binding SurchargeItems}"
+                                     MaxHeight="150">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="dom:Surcharge">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Kind}" />
+                                            <TextBlock Text="{Binding ItemId}" />
+                                            <TextBlock Text="{Binding Mode}" />
+                                            <TextBlock Text="{Binding Amount, StringFormat={}{0:N2}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="Percentuale: importo in % sul prezzo base. A pezzo: importo fisso. Al m²: importo per metro quadro."
+                                       TextWrapping="Wrap"
+                                       FontSize="11"
+                                       Foreground="Gray" />
+
+                            <ComboBox ItemsSource="{Binding SurchargeKinds}"
+                                      SelectedItem="{Binding SelectedSurchargeKind, Mode=TwoWay}"
+                                      PlaceholderText="Tipo maggiorazione" />
+
+                            <TextBlock Text="Id elemento" />
+                            <NumericUpDown Value="{Binding SurchargeItemId, Mode=TwoWay}"
+                                           FormatString="N0"
+                                           Minimum="0"
+                                           Maximum="999999" />
+
+                            <ComboBox ItemsSource="{Binding SurchargeModes}"
+                                      SelectedItem="{Binding SelectedSurchargeMode, Mode=TwoWay}"
+                                      PlaceholderText="Modalità" />
+
+                            <TextBlock Text="Importo" />
+                            <NumericUpDown Value="{Binding SurchargeAmount, Mode=TwoWay}"
+                                           FormatString="N2"
+                                           Minimum="0"
+                                           Maximum="1000000" />
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="Imposta maggiorazione" Command="{Binding SetSurchargeCommand}" />
+                                <Button Content="Rimuovi" Command="{Binding RemoveSurchargeCommand}" />
+                            </StackPanel>
+
+                        </StackPanel>
+                    </TabItem>
+
+                </TabControl>
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>

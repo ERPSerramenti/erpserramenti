@@ -78,6 +78,7 @@ public partial class ShellViewModel : ViewModelBase
             "parties" => CreatePage<PartiesViewModel>(),
             "profiles" => CreatePage<ProfileSystemsViewModel>(),
             "materials" => CreatePage<MaterialsViewModel>(),
+            "pricelists" => CreatePage<PriceListsViewModel>(),
             "catalog" => CreatePage<TechnicalCatalogViewModel>(),
             _ => null,
         };
