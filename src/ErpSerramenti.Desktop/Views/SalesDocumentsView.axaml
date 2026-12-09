@@ -207,6 +207,8 @@
                     <Button Content="Riapri" Command="{Binding ReopenCommand}" Margin="0,0,4,4" />
                     <Button Content="Annulla" Command="{Binding CancelDocumentCommand}" Margin="0,0,4,4" />
                     <Button Content="Crea ordine" Command="{Binding CreateOrderCommand}" Margin="0,0,4,4" />
+                    <Button x:Name="PrintButton" Content="Stampa PDF" Margin="0,0,4,4" />
+                    <Button x:Name="PrintCostsButton" Content="Stampa con costi" Margin="0,0,4,4" />
                     <Button Content="Elimina" Command="{Binding DeleteDocumentCommand}" Margin="0,0,4,4" />
                 </WrapPanel>
 

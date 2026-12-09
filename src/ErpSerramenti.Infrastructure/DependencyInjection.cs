@@ -65,6 +65,8 @@ public static class DependencyInjection
         services.AddScoped<IKitRepository, KitRepository>();
         services.AddScoped<ErpSerramenti.Application.Sales.IPriceListRepository, Sales.PriceListRepository>();
         services.AddScoped<ErpSerramenti.Application.Sales.ISalesDocumentRepository, Sales.SalesDocumentRepository>();
+        services.AddScoped<ErpSerramenti.Application.Organization.ICompanyProfileReader, Organization.CompanyProfileReader>();
+        services.AddSingleton<ErpSerramenti.Application.Sales.ISalesDocumentPdfRenderer, Printing.MigraDocSalesDocumentRenderer>();
         services.AddScoped<IHardwareRuleSetRepository, HardwareRuleSetRepository>();
         services.AddScoped<IAccessoryRepository, AccessoryRepository>();
 

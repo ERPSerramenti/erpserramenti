@@ -1,0 +1,13 @@
+using ErpSerramenti.Domain.Organization;
+using ErpSerramenti.Domain.Parties;
+using ErpSerramenti.Domain.Sales;
+
+namespace ErpSerramenti.Application.Sales;
+
+/// <summary>
+/// Dati necessari per la stampa PDF di un documento di vendita.
+/// </summary>
+public sealed record SalesDocumentPrintData(
+    SalesDocument Document,
+    Party Customer,
+    CompanyProfile? Company);

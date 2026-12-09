@@ -18,6 +18,7 @@ namespace ErpSerramenti.Desktop.ViewModels;
 public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
 {
     private readonly SalesDocumentService service;
+    private readonly SalesDocumentPrintService printService;
     private readonly PartyService parties;
     private readonly PriceListService priceLists;
 
@@ -164,9 +165,11 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
         SalesDocumentService service,
         PartyService parties,
         PriceListService priceLists,
-        PositionEditorViewModel editor)
+        PositionEditorViewModel editor,
+        SalesDocumentPrintService printService)
     {
         this.service = service;
+        this.printService = printService;
         this.parties = parties;
         this.priceLists = priceLists;
         Editor = editor;
