@@ -74,6 +74,9 @@
                     <TabItem Header="Tabelle prezzi">
                         <StackPanel Spacing="8" Margin="4">
 
+                            <TextBlock TextWrapping="Wrap" Foreground="Gray"
+                                       Text="Una tabella prezzi dice quanto costa una tipologia di finestra in questo listino. Scegli la tipologia (e, se serve, il sistema) e il modo di calcolo, poi premi Aggiungi tabella. Con 'Tabella a passi' inserisci le celle larghezza × altezza = prezzo: per una finestra si usa il passo uguale o subito più grande. Con 'Prezzo al m²' inserisci il prezzo al metro quadro e i m² minimi fatturati." />
+
                             <ListBox ItemsSource="{Binding TableItems}"
                                      SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
                                      MaxHeight="150">
@@ -88,7 +91,7 @@
                             </ListBox>
 
                             <!-- Add table -->
-                            <TextBlock Text="Aggiungi tabella" FontWeight="Bold" />
+                            <TextBlock Text="Nuova tabella prezzi" FontWeight="Bold" />
                             <ComboBox ItemsSource="{Binding OpeningTypeItems}"
                                       SelectedItem="{Binding SelectedOpeningType, Mode=TwoWay}"
                                       PlaceholderText="Tipologia apertura">
