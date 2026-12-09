@@ -11,9 +11,6 @@
         <TabItem Header="Opzioni">
             <ContentControl Content="{Binding OptionGroups}" />
         </TabItem>
-        <TabItem Header="Kit">
-            <ContentControl Content="{Binding Kits}" />
-        </TabItem>
         <TabItem Header="Schede ferramenta">
             <ContentControl Content="{Binding RuleSets}" />
         </TabItem>

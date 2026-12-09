@@ -58,6 +58,10 @@ public partial class PositionEditorViewModel
             ? Finishes.FirstOrDefault(f => f.Id == finishId)
             : null;
 
+        SelectedHardwareSheet = configuration.HardwareSheetId is int sheetId
+            ? HardwareSheets.FirstOrDefault(s => s.Id == sheetId)
+            : null;
+
         WidthMm = configuration.WidthMm;
         HeightMm = configuration.HeightMm;
         SashMeetingOverlapMm = configuration.SashMeetingOverlapMm;

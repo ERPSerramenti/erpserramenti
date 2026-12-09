@@ -56,6 +56,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
     private readonly FinishService finishService;
     private readonly OptionGroupService optionGroupService;
     private readonly AccessoryService accessoryService;
+    private readonly HardwareSheetService hardwareSheetService;
 
     /// <summary>Tipologie di apertura disponibili.</summary>
     public ObservableCollection<OpeningType> OpeningTypes { get; } = [];
@@ -83,6 +84,17 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
 
     /// <summary>Finiture disponibili.</summary>
     public ObservableCollection<Finish> Finishes { get; } = [];
+
+    /// <summary>Schede ferramenta attive tra cui scegliere.</summary>
+    public ObservableCollection<HardwareSheet> HardwareSheets { get; } = [];
+
+    /// <summary>Scheda ferramenta scelta; null = quella proposta in automatico per tipologia e sistema.</summary>
+    [ObservableProperty]
+    private HardwareSheet? selectedHardwareSheet;
+
+    /// <summary>Riporta la scelta della ferramenta su "automatica".</summary>
+    [RelayCommand]
+    private void ClearHardwareSheet() => SelectedHardwareSheet = null;
 
     /// <summary>Opzioni selezionabili.</summary>
     public ObservableCollection<OptionChoice> Options { get; } = [];
@@ -160,8 +172,10 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         GlassService glassService,
         FinishService finishService,
         OptionGroupService optionGroupService,
-        AccessoryService accessoryService)
+        AccessoryService accessoryService,
+        HardwareSheetService hardwareSheetService)
     {
+        this.hardwareSheetService = hardwareSheetService;
         this.openingTypeService = openingTypeService;
         this.profileSystemService = profileSystemService;
         this.profileService = profileService;
@@ -208,6 +222,10 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             Finishes.Clear();
             foreach (var f in finishes) Finishes.Add(f);
 
+            var sheets = await hardwareSheetService.ListAsync(false, ct);
+            HardwareSheets.Clear();
+            foreach (var sheet in sheets) HardwareSheets.Add(sheet);
+
             var accessories = await accessoryService.ListAsync(false, ct);
             Accessories.Clear();
             foreach (var a in accessories) Accessories.Add(new AccessoryChoice { Accessory = a });
@@ -242,6 +260,11 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         if (value is not null)
         {
             foreach (var layout in value.Layouts) Layouts.Add(layout);
+
+            // Se una sola scheda contiene questa tipologia, la propone già scelta.
+            var covering = HardwareSheets.Where(s => s.Covers(value.Id)).ToList();
+            if (SelectedHardwareSheet is null || !SelectedHardwareSheet.Covers(value.Id))
+                SelectedHardwareSheet = covering.Count == 1 ? covering[0] : null;
             if (string.IsNullOrEmpty(Description))
             {
                 Description = value.Name;
@@ -367,7 +390,8 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             GlassId = SelectedGlass.Id,
             FinishId = SelectedFinish?.Id,
             OptionValueIds = Options.Where(o => o.IsSelected).Select(o => o.ValueId).ToList(),
-            AccessoryIds = Accessories.Where(a => a.IsSelected).Select(a => a.Accessory.Id).ToList()
+            AccessoryIds = Accessories.Where(a => a.IsSelected).Select(a => a.Accessory.Id).ToList(),
+            HardwareSheetId = SelectedHardwareSheet?.Id
         };
     }
 }

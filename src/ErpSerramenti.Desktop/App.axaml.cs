@@ -67,9 +67,8 @@ public partial class App : Avalonia.Application
             builder.Services.AddTransient<TechnicalCatalogViewModel>();
             builder.Services.AddTransient<OpeningTypesViewModel>();
             builder.Services.AddTransient<OptionGroupsViewModel>();
-            builder.Services.AddTransient<KitsViewModel>();
             builder.Services.AddTransient<AccessoriesViewModel>();
-            builder.Services.AddTransient<HardwareRuleSetsViewModel>();
+            builder.Services.AddTransient<HardwareSheetsViewModel>();
             builder.Services.AddTransient<PartiesViewModel>();
             builder.Services.AddTransient<ProfileSystemsViewModel>();
 

@@ -112,6 +112,14 @@ public partial class ProfileListViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? weldAllowanceMm;
 
+    /// <summary>Canale ferramenta dell'anta in mm (distanza dall'esterno anta).</summary>
+    [ObservableProperty]
+    private decimal? hardwareChannelMm;
+
+    /// <summary>Battuta interna del telaio in mm.</summary>
+    [ObservableProperty]
+    private decimal? frameInnerRebateMm;
+
 
     /// <summary>
     /// Nome del file di sezione allegato.
@@ -188,6 +196,8 @@ public partial class ProfileListViewModel : ViewModelBase
             WeightKgPerMeter = value.WeightKgPerMeter;
             BarLengthMm = value.BarLengthMm;
             WeldAllowanceMm = value.WeldAllowanceMm;
+            HardwareChannelMm = value.HardwareChannelMm;
+            FrameInnerRebateMm = value.FrameInnerRebateMm;
             SectionFileName = value.SectionFileName;
             IsEditingExisting = true;
 
@@ -218,6 +228,8 @@ public partial class ProfileListViewModel : ViewModelBase
         WeightKgPerMeter = 0m;
         BarLengthMm = 6000m;
         WeldAllowanceMm = 0m;
+        HardwareChannelMm = null;
+        FrameInnerRebateMm = null;
         SectionFileName = null;
         SectionInfo = null;
         SelectedItem = null;
@@ -248,7 +260,9 @@ public partial class ProfileListViewModel : ViewModelBase
                 dimensions,
                 WeightKgPerMeter ?? 0m,
                 (int)(BarLengthMm ?? 6000m),
-                WeldAllowanceMm ?? 0m);
+                WeldAllowanceMm ?? 0m,
+                HardwareChannelMm,
+                FrameInnerRebateMm);
 
             int savedId;
 

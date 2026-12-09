@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Technical"
+             xmlns:prof="using:ErpSerramenti.Domain.Profiles"
+             xmlns:conv="using:ErpSerramenti.Desktop.Converters"
+             x:DataType="vm:HardwareSheetsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.HardwareSheetsView">
+
+    <Grid ColumnDefinitions="*,400">
+
+        <!-- Colonna 0: elenco schede e tabella articoli -->
+        <Grid Grid.Column="0" Margin="16" RowDefinitions="Auto,Auto,Auto,180,Auto,*" RowSpacing="8">
+
+            <TextBlock Grid.Row="0" Text="Schede ferramenta" FontSize="22" FontWeight="Bold" />
+
+            <TextBlock Grid.Row="1" Foreground="Gray" TextWrapping="Wrap"
+                       Text="Una scheda ferramenta contiene gli articoli di ferramenta di un fornitore, con la loro posizione su ante e telaio. Per ora si carica da un file CSV (campi separati da tabulazione o punto e virgola): i nomi delle tipologie nel file devono essere uguali a quelli creati in Tipologie. Il costo di ogni articolo entra nel costo del preventivo." />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
+                <CheckBox Content="Mostra disattivate" IsChecked="{Binding ShowInactive}" />
+                <Button Content="Nuova scheda" Command="{Binding NewCommand}" />
+            </StackPanel>
+
+            <ListBox Grid.Row="3" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:HardwareSheet">
+                        <Grid ColumnDefinitions="120,*,Auto">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" FontWeight="Bold" />
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
+                            <TextBlock Grid.Column="2" Text="disattivata" Foreground="Gray"
+                                       IsVisible="{Binding !IsActive}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel Grid.Row="4" Spacing="2">
+                <TextBlock Text="Articoli della scheda" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding SheetInfo}" Foreground="Gray" />
+            </StackPanel>
+
+            <DataGrid Grid.Row="5" ItemsSource="{Binding ArticleRows}" IsReadOnly="True"
+                      AutoGenerateColumns="False" CanUserSortColumns="True"
+                      GridLinesVisibility="Horizontal" x:CompileBindings="False">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Tipologia" Binding="{Binding Opening}" />
+                    <DataGridTextColumn Header="Anta" Binding="{Binding Sash}" />
+                    <DataGridTextColumn Header="Codice" Binding="{Binding Code}" />
+                    <DataGridTextColumn Header="Descrizione" Binding="{Binding Description}" />
+                    <DataGridTextColumn Header="Lato" Binding="{Binding Side}" />
+                    <DataGridTextColumn Header="Riferimento" Binding="{Binding Reference}" />
+                    <DataGridTextColumn Header="Posizione" Binding="{Binding Position}" />
+                    <DataGridTextColumn Header="Lungh. 1" Binding="{Binding Length1}" />
+                    <DataGridTextColumn Header="Lungh. 2" Binding="{Binding Length2}" />
+                    <DataGridTextColumn Header="Sede" Binding="{Binding Seat}" />
+                    <DataGridTextColumn Header="Lavorazione" Binding="{Binding Machining}" />
+                    <DataGridTextColumn Header="Seq." Binding="{Binding Sequence}" />
+                    <DataGridTextColumn Header="Fori vite" Binding="{Binding Screws}" />
+                    <DataGridTextColumn Header="H maniglia" Binding="{Binding HandleHeight}" />
+                    <DataGridTextColumn Header="Rasabilità" Binding="{Binding Trim}" />
+                    <DataGridTextColumn Header="Nottolini" Binding="{Binding Pins}" />
+                    <DataGridTextColumn Header="Costo" Binding="{Binding Cost}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <!-- Colonna 1: pannello di modifica -->
+        <ScrollViewer Grid.Column="1" Background="{DynamicResource PanelBackgroundBrush}">
+            <Border Padding="16">
+                <StackPanel Spacing="6">
+
+                    <TextBlock Text="Codice" />
+                    <TextBox Text="{Binding Code}" />
+
+                    <TextBlock Text="Nome" />
+                    <TextBox Text="{Binding Name}" />
+
+                    <TextBlock Text="Sistema profili (vuoto = tutti)" />
+                    <ComboBox ItemsSource="{Binding ProfileSystems}" SelectedItem="{Binding SelectedSystem}"
+                              HorizontalAlignment="Stretch" PlaceholderText="Tutti i sistemi">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="prof:ProfileSystem">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="Tutti i sistemi" Command="{Binding ClearSystemCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <TextBlock Text="Collegamento al fornitore" FontWeight="SemiBold" Margin="0,8,0,0" />
+
+                    <TextBlock Text="Tipo" />
+                    <ComboBox ItemsSource="{Binding ConnectionKinds}" SelectedItem="{Binding ConnectionKind}"
+                              HorizontalAlignment="Stretch" x:CompileBindings="False">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Text="Fornitore / servizio" />
+                    <TextBox Text="{Binding ProviderName}" />
+
+                    <TextBlock Text="Indirizzo o percorso" />
+                    <TextBox Text="{Binding Address}" />
+
+                    <TextBlock Text="Codice scheda presso il fornitore" />
+                    <TextBox Text="{Binding ExternalCode}" />
+
+                    <TextBlock Text="Chiave di accesso" />
+                    <TextBox Text="{Binding AccessKey}" PasswordChar="●" />
+
+                    <TextBlock Foreground="Gray" FontSize="12" TextWrapping="Wrap"
+                               Text="Per ora si usa solo l'importazione da file CSV: API e DLL arriveranno più avanti." />
+
+                    <Button Content="Salva" Command="{Binding SaveCommand}"
+                            Classes="accent" HorizontalAlignment="Stretch" />
+                    <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
+                            HorizontalAlignment="Stretch" />
+                    <Button Content="Elimina" Command="{Binding DeleteCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <TextBlock Text="Importa articoli" FontWeight="SemiBold" Margin="0,12,0,0" />
+                    <Button x:Name="ImportButton" Content="Importa file CSV…"
+                            Classes="accent" HorizontalAlignment="Stretch" />
+                    <Button x:Name="TemplateButton" Content="Salva un file di esempio…"
+                            HorizontalAlignment="Stretch" />
+
+                    <TextBlock Text="{Binding ImportMessage}" TextWrapping="Wrap"
+                               IsVisible="{Binding ImportMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                    <ItemsControl ItemsSource="{Binding ImportErrors}"
+                                  IsVisible="{Binding HasImportErrors}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Foreground="#E05555" TextWrapping="Wrap" FontSize="12"
+                                           Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="Red" TextWrapping="Wrap"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>

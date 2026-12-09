@@ -580,6 +580,12 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<decimal?>("FrameInnerRebateMm")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("HardwareChannelMm")
+                        .HasColumnType("numeric");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -988,7 +994,7 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                     b.ToTable("accessories", (string)null);
                 });
 
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareRule", b =>
+            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareSheet", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -996,72 +1002,44 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("ArticleId")
-                        .HasColumnType("integer");
+                    b.Property<string>("AccessKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
-                    b.Property<int?>("KitId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("OptionValueId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("numeric(18,4)");
-
-                    b.Property<int>("RuleSetId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("SashIndex")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Sequence")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Side")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<long>("Version")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ArticleId");
-
-                    b.HasIndex("KitId");
-
-                    b.HasIndex("OptionValueId");
-
-                    b.HasIndex("RuleSetId");
-
-                    b.ToTable("hardware_rules", (string)null);
-                });
-
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareRuleSet", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int>("ConnectionKind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExternalCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("LastImportFileName")
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)");
+
+                    b.Property<DateTime?>("LastImportedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("OpeningTypeId")
-                        .HasColumnType("integer");
+                    b.Property<string>("ProviderName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<int?>("SystemId")
                         .HasColumnType("integer");
@@ -1075,14 +1053,12 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.HasIndex("OpeningTypeId");
-
                     b.HasIndex("SystemId");
 
-                    b.ToTable("hardware_rule_sets", (string)null);
+                    b.ToTable("hardware_sheets", (string)null);
                 });
 
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.Kit", b =>
+            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareSheetItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1090,59 +1066,86 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Code")
+                    b.Property<string>("ArticleCode")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("Description")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("HandleHeightMm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<int>("HardwareSheetId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Length1Mm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("Length2Mm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<string>("Machining")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<int>("OpeningTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PositionMm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<int>("Reference")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SashIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Seat")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Side")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("TrimSide1Mm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("TrimSide2Mm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.ToTable("kits", (string)null);
-                });
-
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.KitItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("ArticleId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("KitId")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("numeric(18,4)");
-
-                    b.Property<long>("Version")
-                        .HasColumnType("bigint");
+                    b.Property<string>("_lockingPinPositionsMm")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("LockingPinPositionsMm");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ArticleId");
+                    b.HasIndex("OpeningTypeId");
 
-                    b.HasIndex("KitId");
+                    b.HasIndex("HardwareSheetId", "OpeningTypeId");
 
-                    b.ToTable("kit_items", (string)null);
+                    b.ToTable("hardware_sheet_items", (string)null);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Technical.OpeningLayout", b =>
@@ -1513,121 +1516,59 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareRule", b =>
+            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareSheet", b =>
                 {
-                    b.HasOne("ErpSerramenti.Domain.Catalog.Article", null)
-                        .WithMany()
-                        .HasForeignKey("ArticleId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ErpSerramenti.Domain.Technical.Kit", null)
-                        .WithMany()
-                        .HasForeignKey("KitId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ErpSerramenti.Domain.Technical.OptionValue", null)
-                        .WithMany()
-                        .HasForeignKey("OptionValueId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ErpSerramenti.Domain.Technical.HardwareRuleSet", null)
-                        .WithMany("Rules")
-                        .HasForeignKey("RuleSetId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.OwnsOne("ErpSerramenti.Domain.Technical.SizeRange", "Range", b1 =>
-                        {
-                            b1.Property<int>("HardwareRuleId")
-                                .HasColumnType("integer");
-
-                            b1.Property<int?>("MaxHeightMm")
-                                .HasColumnType("integer")
-                                .HasColumnName("max_height_mm");
-
-                            b1.Property<int?>("MaxWidthMm")
-                                .HasColumnType("integer")
-                                .HasColumnName("max_width_mm");
-
-                            b1.Property<int?>("MinHeightMm")
-                                .HasColumnType("integer")
-                                .HasColumnName("min_height_mm");
-
-                            b1.Property<int?>("MinWidthMm")
-                                .HasColumnType("integer")
-                                .HasColumnName("min_width_mm");
-
-                            b1.HasKey("HardwareRuleId");
-
-                            b1.ToTable("hardware_rules");
-
-                            b1.WithOwner()
-                                .HasForeignKey("HardwareRuleId");
-                        });
-
-                    b.Navigation("Range")
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareRuleSet", b =>
-                {
-                    b.HasOne("ErpSerramenti.Domain.Technical.OpeningType", null)
-                        .WithMany()
-                        .HasForeignKey("OpeningTypeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("ErpSerramenti.Domain.Profiles.ProfileSystem", null)
                         .WithMany()
                         .HasForeignKey("SystemId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.KitItem", b =>
+            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareSheetItem", b =>
                 {
-                    b.HasOne("ErpSerramenti.Domain.Catalog.Article", null)
-                        .WithMany()
-                        .HasForeignKey("ArticleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("ErpSerramenti.Domain.Technical.Kit", null)
+                    b.HasOne("ErpSerramenti.Domain.Technical.HardwareSheet", null)
                         .WithMany("Items")
-                        .HasForeignKey("KitId")
+                        .HasForeignKey("HardwareSheetId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.OwnsOne("ErpSerramenti.Domain.Technical.SizeRange", "Range", b1 =>
+                    b.HasOne("ErpSerramenti.Domain.Technical.OpeningType", null)
+                        .WithMany()
+                        .HasForeignKey("OpeningTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("ErpSerramenti.Domain.Technical.HardwareScrewHole", "ScrewHoles", b1 =>
                         {
-                            b1.Property<int>("KitItemId")
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
                                 .HasColumnType("integer");
 
-                            b1.Property<int?>("MaxHeightMm")
-                                .HasColumnType("integer")
-                                .HasColumnName("max_height_mm");
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
 
-                            b1.Property<int?>("MaxWidthMm")
-                                .HasColumnType("integer")
-                                .HasColumnName("max_width_mm");
+                            b1.Property<int>("HardwareSheetItemId")
+                                .HasColumnType("integer");
 
-                            b1.Property<int?>("MinHeightMm")
-                                .HasColumnType("integer")
-                                .HasColumnName("min_height_mm");
+                            b1.Property<string>("ScrewType")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)");
 
-                            b1.Property<int?>("MinWidthMm")
-                                .HasColumnType("integer")
-                                .HasColumnName("min_width_mm");
+                            b1.Property<decimal>("XMm")
+                                .HasPrecision(10, 2)
+                                .HasColumnType("numeric(10,2)");
 
-                            b1.HasKey("KitItemId");
+                            b1.HasKey("Id");
 
-                            b1.ToTable("kit_items");
+                            b1.HasIndex("HardwareSheetItemId");
+
+                            b1.ToTable("hardware_screw_holes", (string)null);
 
                             b1.WithOwner()
-                                .HasForeignKey("KitItemId");
+                                .HasForeignKey("HardwareSheetItemId");
                         });
 
-                    b.Navigation("Range")
-                        .IsRequired();
+                    b.Navigation("ScrewHoles");
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Technical.OpeningLayout", b =>
@@ -1672,12 +1613,7 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareRuleSet", b =>
-                {
-                    b.Navigation("Rules");
-                });
-
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.Kit", b =>
+            modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareSheet", b =>
                 {
                     b.Navigation("Items");
                 });

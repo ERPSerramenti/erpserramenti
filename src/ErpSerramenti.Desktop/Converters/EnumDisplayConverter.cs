@@ -43,6 +43,23 @@ public sealed class EnumDisplayConverter : IValueConverter
             (FinishType.Anodized, "Anodizzato"),
             (FinishType.Natural, "Naturale"));
 
+        Add<HardwarePlacement>(
+            (HardwarePlacement.Handle, "Lato maniglia"),
+            (HardwarePlacement.Hinges, "Lato cerniere"),
+            (HardwarePlacement.Top, "Sopra"),
+            (HardwarePlacement.Bottom, "Sotto"),
+            (HardwarePlacement.Right, "Destra"),
+            (HardwarePlacement.Left, "Sinistra"));
+
+        Add<HardwareSeat>(
+            (HardwareSeat.Sash, "Anta"),
+            (HardwareSeat.Frame, "Telaio"));
+
+        Add<HardwareConnectionKind>(
+            (HardwareConnectionKind.CsvFile, "File CSV"),
+            (HardwareConnectionKind.Api, "Servizio web (API)"),
+            (HardwareConnectionKind.Dll, "Libreria DLL"));
+
         Add<CostUnit>(
             (CostUnit.PerPiece, "Al pezzo"),
             (CostUnit.PerMeter, "Al metro"),

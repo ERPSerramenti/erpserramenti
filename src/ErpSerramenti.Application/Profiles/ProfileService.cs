@@ -68,6 +68,7 @@ public sealed class ProfileService
         profile.SetDimensions(input.Dimensions);
         profile.SetWeight(input.WeightKgPerMeter);
         profile.SetBar(input.BarLengthMm, input.WeldAllowanceMm);
+        profile.SetHardwareReferences(input.HardwareChannelMm, input.FrameInnerRebateMm);
 
         await profiles.AddAsync(profile, ct);
         await profiles.SaveChangesAsync(ct);
@@ -104,6 +105,7 @@ public sealed class ProfileService
 
         profile.SetWeight(input.WeightKgPerMeter);
         profile.SetBar(input.BarLengthMm, input.WeldAllowanceMm);
+        profile.SetHardwareReferences(input.HardwareChannelMm, input.FrameInnerRebateMm);
 
         await profiles.SaveChangesAsync(ct);
 

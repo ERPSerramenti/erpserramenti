@@ -132,8 +132,7 @@ public sealed class PositionCalculationServiceTests : IDisposable
         return new PositionCalculationService(
             new OpeningTypeRepository(ctx),
             new ProfileRepository(ctx),
-            new HardwareRuleSetService(new HardwareRuleSetRepository(ctx)),
-            new KitService(new KitRepository(ctx)),
+            new HardwareSheetService(new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx)),
             new CostRuleService(new CostRuleRepository(ctx)),
             new FinishRepository(ctx),
             new AccessoryRepository(ctx),
@@ -229,4 +228,50 @@ public sealed class PositionCalculationServiceTests : IDisposable
 
         Assert.Contains(result.Warnings, w => w.StartsWith("Costo mancante"));
     }
+
+[Fact]
+public async Task Calculate_WithHardwareSheet_AddsHardwareCost()
+{
+    var seed = await SeedAsync();
+    var ct = CancellationToken.None;
+
+    await using (var ctx = _db.CreateContext())
+    {
+        var sheetService = new HardwareSheetService(
+            new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx));
+        var sheet = await sheetService.CreateAsync("WK1", "Winkhaus", null, ct);
+
+        var csv = "Tipologia;Anta;Codice;Lato;Riferimento;Posizione;Sede;Costo\r\n" +
+                  "Anta ribalta 1 anta;1;CREM;Maniglia;Sotto;0;Anta;18,50\r\n" +
+                  "Anta ribalta 1 anta;;CERN;Cerniere;Sopra;150;Telaio;6,20\r\n";
+        var result = await sheetService.ImportCsvAsync(sheet.Id, csv, null, ct);
+        Assert.Empty(result.Errors);
+    }
+
+    var service = CreateService();
+    var request = new PositionRequest(
+        OpeningTypeId: seed.OpeningTypeId,
+        LayoutId: null,
+        SystemId: seed.SystemId,
+        WidthMm: 1000,
+        HeightMm: 1400,
+        FrameProfileId: seed.FrameProfileId,
+        SashProfileId: seed.SashProfileId,
+        GlazingBeadProfileId: seed.BeadProfileId,
+        MullionProfileId: null,
+        SashMeetingOverlapMm: 0m,
+        GlassId: seed.GlassId,
+        FinishId: null,
+        SelectedOptionValueIds: [],
+        AccessoryIds: [],
+        Date: new DateOnly(2026, 6, 1));
+
+    var calcResult = await service.CalculateAsync(request, ct);
+
+    var hardwareLines = calcResult.CostLines.Where(l => l.Kind == "Ferramenta").ToList();
+    Assert.Equal(2, hardwareLines.Count);
+    Assert.Equal(24.70m, hardwareLines.Sum(l => l.Total));
+    Assert.DoesNotContain(calcResult.Warnings,
+        w => w.Contains("Ferramenta non calcolata", StringComparison.OrdinalIgnoreCase));
+}
 }

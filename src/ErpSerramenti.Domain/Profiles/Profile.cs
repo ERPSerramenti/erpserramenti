@@ -167,6 +167,28 @@ public class Profile : Entity
     /// <summary>
     /// Attiva il profilo.
     /// </summary>
+    /// <summary>Anta: distanza in mm del canale ferramenta dall'esterno dell'anta (di solito 20).</summary>
+    public decimal? HardwareChannelMm { get; private set; }
+
+    /// <summary>Telaio: misura in mm della battuta interna, dove vanno cerniere e incontri.</summary>
+    public decimal? FrameInnerRebateMm { get; private set; }
+
+    /// <summary>
+    /// Imposta le quote di riferimento per posizionare la ferramenta.
+    /// </summary>
+    /// <param name="hardwareChannelMm">Canale ferramenta dell'anta in mm, null se non usato.</param>
+    /// <param name="frameInnerRebateMm">Battuta interna del telaio in mm, null se non usata.</param>
+    /// <exception cref="DomainException">Se una misura è negativa.</exception>
+    public void SetHardwareReferences(decimal? hardwareChannelMm, decimal? frameInnerRebateMm)
+    {
+        if (hardwareChannelMm < 0)
+            throw new DomainException("Il canale ferramenta non può essere negativo.");
+        if (frameInnerRebateMm < 0)
+            throw new DomainException("La battuta interna del telaio non può essere negativa.");
+        HardwareChannelMm = hardwareChannelMm;
+        FrameInnerRebateMm = frameInnerRebateMm;
+    }
+
     public void Activate() => IsActive = true;
 
     /// <summary>

@@ -19,4 +19,6 @@ public record ProfileInput(
     ProfileDimensions Dimensions,
     decimal WeightKgPerMeter,
     int BarLengthMm,
-    decimal WeldAllowanceMm);
+    decimal WeldAllowanceMm,
+    decimal? HardwareChannelMm = null,
+    decimal? FrameInnerRebateMm = null);

@@ -17,8 +17,7 @@ public sealed class PositionCalculationService
 {
     private readonly IOpeningTypeRepository _openingTypes;
     private readonly IProfileRepository _profiles;
-    private readonly HardwareRuleSetService _ruleSets;
-    private readonly KitService _kits;
+    private readonly HardwareSheetService _hardwareSheets;
     private readonly CostRuleService _costRules;
     private readonly IFinishRepository _finishes;
     private readonly IAccessoryRepository _accessories;
@@ -30,8 +29,7 @@ public sealed class PositionCalculationService
     public PositionCalculationService(
         IOpeningTypeRepository openingTypes,
         IProfileRepository profiles,
-        HardwareRuleSetService ruleSets,
-        KitService kits,
+        HardwareSheetService hardwareSheets,
         CostRuleService costRules,
         IFinishRepository finishes,
         IAccessoryRepository accessories,
@@ -39,8 +37,7 @@ public sealed class PositionCalculationService
     {
         _openingTypes = openingTypes;
         _profiles = profiles;
-        _ruleSets = ruleSets;
-        _kits = kits;
+        _hardwareSheets = hardwareSheets;
         _costRules = costRules;
         _finishes = finishes;
         _accessories = accessories;
@@ -98,24 +95,17 @@ public sealed class PositionCalculationService
         // d) Hardware resolution
         var hardware = new List<HardwareLine>();
 
-        var mainSashSide = request.LayoutId.HasValue
-            ? openingType.Layouts.FirstOrDefault(l => l.Id == request.LayoutId.Value)?.MainSashSide ?? HandSide.None
-            : HandSide.None;
+        // La ferramenta arriva dagli articoli della scheda importata dal fornitore:
+        // ogni riga è un pezzo con il suo costo.
+        var hardwareSheet = await _hardwareSheets.FindForAsync(request.OpeningTypeId, request.SystemId, request.HardwareSheetId, ct);
+        IReadOnlyList<HardwareSheetItem> hardwareItems = hardwareSheet?.ItemsFor(request.OpeningTypeId) ?? [];
 
-        var ruleSet = await _ruleSets.FindForAsync(request.OpeningTypeId, request.SystemId, ct);
-
-        if (ruleSet is null)
+        if (openingType.SashCount > 0)
         {
-            if (openingType.SashCount > 0)
-                warnings.Add("Ferramenta non calcolata: manca la scheda ferramenta per questa tipologia. Creala in Catalogo tecnico > Schede ferramenta (tipologia, sistema e regole con articoli e quantità). Il preventivo si può fare lo stesso, senza il costo della ferramenta.");
-        }
-        else
-        {
-            var kitIds = ruleSet.Rules.Where(r => r.KitId.HasValue).Select(r => r.KitId!.Value).Distinct().ToList();
-            var kitMap = await _kits.GetByIdsAsync(kitIds, ct);
-
-            var resolver = new HardwareResolver();
-            hardware = resolver.Resolve(ruleSet, bom.Sashes, mainSashSide, request.SelectedOptionValueIds, kitMap).ToList();
+            if (hardwareSheet is null)
+                warnings.Add($"Ferramenta non calcolata: nessuna scheda ferramenta contiene la tipologia {openingType.Name}. Importa il file del fornitore in Catalogo tecnico > Schede ferramenta. Il preventivo si può fare lo stesso, senza il costo della ferramenta.");
+            else if (hardwareItems.Count == 0)
+                warnings.Add($"La scheda ferramenta {hardwareSheet.Code} non contiene articoli per la tipologia {openingType.Name}.");
         }
 
         // e) Cost calculation
@@ -144,23 +134,6 @@ public sealed class PositionCalculationService
         {
             warnings.Add($"Costo mancante: Vetro {request.GlassId}.");
             costLookup[glassKey] = new UnitCost(CostUnit.PerSquareMeter, 0, 0);
-        }
-
-        // Hardware article costs
-        foreach (var hwLine in hardware)
-        {
-            var hwKey = $"Ferramenta:{hwLine.ArticleId}";
-            if (!costLookup.ContainsKey(hwKey))
-            {
-                var articleRule = await _costRules.GetCurrentAsync(CostItemKind.Article, hwLine.ArticleId, request.Date, ct);
-                if (articleRule is not null)
-                    costLookup[hwKey] = new UnitCost(articleRule.Unit, articleRule.Amount, articleRule.MinimumQuantity);
-                else
-                {
-                    warnings.Add($"Costo mancante: Articolo {hwLine.ArticleId}.");
-                    costLookup[hwKey] = new UnitCost(CostUnit.PerPiece, 0, 0);
-                }
-            }
         }
 
         // Accessory costs
@@ -209,6 +182,13 @@ public sealed class PositionCalculationService
             request.GlassId,
             profileWeights,
             (kind, id) => costLookup.TryGetValue($"{kind}:{id}", out var uc) ? uc : null).ToList();
+
+        // Costo della ferramenta della scheda
+        foreach (var item in hardwareItems)
+        {
+            var label = string.IsNullOrWhiteSpace(item.Description) ? item.ArticleCode : $"{item.ArticleCode} {item.Description}";
+            costLines.Add(new CostLine("Ferramenta", item.Id, label, 1m, CostUnit.PerPiece, item.Cost, item.Cost));
+        }
 
         // f) Finish costs
         if (request.FinishId.HasValue)

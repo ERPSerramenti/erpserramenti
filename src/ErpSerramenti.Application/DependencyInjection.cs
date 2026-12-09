@@ -32,8 +32,7 @@ public static class DependencyInjection
         services.AddScoped<ProfileService>();
         services.AddScoped<OpeningTypeService>();
         services.AddScoped<OptionGroupService>();
-        services.AddScoped<KitService>();
-        services.AddScoped<HardwareRuleSetService>();
+        services.AddScoped<HardwareSheetService>();
         services.AddScoped<AccessoryService>();
         services.AddScoped<PositionCalculationService>();
         services.AddScoped<Sales.PriceListService>();

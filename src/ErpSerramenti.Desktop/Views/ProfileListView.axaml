@@ -85,6 +85,14 @@
                 <NumericUpDown Value="{Binding WeldAllowanceMm, Mode=TwoWay}"
                                FormatString="N2" Minimum="0" Maximum="20" />
 
+                <TextBlock Text="Ferramenta" FontWeight="SemiBold" Margin="0,8,0,0" />
+                <TextBlock Text="Canale ferramenta mm (per le ante: distanza dall'esterno dell'anta, di solito 20)" TextWrapping="Wrap" />
+                <NumericUpDown Value="{Binding HardwareChannelMm, Mode=TwoWay}"
+                               FormatString="N1" Minimum="0" Maximum="200" PlaceholderText="es. 20" />
+                <TextBlock Text="Battuta interna telaio mm (per i telai: dove vanno cerniere e incontri)" TextWrapping="Wrap" />
+                <NumericUpDown Value="{Binding FrameInnerRebateMm, Mode=TwoWay}"
+                               FormatString="N1" Minimum="0" Maximum="200" />
+
 
                 <TextBlock Text="{Binding SectionFileName}" Margin="0,8,0,0" />
                 <TextBlock Text="{Binding SectionInfo}" TextWrapping="Wrap" Foreground="Gray" />

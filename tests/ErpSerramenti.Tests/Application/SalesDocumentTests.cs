@@ -155,8 +155,7 @@ public sealed class SalesDocumentTests : IDisposable
         var calculation = new PositionCalculationService(
             new OpeningTypeRepository(ctx),
             new ProfileRepository(ctx),
-            new HardwareRuleSetService(new HardwareRuleSetRepository(ctx)),
-            new KitService(new KitRepository(ctx)),
+            new HardwareSheetService(new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx)),
             new CostRuleService(new CostRuleRepository(ctx)),
             new FinishRepository(ctx),
             new AccessoryRepository(ctx),

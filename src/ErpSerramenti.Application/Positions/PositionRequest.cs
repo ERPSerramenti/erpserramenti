@@ -33,4 +33,5 @@ public sealed record PositionRequest(
     int? FinishId,
     IReadOnlyList<int> SelectedOptionValueIds,
     IReadOnlyList<int> AccessoryIds,
-    DateOnly Date);
+    DateOnly Date,
+    int? HardwareSheetId = null);

@@ -49,6 +49,9 @@ public sealed record PositionConfiguration
     /// <summary>Identificatori degli accessori selezionati.</summary>
     public IReadOnlyList<int> AccessoryIds { get; init; } = [];
 
+    /// <summary>Scheda ferramenta scelta per la riga; null = quella proposta per tipologia e sistema.</summary>
+    public int? HardwareSheetId { get; init; }
+
     /// <summary>
     /// Valida la configurazione: le misure dimensionali devono essere maggiori di zero.
     /// </summary>

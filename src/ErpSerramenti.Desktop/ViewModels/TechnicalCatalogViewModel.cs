@@ -13,17 +13,15 @@ public partial class TechnicalCatalogViewModel : ViewModelBase, ILoadablePage
 
     public OptionGroupsViewModel OptionGroups { get; }
 
-    public KitsViewModel Kits { get; }
-
+    
     public AccessoriesViewModel Accessories { get; }
 
-    public HardwareRuleSetsViewModel RuleSets { get; }
+    public HardwareSheetsViewModel RuleSets { get; }
 
-    public TechnicalCatalogViewModel(OpeningTypesViewModel openingTypes, OptionGroupsViewModel optionGroups, KitsViewModel kits, AccessoriesViewModel accessories, HardwareRuleSetsViewModel ruleSets)
+    public TechnicalCatalogViewModel(OpeningTypesViewModel openingTypes, OptionGroupsViewModel optionGroups, AccessoriesViewModel accessories, HardwareSheetsViewModel ruleSets)
     {
         OpeningTypes = openingTypes;
         OptionGroups = optionGroups;
-        Kits = kits;
         Accessories = accessories;
         RuleSets = ruleSets;
     }
@@ -36,7 +34,6 @@ public partial class TechnicalCatalogViewModel : ViewModelBase, ILoadablePage
     {
         await OpeningTypes.LoadCommand.ExecuteAsync(null);
         await OptionGroups.LoadCommand.ExecuteAsync(null);
-        await Kits.LoadCommand.ExecuteAsync(null);
         await Accessories.LoadCommand.ExecuteAsync(null);
         await RuleSets.LoadCommand.ExecuteAsync(null);
     }
