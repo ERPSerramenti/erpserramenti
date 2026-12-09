@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:ErpSerramenti.Desktop.Converters"
              xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
              xmlns:dom="using:ErpSerramenti.Domain.Sales"
              xmlns:cat="using:ErpSerramenti.Domain.Catalog"
@@ -28,7 +29,7 @@
                         <Grid ColumnDefinitions="100,90,*">
                             <TextBlock Grid.Column="0" Text="{Binding DisplayNumber}" />
                             <TextBlock Grid.Column="1" Text="{Binding Date}" />
-                            <TextBlock Grid.Column="2" Text="{Binding Status}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Column="2" Text="{Binding Status, Converter={x:Static conv:EnumDisplayConverter.Instance}}" HorizontalAlignment="Right" />
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -171,7 +172,7 @@
                 </Expander>
 
                 <!-- Totals -->
-                <Border Background="#F0F0F0" Padding="12" Margin="0,12,0,0" CornerRadius="4">
+                <Border Background="{DynamicResource PanelBackgroundBrush}" Padding="12" Margin="0,12,0,0" CornerRadius="4">
                     <Grid ColumnDefinitions="160,*" ColumnSpacing="8" RowSpacing="2">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Totale righe" />
                         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedDocument.LinesTotal, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />

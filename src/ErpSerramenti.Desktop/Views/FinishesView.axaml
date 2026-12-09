@@ -35,7 +35,7 @@
         </StackPanel>
 
         <!-- Right column: detail / edit -->
-        <Border Grid.Column="1" Padding="16" Background="#F5F5F5">
+        <Border Grid.Column="1" Padding="16" Background="{DynamicResource PanelBackgroundBrush}">
             <StackPanel Spacing="8">
                 <TextBlock Text="Codice" />
                 <TextBox Text="{Binding Code, Mode=TwoWay}" />
