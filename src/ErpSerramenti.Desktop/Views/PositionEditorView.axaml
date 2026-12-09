@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Technical"
+             xmlns:prof="using:ErpSerramenti.Domain.Profiles"
+             xmlns:cat="using:ErpSerramenti.Domain.Catalog"
+             x:DataType="vm:PositionEditorViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.PositionEditorView">
+
+    <ScrollViewer>
+        <Grid ColumnDefinitions="180,*" RowSpacing="8" Margin="16">
+
+            <!-- Tipologia di apertura -->
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Tipologia apertura" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="0" Grid.Column="1"
+                      ItemsSource="{Binding OpeningTypes}"
+                      SelectedItem="{Binding SelectedOpeningType, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:OpeningType">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Layout -->
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Layout" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="1" Grid.Column="1"
+                      ItemsSource="{Binding Layouts}"
+                      SelectedItem="{Binding SelectedLayout, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:OpeningLayout">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Sistema -->
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Sistema profilo" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="2" Grid.Column="1"
+                      ItemsSource="{Binding Systems}"
+                      SelectedItem="{Binding SelectedSystem, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="prof:ProfileSystem">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Profilo telaio -->
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Profilo telaio" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="3" Grid.Column="1"
+                      ItemsSource="{Binding FrameProfiles}"
+                      SelectedItem="{Binding FrameProfile, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="prof:Profile">
+                        <TextBlock Text="{Binding Description}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Profilo anta -->
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Profilo anta" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="4" Grid.Column="1"
+                      ItemsSource="{Binding SashProfiles}"
+                      SelectedItem="{Binding SashProfile, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="prof:Profile">
+                        <TextBlock Text="{Binding Description}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Profilo fermavetro -->
+            <TextBlock Grid.Row="5" Grid.Column="0" Text="Profilo fermavetro" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="5" Grid.Column="1"
+                      ItemsSource="{Binding GlazingBeadProfiles}"
+                      SelectedItem="{Binding GlazingBeadProfile, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="prof:Profile">
+                        <TextBlock Text="{Binding Description}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Profilo montante -->
+            <TextBlock Grid.Row="6" Grid.Column="0" Text="Profilo montante" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="6" Grid.Column="1"
+                      ItemsSource="{Binding MullionProfiles}"
+                      SelectedItem="{Binding MullionProfile, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="prof:Profile">
+                        <TextBlock Text="{Binding Description}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Vetro -->
+            <TextBlock Grid.Row="7" Grid.Column="0" Text="Vetro" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="7" Grid.Column="1"
+                      ItemsSource="{Binding Glasses}"
+                      SelectedItem="{Binding SelectedGlass, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="cat:Glass">
+                        <TextBlock Text="{Binding Description}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Finitura -->
+            <TextBlock Grid.Row="8" Grid.Column="0" Text="Finitura" VerticalAlignment="Center" />
+            <ComboBox Grid.Row="8" Grid.Column="1"
+                      ItemsSource="{Binding Finishes}"
+                      SelectedItem="{Binding SelectedFinish, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="cat:Finish">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Descrizione -->
+            <TextBlock Grid.Row="9" Grid.Column="0" Text="Descrizione" VerticalAlignment="Center" />
+            <TextBox Grid.Row="9" Grid.Column="1"
+                     Text="{Binding Description, Mode=TwoWay}"
+                     PlaceholderText="Descrizione posizione" />
+
+            <!-- Larghezza -->
+            <TextBlock Grid.Row="10" Grid.Column="0" Text="Larghezza mm" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="10" Grid.Column="1"
+                           Value="{Binding WidthMm, Mode=TwoWay}"
+                           FormatString="N0"
+                           Minimum="1"
+                           Maximum="10000" />
+
+            <!-- Altezza -->
+            <TextBlock Grid.Row="11" Grid.Column="0" Text="Altezza mm" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="11" Grid.Column="1"
+                           Value="{Binding HeightMm, Mode=TwoWay}"
+                           FormatString="N0"
+                           Minimum="1"
+                           Maximum="10000" />
+
+            <!-- Sovrapposizione anta -->
+            <TextBlock Grid.Row="12" Grid.Column="0" Text="Sovrapposizione anta mm" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="12" Grid.Column="1"
+                           Value="{Binding SashMeetingOverlapMm, Mode=TwoWay}"
+                           FormatString="N0"
+                           Minimum="0"
+                           Maximum="200" />
+
+            <!-- Quantità -->
+            <TextBlock Grid.Row="13" Grid.Column="0" Text="Quantità" VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="13" Grid.Column="1"
+                           Value="{Binding Quantity, Mode=TwoWay}"
+                           FormatString="N0"
+                           Minimum="1"
+                           Maximum="9999" />
+
+            <!-- Opzioni -->
+            <TextBlock Grid.Row="14" Grid.Column="0" Text="Opzioni" VerticalAlignment="Top" />
+            <ItemsControl Grid.Row="14" Grid.Column="1"
+                          ItemsSource="{Binding Options}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OptionChoice">
+                        <CheckBox Content="{Binding GroupName, StringFormat={}{0}: }"
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                        </CheckBox>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Accessori -->
+            <TextBlock Grid.Row="15" Grid.Column="0" Text="Accessori" VerticalAlignment="Top" />
+            <ItemsControl Grid.Row="15" Grid.Column="1"
+                          ItemsSource="{Binding Accessories}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AccessoryChoice">
+                        <CheckBox Content="{Binding Accessory.Name}"
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Errore -->
+            <TextBlock Grid.Row="16" Grid.Column="0" Grid.ColumnSpan="2"
+                       Text="{Binding ErrorMessage}"
+                       Foreground="Red"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        </Grid>
+    </ScrollViewer>
+</UserControl>

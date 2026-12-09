@@ -1,0 +1,229 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Sales"
+             xmlns:cat="using:ErpSerramenti.Domain.Catalog"
+             xmlns:par="using:ErpSerramenti.Domain.Parties"
+             x:DataType="vm:SalesDocumentsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.SalesDocumentsView">
+
+    <Grid ColumnDefinitions="320,*">
+
+        <!-- Left column: document list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Preventivi e ordini" FontSize="22" FontWeight="Bold" />
+
+            <ComboBox ItemsSource="{Binding FilterOptions}"
+                      SelectedIndex="{Binding FilterIndex, Mode=TwoWay}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Nuovo preventivo" Command="{Binding NewQuoteCommand}" />
+                <Button Content="Nuovo ordine" Command="{Binding NewOrderCommand}" />
+            </StackPanel>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedDocument, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:SalesDocument">
+                        <Grid ColumnDefinitions="100,90,*">
+                            <TextBlock Grid.Column="0" Text="{Binding DisplayNumber}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Date}" />
+                            <TextBlock Grid.Column="2" Text="{Binding Status}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Margin="16" Spacing="8">
+
+                <!-- Header -->
+                <TextBlock Text="Intestazione documento" FontSize="18" FontWeight="Bold" />
+
+                <Grid ColumnDefinitions="100,*" ColumnSpacing="8" RowSpacing="4">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Cliente" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="0" Grid.Column="1"
+                              ItemsSource="{Binding CustomerList}"
+                              SelectedItem="{Binding SelectedCustomer, Mode=TwoWay}"
+                              PlaceholderText="Seleziona cliente">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="par:Party">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Listino" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="1" Grid.Column="1"
+                              ItemsSource="{Binding PriceListList}"
+                              SelectedItem="{Binding SelectedPriceList, Mode=TwoWay}"
+                              PlaceholderText="Seleziona listino">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="dom:PriceList">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Data" VerticalAlignment="Center" />
+                    <CalendarDatePicker Grid.Row="2" Grid.Column="1"
+                                        SelectedDate="{Binding DocumentDate, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Riferimento" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="3" Grid.Column="1"
+                             Text="{Binding Reference, Mode=TwoWay}"
+                             PlaceholderText="Riferimento" />
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Note" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="4" Grid.Column="1"
+                             Text="{Binding Notes, Mode=TwoWay}"
+                             PlaceholderText="Note" />
+
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Sconto %" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="5" Grid.Column="1"
+                                   Value="{Binding DiscountPercent, Mode=TwoWay}"
+                                   FormatString="N2" Minimum="0" Maximum="100" />
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="IVA %" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="6" Grid.Column="1"
+                                   Value="{Binding VatRate, Mode=TwoWay}"
+                                   FormatString="N2" Minimum="0" Maximum="100" />
+                </Grid>
+
+                <Button Content="Salva intestazione" Command="{Binding SaveHeaderCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <!-- Lines -->
+                <TextBlock Text="Righe documento" FontSize="18" FontWeight="Bold" Margin="0,12,0,0" />
+
+                <ListBox ItemsSource="{Binding SelectedDocument.Lines}"
+                         SelectedItem="{Binding SelectedLine, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="dom:SalesDocumentLine">
+                            <Grid ColumnDefinitions="40,*,60,80,60,80,80,80" ColumnSpacing="4">
+                                <TextBlock Grid.Column="0" Text="{Binding Sequence}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Description}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Quantity}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="3" Text="{Binding UnitPrice, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="4" Text="{Binding DiscountPercent, StringFormat={}{0:N1}}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="5" Text="{Binding LineTotal, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="6" Text="{Binding LineCost, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="7" Text="{Binding LineMargin, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Su" Command="{Binding MoveLineUpCommand}" />
+                    <Button Content="Giù" Command="{Binding MoveLineDownCommand}" />
+                    <Button Content="Elimina riga" Command="{Binding RemoveLineCommand}" />
+                    <Button Content="Ricalcola prezzi" Command="{Binding RecalculateCommand}" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="120,*" ColumnSpacing="8" RowSpacing="4">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Sconto riga %" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                   Value="{Binding LineDiscount, Mode=TwoWay}"
+                                   FormatString="N2" Minimum="0" Maximum="100" />
+                </Grid>
+                <Button Content="Applica sconto riga" Command="{Binding ApplyLineDiscountCommand}"
+                        HorizontalAlignment="Stretch" />
+
+                <!-- Add configured window -->
+                <Expander Header="Aggiungi finestra configurata" Margin="0,12,0,0">
+                    <StackPanel Spacing="8">
+                        <ContentControl Content="{Binding Editor}" />
+                        <Button Content="Aggiungi" Command="{Binding AddConfiguredLineCommand}"
+                                HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Expander>
+
+                <!-- Add free line -->
+                <Expander Header="Aggiungi riga libera" Margin="0,8,0,0">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="100,*" ColumnSpacing="8" RowSpacing="4">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Descrizione" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="0" Grid.Column="1"
+                                     Text="{Binding FreeLineDescription, Mode=TwoWay}"
+                                     PlaceholderText="Descrizione" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Quantità" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                           Value="{Binding FreeLineQuantity, Mode=TwoWay}"
+                                           FormatString="N0" Minimum="1" Maximum="9999" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Prezzo" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="2" Grid.Column="1"
+                                           Value="{Binding FreeLinePrice, Mode=TwoWay}"
+                                           FormatString="N2" Minimum="0" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Costo" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Row="3" Grid.Column="1"
+                                           Value="{Binding FreeLineCost, Mode=TwoWay}"
+                                           FormatString="N2" Minimum="0" />
+                        </Grid>
+                        <Button Content="Aggiungi riga libera" Command="{Binding AddFreeLineCommand}"
+                                HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Expander>
+
+                <!-- Totals -->
+                <Border Background="#F0F0F0" Padding="12" Margin="0,12,0,0" CornerRadius="4">
+                    <Grid ColumnDefinitions="160,*" ColumnSpacing="8" RowSpacing="2">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Totale righe" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedDocument.LinesTotal, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Sconto" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedDocument.DiscountAmount, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Imponibile" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedDocument.Taxable, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="IVA" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedDocument.VatAmount, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Totale" FontWeight="Bold" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedDocument.Total, StringFormat={}{0:N2}}" FontWeight="Bold" HorizontalAlignment="Right" />
+
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Costo totale" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding SelectedDocument.TotalCost, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Margine" />
+                        <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding SelectedDocument.Margin, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+
+                        <TextBlock Grid.Row="7" Grid.Column="0" Text="Margine %" />
+                        <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding SelectedDocument.MarginPercent, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
+                    </Grid>
+                </Border>
+
+                <!-- Status buttons -->
+                <WrapPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Content="Emetti" Command="{Binding IssueCommand}" Margin="0,0,4,4" />
+                    <Button Content="Accetta" Command="{Binding AcceptCommand}" Margin="0,0,4,4" />
+                    <Button Content="Rifiuta" Command="{Binding RejectCommand}" Margin="0,0,4,4" />
+                    <Button Content="Riapri" Command="{Binding ReopenCommand}" Margin="0,0,4,4" />
+                    <Button Content="Annulla" Command="{Binding CancelDocumentCommand}" Margin="0,0,4,4" />
+                    <Button Content="Crea ordine" Command="{Binding CreateOrderCommand}" Margin="0,0,4,4" />
+                    <Button Content="Elimina" Command="{Binding DeleteDocumentCommand}" Margin="0,0,4,4" />
+                </WrapPanel>
+
+                <!-- Warnings -->
+                <TextBlock Text="{Binding Warnings}"
+                           Foreground="Orange"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding Warnings, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <!-- Error -->
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="Red"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>

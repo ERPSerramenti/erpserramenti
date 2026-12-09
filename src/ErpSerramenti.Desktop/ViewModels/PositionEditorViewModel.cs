@@ -1,0 +1,368 @@
+using ErpSerramenti.Domain.Sales;
+using System.Collections.ObjectModel;
+using ErpSerramenti.Application.Catalog;
+using ErpSerramenti.Application.Profiles;
+using ErpSerramenti.Application.Technical;
+using ErpSerramenti.Domain.Catalog;
+using ErpSerramenti.Domain.Common;
+using ErpSerramenti.Domain.Profiles;
+using ErpSerramenti.Domain.Technical;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace ErpSerramenti.Desktop.ViewModels;
+
+/// <summary>
+/// Singola opzione selezionabile nel modulo di configurazione posizione.
+/// </summary>
+public partial class OptionChoice : ObservableObject
+{
+    /// <summary>Identificativo del valore opzione.</summary>
+    public int ValueId { get; init; }
+
+    /// <summary>Nome del gruppo di appartenenza.</summary>
+    public string GroupName { get; init; } = string.Empty;
+
+    /// <summary>Nome del valore opzione.</summary>
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>Indica se l'opzione è selezionata.</summary>
+    [ObservableProperty]
+    private bool isSelected;
+}
+
+/// <summary>
+/// Singolo accessorio selezionabile nel modulo di configurazione posizione.
+/// </summary>
+public partial class AccessoryChoice : ObservableObject
+{
+    /// <summary>Accessorio di catalogo.</summary>
+    public Accessory Accessory { get; init; } = null!;
+
+    /// <summary>Indica se l'accessorio è selezionato.</summary>
+    [ObservableProperty]
+    private bool isSelected;
+}
+
+/// <summary>
+/// ViewModel per la configurazione di una posizione (finestra) di un preventivo.
+/// </summary>
+public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
+{
+    private readonly OpeningTypeService openingTypeService;
+    private readonly ProfileSystemService profileSystemService;
+    private readonly ProfileService profileService;
+    private readonly GlassService glassService;
+    private readonly FinishService finishService;
+    private readonly OptionGroupService optionGroupService;
+    private readonly AccessoryService accessoryService;
+
+    /// <summary>Tipologie di apertura disponibili.</summary>
+    public ObservableCollection<OpeningType> OpeningTypes { get; } = [];
+
+    /// <summary>Layout della tipologia di apertura selezionata.</summary>
+    public ObservableCollection<OpeningLayout> Layouts { get; } = [];
+
+    /// <summary>Sistemi profilo disponibili.</summary>
+    public ObservableCollection<ProfileSystem> Systems { get; } = [];
+
+    /// <summary>Profili con ruolo telaio.</summary>
+    public ObservableCollection<Profile> FrameProfiles { get; } = [];
+
+    /// <summary>Profili con ruolo anta.</summary>
+    public ObservableCollection<Profile> SashProfiles { get; } = [];
+
+    /// <summary>Profili con ruolo fermavetro.</summary>
+    public ObservableCollection<Profile> GlazingBeadProfiles { get; } = [];
+
+    /// <summary>Profili con ruolo montante.</summary>
+    public ObservableCollection<Profile> MullionProfiles { get; } = [];
+
+    /// <summary>Vetri disponibili.</summary>
+    public ObservableCollection<Glass> Glasses { get; } = [];
+
+    /// <summary>Finiture disponibili.</summary>
+    public ObservableCollection<Finish> Finishes { get; } = [];
+
+    /// <summary>Opzioni selezionabili.</summary>
+    public ObservableCollection<OptionChoice> Options { get; } = [];
+
+    /// <summary>Accessori selezionabili.</summary>
+    public ObservableCollection<AccessoryChoice> Accessories { get; } = [];
+
+    /// <summary>Tipologia di apertura selezionata.</summary>
+    [ObservableProperty]
+    private OpeningType? selectedOpeningType;
+
+    /// <summary>Layout selezionato.</summary>
+    [ObservableProperty]
+    private OpeningLayout? selectedLayout;
+
+    /// <summary>Sistema profilo selezionato.</summary>
+    [ObservableProperty]
+    private ProfileSystem? selectedSystem;
+
+    /// <summary>Profilo telaio selezionato.</summary>
+    [ObservableProperty]
+    private Profile? frameProfile;
+
+    /// <summary>Profilo anta selezionato.</summary>
+    [ObservableProperty]
+    private Profile? sashProfile;
+
+    /// <summary>Profilo fermavetro selezionato.</summary>
+    [ObservableProperty]
+    private Profile? glazingBeadProfile;
+
+    /// <summary>Profilo montante selezionato.</summary>
+    [ObservableProperty]
+    private Profile? mullionProfile;
+
+    /// <summary>Vetro selezionato.</summary>
+    [ObservableProperty]
+    private Glass? selectedGlass;
+
+    /// <summary>Finitura selezionata.</summary>
+    [ObservableProperty]
+    private Finish? selectedFinish;
+
+    /// <summary>Descrizione della posizione.</summary>
+    [ObservableProperty]
+    private string description = string.Empty;
+
+    /// <summary>Quantità.</summary>
+    [ObservableProperty]
+    private decimal? quantity = 1;
+
+    /// <summary>Larghezza in millimetri.</summary>
+    [ObservableProperty]
+    private decimal? widthMm = 1000;
+
+    /// <summary>Altezza in millimetri.</summary>
+    [ObservableProperty]
+    private decimal? heightMm = 1400;
+
+    /// <summary>Sovrapposizione anta in millimetri.</summary>
+    [ObservableProperty]
+    private decimal? sashMeetingOverlapMm;
+
+    /// <summary>Messaggio di errore.</summary>
+    [ObservableProperty]
+    private string? errorMessage;
+
+    /// <summary>
+    /// Costruttore del ViewModel editor posizione.
+    /// </summary>
+    public PositionEditorViewModel(
+        OpeningTypeService openingTypeService,
+        ProfileSystemService profileSystemService,
+        ProfileService profileService,
+        GlassService glassService,
+        FinishService finishService,
+        OptionGroupService optionGroupService,
+        AccessoryService accessoryService)
+    {
+        this.openingTypeService = openingTypeService;
+        this.profileSystemService = profileSystemService;
+        this.profileService = profileService;
+        this.glassService = glassService;
+        this.finishService = finishService;
+        this.optionGroupService = optionGroupService;
+        this.accessoryService = accessoryService;
+    }
+
+    /// <summary>
+    /// Valore intero della quantità.
+    /// </summary>
+    public int QuantityValue => (int)(Quantity ?? 1);
+
+    /// <summary>
+    /// Carica i dati di catalogo e le opzioni.
+    /// </summary>
+    [RelayCommand]
+    private async Task LoadAsync()
+    {
+        await LoadDataAsync(CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Carica i dati di catalogo e le opzioni.
+    /// </summary>
+    public async Task LoadDataAsync(CancellationToken ct)
+    {
+        try
+        {
+            var types = await openingTypeService.ListAsync(false, ct);
+            OpeningTypes.Clear();
+            foreach (var t in types) OpeningTypes.Add(t);
+
+            var systems = await profileSystemService.ListAsync(null, false, ct);
+            Systems.Clear();
+            foreach (var s in systems) Systems.Add(s);
+
+            var glasses = await glassService.ListAsync(false, ct);
+            Glasses.Clear();
+            foreach (var g in glasses) Glasses.Add(g);
+
+            var finishes = await finishService.ListAsync(false, ct);
+            Finishes.Clear();
+            foreach (var f in finishes) Finishes.Add(f);
+
+            var accessories = await accessoryService.ListAsync(false, ct);
+            Accessories.Clear();
+            foreach (var a in accessories) Accessories.Add(new AccessoryChoice { Accessory = a });
+
+            var groups = await optionGroupService.ListAsync(false, ct);
+            Options.Clear();
+            foreach (var group in groups.Where(g => g.IsActive))
+            {
+                foreach (var val in group.Values)
+                {
+                    Options.Add(new OptionChoice
+                    {
+                        ValueId = val.Id,
+                        GroupName = group.Name,
+                        Name = val.Name
+                    });
+                }
+            }
+
+            ErrorMessage = null;
+        }
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    partial void OnSelectedOpeningTypeChanged(OpeningType? value)
+    {
+        Layouts.Clear();
+        SelectedLayout = null;
+        if (value is not null)
+        {
+            foreach (var layout in value.Layouts) Layouts.Add(layout);
+            if (string.IsNullOrEmpty(Description))
+            {
+                Description = value.Name;
+            }
+        }
+    }
+
+    partial void OnSelectedSystemChanged(ProfileSystem? value)
+    {
+        FrameProfiles.Clear();
+        SashProfiles.Clear();
+        GlazingBeadProfiles.Clear();
+        MullionProfiles.Clear();
+        FrameProfile = null;
+        SashProfile = null;
+        GlazingBeadProfile = null;
+        MullionProfile = null;
+
+        if (value is not null)
+        {
+            _ = LoadProfilesForSystemAsync(value.Id);
+        }
+    }
+
+    private async Task LoadProfilesForSystemAsync(int systemId)
+    {
+        try
+        {
+            var profiles = await profileService.ListBySystemAsync(systemId, false, CancellationToken.None);
+
+            var frame = profiles.FirstOrDefault(p => p.Role == ProfileRole.Frame);
+            var sash = profiles.FirstOrDefault(p => p.Role == ProfileRole.Sash);
+            var bead = profiles.FirstOrDefault(p => p.Role == ProfileRole.GlazingBead);
+            var mullion = profiles.FirstOrDefault(p => p.Role == ProfileRole.Mullion);
+
+            FrameProfiles.Clear();
+            SashProfiles.Clear();
+            GlazingBeadProfiles.Clear();
+            MullionProfiles.Clear();
+
+            foreach (var p in profiles.Where(p => p.Role == ProfileRole.Frame)) FrameProfiles.Add(p);
+            foreach (var p in profiles.Where(p => p.Role == ProfileRole.Sash)) SashProfiles.Add(p);
+            foreach (var p in profiles.Where(p => p.Role == ProfileRole.GlazingBead)) GlazingBeadProfiles.Add(p);
+            foreach (var p in profiles.Where(p => p.Role == ProfileRole.Mullion)) MullionProfiles.Add(p);
+
+            FrameProfile = frame;
+            SashProfile = sash;
+            GlazingBeadProfile = bead;
+            MullionProfile = mullion;
+        }
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// Costruisce la configurazione della posizione dopo la validazione.
+    /// </summary>
+    public PositionConfiguration? Build()
+    {
+        ErrorMessage = null;
+
+        if (SelectedOpeningType is null)
+        {
+            ErrorMessage = "Seleziona una tipologia di apertura.";
+            return null;
+        }
+
+        if (SelectedSystem is null)
+        {
+            ErrorMessage = "Seleziona un sistema profilo.";
+            return null;
+        }
+
+        if (FrameProfile is null)
+        {
+            ErrorMessage = "Seleziona un profilo telaio.";
+            return null;
+        }
+
+        if (SelectedGlass is null)
+        {
+            ErrorMessage = "Seleziona un vetro.";
+            return null;
+        }
+
+        if (WidthMm is null or <= 0)
+        {
+            ErrorMessage = "La larghezza deve essere maggiore di zero.";
+            return null;
+        }
+
+        if (HeightMm is null or <= 0)
+        {
+            ErrorMessage = "L'altezza deve essere maggiore di zero.";
+            return null;
+        }
+
+        if (SelectedOpeningType.SashCount > 0 && SashProfile is null)
+        {
+            ErrorMessage = "Seleziona un profilo anta per questa tipologia.";
+            return null;
+        }
+
+        return new PositionConfiguration
+        {
+            OpeningTypeId = SelectedOpeningType.Id,
+            LayoutId = SelectedLayout?.Id,
+            SystemId = SelectedSystem.Id,
+            WidthMm = (int)WidthMm,
+            HeightMm = (int)HeightMm,
+            FrameProfileId = FrameProfile.Id,
+            SashProfileId = SashProfile?.Id,
+            GlazingBeadProfileId = GlazingBeadProfile?.Id,
+            MullionProfileId = MullionProfile?.Id,
+            SashMeetingOverlapMm = (int)(SashMeetingOverlapMm ?? 0),
+            GlassId = SelectedGlass.Id,
+            FinishId = SelectedFinish?.Id,
+            OptionValueIds = Options.Where(o => o.IsSelected).Select(o => o.ValueId).ToList(),
+            AccessoryIds = Accessories.Where(a => a.IsSelected).Select(a => a.Accessory.Id).ToList()
+        };
+    }
+}

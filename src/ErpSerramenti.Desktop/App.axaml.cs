@@ -44,6 +44,8 @@ public partial class App : Avalonia.Application
             builder.Services.AddTransient<GlassesViewModel>();
             builder.Services.AddTransient<MaterialsViewModel>();
             builder.Services.AddTransient<PriceListsViewModel>();
+            builder.Services.AddTransient<PositionEditorViewModel>();
+            builder.Services.AddTransient<SalesDocumentsViewModel>();
             builder.Services.AddTransient<TechnicalCatalogViewModel>();
             builder.Services.AddTransient<OpeningTypesViewModel>();
             builder.Services.AddTransient<OptionGroupsViewModel>();
