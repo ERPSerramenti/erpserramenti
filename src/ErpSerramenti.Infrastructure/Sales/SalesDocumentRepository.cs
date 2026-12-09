@@ -26,8 +26,10 @@ public sealed class SalesDocumentRepository : ISalesDocumentRepository
         SalesDocumentKind? kind,
         CancellationToken ct)
     {
+        // Le righe servono già nell'elenco: selezionando un documento devono comparire subito.
         IQueryable<SalesDocument> query = _db.Set<SalesDocument>()
-            .AsNoTracking();
+            .AsNoTracking()
+            .Include(d => d.Lines);
 
         if (kind.HasValue)
         {

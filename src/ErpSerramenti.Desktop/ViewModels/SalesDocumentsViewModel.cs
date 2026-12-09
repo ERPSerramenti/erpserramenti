@@ -428,6 +428,7 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     {
         if (SelectedDocument is null)
         {
+            ErrorMessage = "Prima crea un preventivo con \"Nuovo preventivo\" oppure selezionane uno nell'elenco a sinistra.";
             return;
         }
 
@@ -462,6 +463,7 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     {
         if (SelectedDocument is null)
         {
+            ErrorMessage = "Prima crea un preventivo con \"Nuovo preventivo\" oppure selezionane uno nell'elenco a sinistra.";
             return;
         }
 
@@ -470,7 +472,7 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
             var config = Editor.Build();
             if (config is null)
             {
-                ErrorMessage = "Configurazione finestra non valida.";
+                ErrorMessage = "La finestra non è completa: " + (Editor.ErrorMessage ?? "controlla i dati della configurazione.");
                 return;
             }
 
@@ -649,6 +651,9 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
                 Items[index] = refreshed;
             }
 
+            // Il documento ricaricato può essere lo stesso oggetto già selezionato (con righe nuove):
+            // lo deseleziono e riseleziono perché la pagina aggiorni righe e totali.
+            SelectedDocument = null;
             SelectedDocument = refreshed;
         }
     }
