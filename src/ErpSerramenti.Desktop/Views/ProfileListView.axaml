@@ -85,15 +85,18 @@
                 <NumericUpDown Value="{Binding WeldAllowanceMm, Mode=TwoWay}"
                                FormatString="N2" Minimum="0" Maximum="20" />
 
-                <TextBlock Text="Quote confermate"
-                           Foreground="Green"
+                <TextBlock Text="Misure verificate sulla scheda del produttore"
+                           Foreground="#3FA34D" TextWrapping="Wrap"
                            IsVisible="{Binding DimensionsConfirmed}" />
 
-                <TextBlock Text="Quote da confermare"
-                           Foreground="Orange"
+                <TextBlock Text="Misure da verificare"
+                           Foreground="#D9A400"
                            IsVisible="{Binding DimensionsConfirmed, Converter={x:Static BoolConverters.Not}}" />
 
-                <Button Content="Conferma quote"
+                <TextBlock TextWrapping="Wrap" Foreground="Gray" FontSize="12"
+                           Text="Le misure qui sopra (larghezza in vista, sormonto, battuta...) servono per calcolare tagli e vetri. Quando le hai controllate sulla scheda tecnica del produttore, premi il pulsante: finché non lo fai, i preventivi con questo profilo mostrano un avviso. Se cambi una misura, va verificata di nuovo." />
+
+                <Button Content="Ho verificato le misure"
                         Command="{Binding ConfirmDimensionsCommand}"
                         HorizontalAlignment="Stretch" />
 
