@@ -1056,7 +1056,7 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .HasForeignKey("GlassId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("ErpSerramenti.Domain.Profiles.ProfileSystem", null)
+                    b.HasOne("ErpSerramenti.Domain.Profiles.Profile", null)
                         .WithMany()
                         .HasForeignKey("ProfileId")
                         .OnDelete(DeleteBehavior.Restrict);

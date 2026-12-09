@@ -35,7 +35,7 @@ public sealed class CostRuleConfiguration : IEntityTypeConfiguration<CostRule>
         builder.Property(cr => cr.MinimumQuantity)
             .HasPrecision(18, 4);
 
-        builder.HasOne<ProfileSystem>()
+        builder.HasOne<Profile>()
             .WithMany()
             .HasForeignKey(cr => cr.ProfileId)
             .OnDelete(DeleteBehavior.Restrict);
