@@ -21,7 +21,7 @@ public class HardwareRuleSet : Entity
     public int? SystemId { get; private set; }
 
     /// <summary>Indica se il set è attivo.</summary>
-    public bool IsActive { get; private set; }
+    public bool IsActive { get; private set; } = true;
 
     /// <summary>Collezione delle regole del set.</summary>
     public IReadOnlyCollection<HardwareRule> Rules => _rules.AsReadOnly();
@@ -40,7 +40,6 @@ public class HardwareRuleSet : Entity
     public HardwareRuleSet(string code, string name, int openingTypeId, int? systemId)
     {
         Update(code, name, openingTypeId, systemId);
-        IsActive = true;
     }
 
     /// <summary>
@@ -68,6 +67,16 @@ public class HardwareRuleSet : Entity
         OpeningTypeId = openingTypeId;
         SystemId = systemId;
     }
+
+    /// <summary>
+    /// Attiva il set di regole.
+    /// </summary>
+    public void Activate() => IsActive = true;
+
+    /// <summary>
+    /// Disattiva il set di regole.
+    /// </summary>
+    public void Deactivate() => IsActive = false;
 
     /// <summary>
     /// Aggiunge una regola al set.

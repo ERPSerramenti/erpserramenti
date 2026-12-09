@@ -15,7 +15,7 @@ public class Kit : Entity
     public string Name { get; private set; } = null!;
 
     /// <summary>Indica se il kit è attivo.</summary>
-    public bool IsActive { get; private set; }
+    public bool IsActive { get; private set; } = true;
 
     /// <summary>Collezione delle voci del kit.</summary>
     public IReadOnlyCollection<KitItem> Items => _items.AsReadOnly();
@@ -32,7 +32,6 @@ public class Kit : Entity
     public Kit(string code, string name)
     {
         Update(code, name);
-        IsActive = true;
     }
 
     /// <summary>
@@ -56,6 +55,16 @@ public class Kit : Entity
         Code = code;
         Name = name;
     }
+
+    /// <summary>
+    /// Attiva il kit.
+    /// </summary>
+    public void Activate() => IsActive = true;
+
+    /// <summary>
+    /// Disattiva il kit.
+    /// </summary>
+    public void Deactivate() => IsActive = false;
 
     /// <summary>
     /// Aggiunge una voce al kit.
