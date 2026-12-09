@@ -93,6 +93,58 @@ public class PriceTable : Entity
         }
     }
 
+    /// <summary>Sostituisce tutte le celle della griglia con quelle indicate, in un colpo solo.</summary>
+    public void ReplaceCells(IReadOnlyCollection<(int WidthMm, int HeightMm, decimal Price)> cells)
+    {
+        if (Mode != PriceTableMode.Grid)
+        {
+            throw new DomainException("Le celle di prezzo sono disponibili solo in modalità Griglia.");
+        }
+
+        var seen = new HashSet<(int WidthMm, int HeightMm)>();
+
+        foreach (var (widthMm, heightMm, price) in cells)
+        {
+            if (widthMm <= 0)
+            {
+                throw new DomainException("La larghezza deve essere maggiore di zero.");
+            }
+
+            if (heightMm <= 0)
+            {
+                throw new DomainException("L'altezza deve essere maggiore di zero.");
+            }
+
+            if (price < 0)
+            {
+                throw new DomainException("Il prezzo non può essere negativo.");
+            }
+
+            if (!seen.Add((widthMm, heightMm)))
+            {
+                throw new DomainException($"La cella {widthMm} × {heightMm} è ripetuta.");
+            }
+        }
+
+        var newKeys = new HashSet<(int WidthMm, int HeightMm)>(seen);
+
+        _cells.RemoveAll(c => !newKeys.Contains((c.WidthMm, c.HeightMm)));
+
+        foreach (var (widthMm, heightMm, price) in cells)
+        {
+            var existing = _cells.FirstOrDefault(c => c.WidthMm == widthMm && c.HeightMm == heightMm);
+
+            if (existing is not null)
+            {
+                existing.SetPrice(price);
+            }
+            else
+            {
+                _cells.Add(new PriceCell(Id, widthMm, heightMm, price));
+            }
+        }
+    }
+
     /// <summary>
     /// Rimuove una cella di prezzo dalla griglia.
     /// </summary>
