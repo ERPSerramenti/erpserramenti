@@ -43,7 +43,7 @@ public partial class CostRulesViewModel : ViewModelBase
     /// Data di inizio validità del nuovo costo.
     /// </summary>
     [ObservableProperty]
-    private DateTimeOffset? validFrom = DateTimeOffset.Now;
+    private DateTime? validFrom = DateTime.Today;
 
     /// <summary>
     /// Messaggio di errore da mostrare.
@@ -106,7 +106,7 @@ public partial class CostRulesViewModel : ViewModelBase
         ErrorMessage = null;
         try
         {
-            var date = DateOnly.FromDateTime((ValidFrom ?? DateTimeOffset.Now).Date);
+            var date = DateOnly.FromDateTime((ValidFrom ?? DateTime.Today).Date);
 
             switch (kind)
             {

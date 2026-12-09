@@ -5,7 +5,7 @@
              x:DataType="vm:FinishesViewModel"
              x:Class="ErpSerramenti.Desktop.Views.FinishesView">
 
-    <Grid ColumnDefinitions="*,360">
+    <Grid ColumnDefinitions="*,400">
 
         <!-- Left column: list -->
         <StackPanel Grid.Column="0" Margin="16" Spacing="8">
@@ -35,7 +35,8 @@
         </StackPanel>
 
         <!-- Right column: detail / edit -->
-        <Border Grid.Column="1" Padding="16" Background="{DynamicResource PanelBackgroundBrush}">
+        <ScrollViewer Grid.Column="1" Background="{DynamicResource PanelBackgroundBrush}">
+        <Border Padding="16" Background="{DynamicResource PanelBackgroundBrush}">
             <StackPanel Spacing="8">
                 <TextBlock Text="Codice" />
                 <TextBox Text="{Binding Code, Mode=TwoWay}" />
@@ -80,6 +81,7 @@
                         HorizontalAlignment="Stretch" />
             </StackPanel>
         </Border>
+        </ScrollViewer>
 
     </Grid>
 </UserControl>

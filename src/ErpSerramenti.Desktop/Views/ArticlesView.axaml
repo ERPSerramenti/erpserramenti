@@ -7,7 +7,7 @@
              x:DataType="vm:ArticlesViewModel"
              x:Class="ErpSerramenti.Desktop.Views.ArticlesView">
 
-    <Grid ColumnDefinitions="*,360">
+    <Grid ColumnDefinitions="*,400">
 
         <!-- Left column: list -->
         <StackPanel Grid.Column="0" Margin="16" Spacing="8">
@@ -44,7 +44,8 @@
         </StackPanel>
 
         <!-- Right column: detail / edit -->
-        <Border Grid.Column="1" Padding="16" Background="{DynamicResource PanelBackgroundBrush}">
+        <ScrollViewer Grid.Column="1" Background="{DynamicResource PanelBackgroundBrush}">
+        <Border Padding="16" Background="{DynamicResource PanelBackgroundBrush}">
             <StackPanel Spacing="8">
                 <TextBlock Text="Codice" />
                 <TextBox Text="{Binding Code, Mode=TwoWay}" />
@@ -86,6 +87,7 @@
                 <ContentControl Content="{Binding CostRules}" Margin="0,12,0,0" />
             </StackPanel>
         </Border>
+        </ScrollViewer>
 
     </Grid>
 </UserControl>
