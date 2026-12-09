@@ -45,7 +45,6 @@ public sealed class SalesDocumentRepository : ISalesDocumentRepository
     {
         return await _db.Set<SalesDocument>()
             .Include(d => d.Lines)
-            .AsSplitQuery()
             .FirstOrDefaultAsync(d => d.Id == id, ct);
     }
 

@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using ErpSerramenti.Application;
+using ErpSerramenti.Desktop.Services;
 using ErpSerramenti.Desktop.ViewModels;
 using ErpSerramenti.Desktop.Views;
 using ErpSerramenti.Infrastructure;
@@ -27,6 +28,22 @@ public partial class App : Avalonia.Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            Dispatcher.UIThread.UnhandledException += OnUiUnhandledException;
+
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            {
+                if (e.ExceptionObject is Exception ex)
+                {
+                    ErrorLog.Write(ex, "AppDomain");
+                }
+            };
+
+            TaskScheduler.UnobservedTaskException += (_, e) =>
+            {
+                ErrorLog.Write(e.Exception, "Task");
+                e.SetObserved();
+            };
+
             var builder = Host.CreateApplicationBuilder();
             builder.Configuration
                 .SetBasePath(AppContext.BaseDirectory)
@@ -73,9 +90,9 @@ public partial class App : Avalonia.Application
                 {
                     await _scope!.ServiceProvider.InitializeDatabaseAsync();
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // Se il database non risponde, InitializeAsync della shell mostrerà l'errore.
+                    ErrorLog.Write(ex, "Avvio");
                 }
 
                 await shell.InitializeAsync();
@@ -83,5 +100,36 @@ public partial class App : Avalonia.Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private void OnUiUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        var path = ErrorLog.Write(e.Exception, "UI");
+        e.Handled = true;
+        ShowError(e.Exception, path);
+    }
+
+    private static void ShowError(Exception ex, string path)
+    {
+        try
+        {
+            var inner = ex;
+            while (inner.InnerException != null)
+            {
+                inner = inner.InnerException;
+            }
+
+            var msg = inner.Message;
+
+            if (Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+                && desktop.MainWindow is { IsVisible: true })
+            {
+                _ = new ErrorWindow(msg, path).ShowDialog(desktop.MainWindow);
+            }
+        }
+        catch
+        {
+            // Ignora per non causare una seconda eccezione.
+        }
     }
 }

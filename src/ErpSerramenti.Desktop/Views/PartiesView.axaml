@@ -5,7 +5,7 @@
              x:DataType="vm:PartiesViewModel"
              x:Class="ErpSerramenti.Desktop.Views.PartiesView">
 
-    <Grid ColumnDefinitions="280,*">
+    <Grid ColumnDefinitions="340,*">
 
         <!-- Left panel: search, filters, list -->
         <StackPanel Grid.Column="0" Margin="8" Spacing="6">
@@ -24,10 +24,9 @@
                      SelectedItem="{Binding SelectedItem}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="dom:Party">
-                        <Grid ColumnDefinitions="100,*,140">
+                        <Grid ColumnDefinitions="80,*">
                             <TextBlock Grid.Column="0" Text="{Binding Code}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="4,0"/>
-                            <TextBlock Grid.Column="2" Text="{Binding VatNumber}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="4,0" TextTrimming="CharacterEllipsis"/>
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

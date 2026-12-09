@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ErpSerramenti.Desktop.Views.ErrorWindow"
+        Title="Errore"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="16">
+        <TextBlock Text="Si è verificato un errore imprevisto. L'operazione non è stata completata, ma puoi continuare a usare il programma."
+                   FontWeight="Bold"
+                   TextWrapping="Wrap" />
+        <TextBlock x:Name="MessageText"
+                   TextWrapping="Wrap" />
+        <TextBlock x:Name="LogPathText"
+                   FontSize="11"
+                   Foreground="Gray"
+                   TextWrapping="Wrap"
+                   IsVisible="False" />
+        <Button x:Name="CloseButton"
+                Content="Chiudi"
+                HorizontalAlignment="Right"
+                Click="OnCloseButtonClick" />
+    </StackPanel>
+</Window>

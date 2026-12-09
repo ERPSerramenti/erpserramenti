@@ -36,6 +36,15 @@ public sealed class ErpDbContext : DbContext
     /// presenti nell'assembly corrente.
     /// </summary>
     /// <param name="modelBuilder">Il builder del modello da configurare.</param>
+    /// <summary>
+    /// Registra l'intercettore che esegue un comando alla volta sulla connessione:
+    /// l'app desktop usa un solo contesto e i caricamenti asincroni possono sovrapporsi.
+    /// </summary>
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        optionsBuilder.AddInterceptors(new SerializingCommandInterceptor());
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ErpDbContext).Assembly);

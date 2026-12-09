@@ -43,12 +43,18 @@ public sealed class PriceListRepository : IPriceListRepository
     /// <inheritdoc />
     public async Task<PriceList?> GetAsync(int id, CancellationToken ct)
     {
-        return await _db.Set<PriceList>()
+        // Due query in sequenza invece di AsSplitQuery: il contesto esegue un comando alla volta
+        // (SerializingCommandInterceptor) e una query divisa terrebbe aperto il primo lettore.
+        var list = await _db.Set<PriceList>()
             .Include(p => p.Tables)
                 .ThenInclude(t => t.Cells)
-            .Include(p => p.Surcharges)
-            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (list is not null)
+        {
+            await _db.Entry(list).Collection(p => p.Surcharges).LoadAsync(ct);
+        }
+
+        return list;
     }
 
     /// <inheritdoc />
