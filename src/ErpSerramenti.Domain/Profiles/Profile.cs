@@ -71,8 +71,6 @@ public class Profile : Entity
     /// <summary>Contorno della sezione (SVG path o testo).</summary>
     public string? SectionOutline { get; private set; }
 
-    /// <summary>Indica se l'utente ha confermato le quote lette dal disegno.</summary>
-    public bool DimensionsConfirmed { get; private set; }
 
     /// <summary>Indica se il profilo è attivo.</summary>
     public bool IsActive { get; private set; }
@@ -100,13 +98,8 @@ public class Profile : Entity
         ArgumentNullException.ThrowIfNull(dimensions);
         dimensions.Validate();
         Dimensions = dimensions;
-        DimensionsConfirmed = false;
     }
 
-    /// <summary>
-    /// Conferma le quote dimensionali lette dal disegno.
-    /// </summary>
-    public void ConfirmDimensions() => DimensionsConfirmed = true;
 
     /// <summary>
     /// Imposta il peso per metro lineare.

@@ -55,20 +55,6 @@ public class ProfileTests
     }
 
     [Fact]
-    public void SetDimensions_AfterConfirmDimensions_ResetsDimensionsConfirmed()
-    {
-        var profile = new Profile(1, "T70", "Test", ProfileRole.Frame);
-        profile.SetDimensions(new ProfileDimensions(70, 70, 8, 20, 22, 0.5m));
-        profile.ConfirmDimensions();
-
-        Assert.True(profile.DimensionsConfirmed);
-
-        profile.SetDimensions(new ProfileDimensions(80, 80, 10, 25, 28, 0.6m));
-
-        Assert.False(profile.DimensionsConfirmed);
-    }
-
-    [Fact]
     public void WeightForLength_2500mm_With1_2KgPerMeter_Returns3()
     {
         var profile = new Profile(1, "T70", "Test", ProfileRole.Frame);

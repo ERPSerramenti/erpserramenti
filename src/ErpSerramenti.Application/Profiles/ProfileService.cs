@@ -111,21 +111,6 @@ public sealed class ProfileService
     }
 
     /// <summary>
-    /// Conferma le quote dimensionali di un profilo.
-    /// </summary>
-    /// <param name="id">Identificativo del profilo.</param>
-    /// <param name="ct">Token di annullamento.</param>
-    /// <exception cref="DomainException">Se il profilo non esiste.</exception>
-    public async Task ConfirmDimensionsAsync(int id, CancellationToken ct)
-    {
-        var profile = await profiles.GetAsync(id, ct)
-            ?? throw new DomainException("Profilo non trovato.");
-
-        profile.ConfirmDimensions();
-        await profiles.SaveChangesAsync(ct);
-    }
-
-    /// <summary>
     /// Importa la sezione DXF e la allega al profilo.
     /// </summary>
     /// <param name="id">Identificativo del profilo.</param>

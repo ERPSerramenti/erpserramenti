@@ -112,11 +112,6 @@ public partial class ProfileListViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? weldAllowanceMm;
 
-    /// <summary>
-    /// Indica se le dimensioni sono state confermate.
-    /// </summary>
-    [ObservableProperty]
-    private bool dimensionsConfirmed;
 
     /// <summary>
     /// Nome del file di sezione allegato.
@@ -193,7 +188,6 @@ public partial class ProfileListViewModel : ViewModelBase
             WeightKgPerMeter = value.WeightKgPerMeter;
             BarLengthMm = value.BarLengthMm;
             WeldAllowanceMm = value.WeldAllowanceMm;
-            DimensionsConfirmed = value.DimensionsConfirmed;
             SectionFileName = value.SectionFileName;
             IsEditingExisting = true;
 
@@ -224,7 +218,6 @@ public partial class ProfileListViewModel : ViewModelBase
         WeightKgPerMeter = 0m;
         BarLengthMm = 6000m;
         WeldAllowanceMm = 0m;
-        DimensionsConfirmed = false;
         SectionFileName = null;
         SectionInfo = null;
         SelectedItem = null;
@@ -282,21 +275,6 @@ public partial class ProfileListViewModel : ViewModelBase
         {
             ErrorMessage = "Il record è stato modificato da un'altra postazione. Ricarica e riprova.";
         }
-    }
-
-    /// <summary>
-    /// Conferma le dimensioni del profilo selezionato.
-    /// </summary>
-    [RelayCommand]
-    private async Task ConfirmDimensionsAsync()
-    {
-        if (SelectedItem is null)
-        {
-            return;
-        }
-
-        await service.ConfirmDimensionsAsync(SelectedItem.Id, CancellationToken.None);
-        await LoadAsync();
     }
 
     /// <summary>

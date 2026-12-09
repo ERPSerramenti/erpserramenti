@@ -253,8 +253,6 @@ public sealed class PositionCalculationService
         var profile = await _profiles.GetAsync(profileId, ct)
             ?? throw new DomainException($"Profilo non trovato: {profileId}.");
 
-        if (!profile.DimensionsConfirmed)
-            warnings.Add($"Quote del profilo {profile.Code} non confermate.");
 
         return new ProfileSpec(
             profile.Id,
