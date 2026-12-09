@@ -119,7 +119,7 @@
                                   SelectedItem="{Binding SelectedArticle, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="cat:Article">
-                                    <TextBlock Text="{Binding Code}" />
+                                    <TextBlock><Run Text="{Binding Code}" /><Run Text=" – " /><Run Text="{Binding Description}" /></TextBlock>
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
@@ -129,7 +129,7 @@
                                   SelectedItem="{Binding SelectedKit, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="dom:Kit">
-                                    <TextBlock Text="{Binding Code}" />
+                                    <TextBlock><Run Text="{Binding Code}" /><Run Text=" – " /><Run Text="{Binding Name}" /></TextBlock>
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>

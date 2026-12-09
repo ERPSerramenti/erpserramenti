@@ -67,7 +67,7 @@
                           SelectedItem="{Binding SelectedArticle, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="cat:Article">
-                            <TextBlock Text="{Binding Code} — {Binding Description}" />
+                            <TextBlock><Run Text="{Binding Code}" /><Run Text=" – " /><Run Text="{Binding Description}" /></TextBlock>
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>

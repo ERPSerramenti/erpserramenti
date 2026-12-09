@@ -77,47 +77,26 @@
                             <TextBlock TextWrapping="Wrap" Foreground="Gray"
                                        Text="Una tabella prezzi dice quanto costa una tipologia di finestra in questo listino. Scegli la tipologia (e, se serve, il sistema) e il modo di calcolo, poi premi Aggiungi tabella. Con 'Tabella a passi' inserisci le celle larghezza × altezza = prezzo: per una finestra si usa il passo uguale o subito più grande. Con 'Prezzo al m²' inserisci il prezzo al metro quadro e i m² minimi fatturati." />
 
-                            <ListBox ItemsSource="{Binding TableItems}"
-                                     SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
-                                     MaxHeight="150">
+                            <TextBlock Text="Tabelle di questo listino" FontWeight="Bold" />
+                            <TextBlock Text="Nessuna tabella: creane una qui sotto." Foreground="Gray"
+                                       IsVisible="{Binding !TableRows.Count}" />
+                            <ListBox ItemsSource="{Binding TableRows}"
+                                     SelectedItem="{Binding SelectedTableRow, Mode=TwoWay}"
+                                     MaxHeight="180">
                                 <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="dom:PriceTable">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="{Binding OpeningTypeId}" />
-                                            <TextBlock Text="{Binding Mode, Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                                    <DataTemplate x:DataType="vm:PriceTableRow">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Details}" Foreground="Gray" FontSize="12" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                            <TextBlock Text="Seleziona una tabella per compilarla." Foreground="Gray"
+                                       IsVisible="{Binding SelectedTableRow, Converter={x:Static ObjectConverters.IsNull}}" />
 
-                            <!-- Add table -->
-                            <TextBlock Text="Nuova tabella prezzi" FontWeight="Bold" />
-                            <ComboBox ItemsSource="{Binding OpeningTypeItems}"
-                                      SelectedItem="{Binding SelectedOpeningType, Mode=TwoWay}"
-                                      PlaceholderText="Tipologia apertura">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="tech:OpeningType">
-                                        <TextBlock Text="{Binding Code}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-
-                            <ComboBox ItemsSource="{Binding SystemItems}"
-                                      SelectedItem="{Binding SelectedSystem, Mode=TwoWay}"
-                                      PlaceholderText="Sistema (vuoto = tutti)">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="prof:ProfileSystem">
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-
-                            <ComboBox ItemsSource="{Binding TableModes}"
-                                      SelectedItem="{Binding SelectedTableMode, Mode=TwoWay}"
-                                      PlaceholderText="Modalità" />
-
-                            <Button Content="Aggiungi tabella" Command="{Binding AddTableCommand}" />
-                            <Button Content="Rimuovi tabella" Command="{Binding RemoveTableCommand}" />
+                            <Button Content="Rimuovi tabella selezionata" Command="{Binding RemoveTableCommand}"
+                                    IsVisible="{Binding SelectedTableRow, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
                             <!-- PerSquareMeter section -->
                             <StackPanel Spacing="4" IsVisible="{Binding IsPerSquareMeter}">
@@ -136,7 +115,7 @@
 
                             <!-- Grid section -->
                             <StackPanel Spacing="4" IsVisible="{Binding IsGrid}">
-                                <TextBlock Text="Celule" FontWeight="Bold" />
+                                <TextBlock Text="Celle della tabella (larghezza × altezza = prezzo)" FontWeight="Bold" />
                                 <ListBox ItemsSource="{Binding CellItems}"
                                          SelectedItem="{Binding SelectedCell, Mode=TwoWay}"
                                          MaxHeight="120">
@@ -176,6 +155,38 @@
                                     <Button Content="Rimuovi cella" Command="{Binding RemoveCellCommand}" />
                                 </StackPanel>
                             </StackPanel>
+
+
+                            <Separator Margin="0,8" />
+                            <!-- Add table -->
+                            <TextBlock Text="Nuova tabella prezzi" FontWeight="Bold" />
+                            <ComboBox ItemsSource="{Binding OpeningTypeItems}"
+                                      SelectedItem="{Binding SelectedOpeningType, Mode=TwoWay}"
+                                      PlaceholderText="Tipologia apertura">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="tech:OpeningType">
+                                        <TextBlock>
+                                            <Run Text="{Binding Code}" /><Run Text=" – " /><Run Text="{Binding Name}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <ComboBox ItemsSource="{Binding SystemItems}"
+                                      SelectedItem="{Binding SelectedSystem, Mode=TwoWay}"
+                                      PlaceholderText="Sistema (vuoto = tutti)">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="prof:ProfileSystem">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <ComboBox ItemsSource="{Binding TableModes}"
+                                      SelectedItem="{Binding SelectedTableMode, Mode=TwoWay}"
+                                      PlaceholderText="Modalità" />
+
+                            <Button Content="Aggiungi tabella" Command="{Binding AddTableCommand}" />
 
                         </StackPanel>
                     </TabItem>

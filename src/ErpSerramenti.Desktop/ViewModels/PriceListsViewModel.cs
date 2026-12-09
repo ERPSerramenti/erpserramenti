@@ -261,6 +261,7 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
         else
         {
             TableItems.Clear();
+            RebuildTableRows();
             CellItems.Clear();
             SurchargeItems.Clear();
         }
@@ -380,8 +381,20 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
         try
         {
             var systemId = SelectedSystem?.Id;
-            await service.EditAsync(SelectedItem.Id, l => l.AddTable(SelectedOpeningType.Id, systemId, SelectedTableMode), CancellationToken.None);
+            var openingTypeId = SelectedOpeningType.Id;
+            var existing = TableItems.FirstOrDefault(t => t.OpeningTypeId == openingTypeId && t.SystemId == systemId);
+            if (existing is not null)
+            {
+                // La tabella c'è già: la seleziono così si vede subito dove compilarla.
+                SelectTable(existing);
+                ErrorMessage = "Questa tabella esiste già: l'ho selezionata, la trovi qui sotto.";
+                return;
+            }
+
+            await service.EditAsync(SelectedItem.Id, l => l.AddTable(openingTypeId, systemId, SelectedTableMode), CancellationToken.None);
             await ReloadSelectedAsync();
+            SelectTable(TableItems.FirstOrDefault(t => t.OpeningTypeId == openingTypeId && t.SystemId == systemId));
+            ErrorMessage = null;
         }
         catch (DomainException ex)
         {
@@ -531,6 +544,7 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
     {
         TableItems.Clear();
         foreach (var t in list.Tables) TableItems.Add(t);
+        RebuildTableRows();
     }
 
     private void RefreshSurcharges(PriceList list)
@@ -553,7 +567,7 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
         if (tableId.HasValue)
         {
             var match = TableItems.FirstOrDefault(t => t.Id == tableId.Value);
-            if (match is not null) SelectedTable = match;
+            if (match is not null) SelectTable(match);
         }
     }
 }
