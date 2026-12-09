@@ -3,11 +3,13 @@ using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Identity;
 using ErpSerramenti.Application.Parties;
 using ErpSerramenti.Application.Profiles;
+using ErpSerramenti.Application.Technical;
 using ErpSerramenti.Infrastructure.Catalog;
 using ErpSerramenti.Infrastructure.Identity;
 using ErpSerramenti.Infrastructure.Parties;
 using ErpSerramenti.Infrastructure.Persistence;
 using ErpSerramenti.Infrastructure.Profiles;
+using ErpSerramenti.Infrastructure.Technical;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -58,6 +60,11 @@ public static class DependencyInjection
         services.AddScoped<IProfileSystemRepository, ProfileSystemRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddSingleton<ISectionImporter, AcadSectionImporter>();
+        services.AddScoped<IOpeningTypeRepository, OpeningTypeRepository>();
+        services.AddScoped<IOptionGroupRepository, OptionGroupRepository>();
+        services.AddScoped<IKitRepository, KitRepository>();
+        services.AddScoped<IHardwareRuleSetRepository, HardwareRuleSetRepository>();
+        services.AddScoped<IAccessoryRepository, AccessoryRepository>();
 
         return services;
     }
