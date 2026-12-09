@@ -262,9 +262,14 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
 
         if (value is not null)
         {
-            _ = LoadProfilesForSystemAsync(value.Id);
+            ProfilesLoading = LoadProfilesForSystemAsync(value.Id);
         }
     }
+
+    /// <summary>
+    /// Caricamento in corso dei profili del sistema scelto (da attendere prima di impostare i profili).
+    /// </summary>
+    private Task ProfilesLoading { get; set; } = Task.CompletedTask;
 
     private async Task LoadProfilesForSystemAsync(int systemId)
     {

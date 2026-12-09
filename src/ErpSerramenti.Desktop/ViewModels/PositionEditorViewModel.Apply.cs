@@ -1,0 +1,77 @@
+using ErpSerramenti.Domain.Sales;
+
+namespace ErpSerramenti.Desktop.ViewModels;
+
+public partial class PositionEditorViewModel
+{
+    /// <summary>
+    /// Riporta nell'editor una configurazione salvata, per modificarla.
+    /// </summary>
+    /// <param name="configuration">La configurazione salvata da applicare.</param>
+    /// <param name="description">La descrizione da impostare.</param>
+    /// <param name="quantity">La quantità da impostare.</param>
+    public async Task ApplyAsync(PositionConfiguration configuration, string description, int quantity)
+    {
+        ErrorMessage = null;
+        bool missingRequired = false;
+
+        SelectedOpeningType = OpeningTypes.FirstOrDefault(o => o.Id == configuration.OpeningTypeId);
+        if (SelectedOpeningType is null)
+            missingRequired = true;
+
+        SelectedLayout = configuration.LayoutId is int layoutId
+            ? Layouts.FirstOrDefault(l => l.Id == layoutId)
+            : null;
+
+        SelectedSystem = Systems.FirstOrDefault(s => s.Id == configuration.SystemId);
+        if (SelectedSystem is null)
+            missingRequired = true;
+
+        SelectedSystem = Systems.FirstOrDefault(s => s.Id == configuration.SystemId);
+        await ProfilesLoading;
+
+        FrameProfile = configuration.FrameProfileId is int frameId
+            ? FrameProfiles.FirstOrDefault(p => p.Id == frameId)
+            : null;
+        if (FrameProfile is null)
+            missingRequired = true;
+
+        SashProfile = configuration.SashProfileId is int sashId
+            ? SashProfiles.FirstOrDefault(p => p.Id == sashId)
+            : null;
+
+        GlazingBeadProfile = configuration.GlazingBeadProfileId is int glazingBeadId
+            ? GlazingBeadProfiles.FirstOrDefault(p => p.Id == glazingBeadId)
+            : null;
+
+        MullionProfile = configuration.MullionProfileId is int mullionId
+            ? MullionProfiles.FirstOrDefault(p => p.Id == mullionId)
+            : null;
+
+        SelectedGlass = configuration.GlassId is int glassId
+            ? Glasses.FirstOrDefault(g => g.Id == glassId)
+            : null;
+        if (SelectedGlass is null)
+            missingRequired = true;
+
+        SelectedFinish = configuration.FinishId is int finishId
+            ? Finishes.FirstOrDefault(f => f.Id == finishId)
+            : null;
+
+        WidthMm = configuration.WidthMm;
+        HeightMm = configuration.HeightMm;
+        SashMeetingOverlapMm = configuration.SashMeetingOverlapMm;
+        Quantity = quantity;
+
+        foreach (var option in Options)
+            option.IsSelected = configuration.OptionValueIds.Contains(option.ValueId);
+
+        foreach (var accessory in Accessories)
+            accessory.IsSelected = configuration.AccessoryIds.Contains(accessory.Accessory.Id);
+
+        Description = description;
+
+        if (missingRequired)
+            ErrorMessage = "Alcuni elementi della configurazione non esistono più o sono disattivati: controlla i campi vuoti.";
+    }
+}
