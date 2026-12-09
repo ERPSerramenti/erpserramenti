@@ -29,12 +29,7 @@
 
                     <!-- Disegno -->
                     <ctl:WindowDrawing Grid.Row="0"
-                                       WidthMm="{Binding DrawingWidthMm}"
-                                       HeightMm="{Binding DrawingHeightMm}"
-                                       SashCount="{Binding DrawingSashCount}"
-                                       Kind="{Binding DrawingKind}"
-                                       HingeSide="{Binding DrawingHingeSide}"
-                                       FrameFaceMm="{Binding FrameFaceMm}"
+                                       Geometry="{Binding DrawingGeometry}"
                                        SashFaceMm="{Binding SashFaceMm}"
                                        IsVisible="{Binding IsConfigured}" />
 

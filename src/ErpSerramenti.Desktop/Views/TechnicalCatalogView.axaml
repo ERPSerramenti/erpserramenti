@@ -5,6 +5,9 @@
              x:Class="ErpSerramenti.Desktop.Views.TechnicalCatalogView">
 
     <TabControl Margin="8">
+        <TabItem Header="Aperture">
+            <ContentControl Content="{Binding Openings}" />
+        </TabItem>
         <TabItem Header="Tipologie">
             <ContentControl Content="{Binding OpeningTypes}" />
         </TabItem>

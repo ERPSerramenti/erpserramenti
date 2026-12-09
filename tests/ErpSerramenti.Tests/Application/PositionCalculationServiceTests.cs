@@ -111,10 +111,9 @@ public sealed class PositionCalculationServiceTests : IDisposable
         await costRuleService.AddGlassCostAsync(glass.Id, 40m, 0.5m, effectiveDate, null, ct);
 
         // Opening type
-        var openingTypeService = new OpeningTypeService(
-            new OpeningTypeRepository(ctx));
-        var openingType = await openingTypeService.CreateAsync(
-            "AR1", "Anta ribalta 1 anta", OpeningKind.TiltTurn,
+        var openingTypeService = TestOpenings.Service(ctx);
+        var openingType = await openingTypeService.CreateWithSashesAsync(
+            "AR1", "Anta ribalta 1 anta",
             1, 400, 2000, 400, 2400, ct);
 
         return new Seed(
@@ -131,8 +130,9 @@ public sealed class PositionCalculationServiceTests : IDisposable
         var ctx = _db.CreateContext();
         return new PositionCalculationService(
             new OpeningTypeRepository(ctx),
+            new OpeningRepository(ctx),
             new ProfileRepository(ctx),
-            new HardwareSheetService(new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx)),
+            new HardwareSheetService(new HardwareSheetRepository(ctx), new OpeningRepository(ctx)),
             new CostRuleService(new CostRuleRepository(ctx)),
             new FinishRepository(ctx),
             new AccessoryRepository(ctx),
@@ -147,7 +147,6 @@ public sealed class PositionCalculationServiceTests : IDisposable
 
         var request = new PositionRequest(
             OpeningTypeId: seed.OpeningTypeId,
-            LayoutId: null,
             SystemId: seed.SystemId,
             WidthMm: 1000,
             HeightMm: 1400,
@@ -182,7 +181,6 @@ public sealed class PositionCalculationServiceTests : IDisposable
 
         var request = new PositionRequest(
             OpeningTypeId: seed.OpeningTypeId,
-            LayoutId: null,
             SystemId: seed.SystemId,
             WidthMm: 300,
             HeightMm: 1400,
@@ -209,7 +207,6 @@ public sealed class PositionCalculationServiceTests : IDisposable
 
         var request = new PositionRequest(
             OpeningTypeId: seed.OpeningTypeId,
-            LayoutId: null,
             SystemId: seed.SystemId,
             WidthMm: 1000,
             HeightMm: 1400,
@@ -238,12 +235,12 @@ public async Task Calculate_WithHardwareSheet_AddsHardwareCost()
     await using (var ctx = _db.CreateContext())
     {
         var sheetService = new HardwareSheetService(
-            new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx));
+            new HardwareSheetRepository(ctx), new OpeningRepository(ctx));
         var sheet = await sheetService.CreateAsync("WK1", "Winkhaus", null, ct);
 
-        var csv = "Tipologia;Anta;Codice;Lato;Riferimento;Posizione;Sede;Costo\r\n" +
-                  "Anta ribalta 1 anta;1;CREM;Maniglia;Sotto;0;Anta;18,50\r\n" +
-                  "Anta ribalta 1 anta;;CERN;Cerniere;Sopra;150;Telaio;6,20\r\n";
+        var csv = "Apertura;Anta;Codice;Lato;Riferimento;Posizione;Sede;Costo\r\n" +
+                  "DK destra;1;CREM;Maniglia;Sotto;0;Anta;18,50\r\n" +
+                  "DK destra;;CERN;Cerniere;Sopra;150;Telaio;6,20\r\n";
         var result = await sheetService.ImportCsvAsync(sheet.Id, csv, null, ct);
         Assert.Empty(result.Errors);
     }
@@ -251,7 +248,6 @@ public async Task Calculate_WithHardwareSheet_AddsHardwareCost()
     var service = CreateService();
     var request = new PositionRequest(
         OpeningTypeId: seed.OpeningTypeId,
-        LayoutId: null,
         SystemId: seed.SystemId,
         WidthMm: 1000,
         HeightMm: 1400,

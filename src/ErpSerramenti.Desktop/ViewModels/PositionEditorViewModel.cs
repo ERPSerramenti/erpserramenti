@@ -57,12 +57,13 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
     private readonly OptionGroupService optionGroupService;
     private readonly AccessoryService accessoryService;
     private readonly HardwareSheetService hardwareSheetService;
+    private readonly OpeningService openingService;
 
     /// <summary>Tipologie di apertura disponibili.</summary>
     public ObservableCollection<OpeningType> OpeningTypes { get; } = [];
 
-    /// <summary>Layout della tipologia di apertura selezionata.</summary>
-    public ObservableCollection<OpeningLayout> Layouts { get; } = [];
+    /// <summary>Aperture (ante) del catalogo, per disegnare la tipologia.</summary>
+    public Dictionary<int, Opening> Openings { get; } = [];
 
     /// <summary>Sistemi profilo disponibili.</summary>
     public ObservableCollection<ProfileSystem> Systems { get; } = [];
@@ -106,9 +107,10 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
     [ObservableProperty]
     private OpeningType? selectedOpeningType;
 
-    /// <summary>Layout selezionato.</summary>
+    /// <summary>True se la tipologia (disegnata destra) va specchiata a sinistra.</summary>
     [ObservableProperty]
-    private OpeningLayout? selectedLayout;
+    private bool mirrored;
+
 
     /// <summary>Sistema profilo selezionato.</summary>
     [ObservableProperty]
@@ -173,8 +175,10 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         FinishService finishService,
         OptionGroupService optionGroupService,
         AccessoryService accessoryService,
-        HardwareSheetService hardwareSheetService)
+        HardwareSheetService hardwareSheetService,
+        OpeningService openingService)
     {
+        this.openingService = openingService;
         this.hardwareSheetService = hardwareSheetService;
         this.openingTypeService = openingTypeService;
         this.profileSystemService = profileSystemService;
@@ -209,6 +213,9 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             var types = await openingTypeService.ListAsync(false, ct);
             OpeningTypes.Clear();
             foreach (var t in types) OpeningTypes.Add(t);
+
+            Openings.Clear();
+            foreach (var o in await openingService.ListAsync(true, ct)) Openings[o.Id] = o;
 
             var systems = await profileSystemService.ListAsync(null, false, ct);
             Systems.Clear();
@@ -255,16 +262,17 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
 
     partial void OnSelectedOpeningTypeChanged(OpeningType? value)
     {
-        Layouts.Clear();
-        SelectedLayout = null;
         if (value is not null)
         {
-            foreach (var layout in value.Layouts) Layouts.Add(layout);
-
-            // Se una sola scheda contiene questa tipologia, la propone già scelta.
-            var covering = HardwareSheets.Where(s => s.Covers(value.Id)).ToList();
-            if (SelectedHardwareSheet is null || !SelectedHardwareSheet.Covers(value.Id))
+            // Se una sola scheda contiene le aperture di questa tipologia, la propone già scelta.
+            var openingIds = value.Layout.AllOpeningIds().Distinct().ToList();
+            var covering = HardwareSheets.Where(s => openingIds.Any(s.Covers)).ToList();
+            if (SelectedHardwareSheet is null || !openingIds.Any(SelectedHardwareSheet.Covers))
                 SelectedHardwareSheet = covering.Count == 1 ? covering[0] : null;
+
+            // Il vetro proposto è quello della tipologia.
+            if (value.DefaultGlassId is int glassId && Glasses.FirstOrDefault(g => g.Id == glassId) is { } glass)
+                SelectedGlass = glass;
             if (string.IsNullOrEmpty(Description))
             {
                 Description = value.Name;
@@ -378,7 +386,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         return new PositionConfiguration
         {
             OpeningTypeId = SelectedOpeningType.Id,
-            LayoutId = SelectedLayout?.Id,
+            Mirrored = Mirrored,
             SystemId = SelectedSystem.Id,
             WidthMm = (int)WidthMm,
             HeightMm = (int)HeightMm,

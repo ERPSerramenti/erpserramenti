@@ -16,6 +16,7 @@ namespace ErpSerramenti.Application.Positions;
 public sealed class PositionCalculationService
 {
     private readonly IOpeningTypeRepository _openingTypes;
+    private readonly IOpeningRepository _openings;
     private readonly IProfileRepository _profiles;
     private readonly HardwareSheetService _hardwareSheets;
     private readonly CostRuleService _costRules;
@@ -28,6 +29,7 @@ public sealed class PositionCalculationService
     /// </summary>
     public PositionCalculationService(
         IOpeningTypeRepository openingTypes,
+        IOpeningRepository openings,
         IProfileRepository profiles,
         HardwareSheetService hardwareSheets,
         CostRuleService costRules,
@@ -36,6 +38,7 @@ public sealed class PositionCalculationService
         IArticleRepository articles)
     {
         _openingTypes = openingTypes;
+        _openings = openings;
         _profiles = profiles;
         _hardwareSheets = hardwareSheets;
         _costRules = costRules;
@@ -80,10 +83,27 @@ public sealed class PositionCalculationService
             mullionSpec = await LoadProfileSpecAsync(request.MullionProfileId.Value, ct, warnings);
 
         // c) Calculate BOM
+        // Le ante della tipologia, con movimento, maniglia e lati
+        var layout = openingType.Layout;
+        var openingIds = layout.AllOpeningIds().Distinct().ToList();
+        var openings = await _openings.GetManyAsync(openingIds, ct);
+        if (openings.Count != openingIds.Count)
+            throw new DomainException($"Un'apertura della tipologia {openingType.Code} non esiste più: controlla la tipologia.");
+        var openingInfos = openings.ToDictionary(
+            o => o.Id,
+            o => new SashOpeningInfo(o.Name, o.Movement, o.HasHandle, o.HandleSide, o.HingeSide));
+
+        if (layout.CountSashes() > 0 && sashSpec is null)
+            throw new DomainException("Scegli il profilo anta: questa tipologia ha delle ante.");
+        if (layout.CountDividers() > 0 && mullionSpec is null)
+            throw new DomainException("Scegli il profilo del montante: questa tipologia ha piantoni o traversi.");
+
         var spec = new WindowSpec(
             request.WidthMm,
             request.HeightMm,
-            openingType.SashCount,
+            layout,
+            openingInfos,
+            request.Mirrored,
             frameSpec,
             sashSpec,
             beadSpec,
@@ -97,15 +117,27 @@ public sealed class PositionCalculationService
 
         // La ferramenta arriva dagli articoli della scheda importata dal fornitore:
         // ogni riga è un pezzo con il suo costo.
-        var hardwareSheet = await _hardwareSheets.FindForAsync(request.OpeningTypeId, request.SystemId, request.HardwareSheetId, ct);
-        IReadOnlyList<HardwareSheetItem> hardwareItems = hardwareSheet?.ItemsFor(request.OpeningTypeId) ?? [];
-
-        if (openingType.SashCount > 0)
+        // Ogni anta porta con sé la ferramenta della sua apertura.
+        var hardwareSheet = openingIds.Count > 0
+            ? await _hardwareSheets.FindForAsync(openingIds, request.SystemId, request.HardwareSheetId, ct)
+            : null;
+        var hardwareItems = new List<HardwareSheetItem>();
+        if (openingIds.Count > 0)
         {
             if (hardwareSheet is null)
-                warnings.Add($"Ferramenta non calcolata: nessuna scheda ferramenta contiene la tipologia {openingType.Name}. Importa il file del fornitore in Catalogo tecnico > Schede ferramenta. Il preventivo si può fare lo stesso, senza il costo della ferramenta.");
-            else if (hardwareItems.Count == 0)
-                warnings.Add($"La scheda ferramenta {hardwareSheet.Code} non contiene articoli per la tipologia {openingType.Name}.");
+            {
+                warnings.Add($"Ferramenta non calcolata: nessuna scheda ferramenta contiene le aperture della tipologia {openingType.Name}. Importa il file del fornitore in Catalogo tecnico > Schede ferramenta. Il preventivo si può fare lo stesso, senza il costo della ferramenta.");
+            }
+            else
+            {
+                foreach (var sashPart in bom.Geometry.Sashes)
+                {
+                    var items = hardwareSheet.ItemsFor(sashPart.OpeningId);
+                    if (items.Count == 0)
+                        warnings.Add($"La scheda ferramenta {hardwareSheet.Code} non contiene articoli per l'apertura {openingInfos[sashPart.OpeningId].Name}.");
+                    hardwareItems.AddRange(items);
+                }
+            }
         }
 
         // e) Cost calculation

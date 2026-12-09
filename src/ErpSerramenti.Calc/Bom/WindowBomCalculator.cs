@@ -11,7 +11,7 @@ public sealed class WindowBomCalculator
     /// Calcola la distinta base completa per una finestra.
     /// </summary>
     /// <param name="spec">Specifiche della finestra.</param>
-    /// <returns>Risultato con tagli profilo, vetri e dimensioni ante.</returns>
+    /// <returns>Risultato con tagli profilo, vetri, dimensioni ante e geometria.</returns>
     /// <exception cref="ArgumentException">Se le specifiche non sono valide.</exception>
     public BomResult Calculate(WindowSpec spec)
     {
@@ -22,8 +22,21 @@ public sealed class WindowBomCalculator
         var sashes = new List<SashSize>();
 
         var frame = spec.Frame;
-        decimal lw = spec.WidthMm - 2 * frame.Dimensions.FaceWidth;
-        decimal lh = spec.HeightMm - 2 * frame.Dimensions.FaceWidth;
+        var mullion = spec.Mullion;
+        var sash = spec.Sash;
+        var bead = spec.GlazingBead;
+
+        var geometry = new WindowLayoutCalculator().Compute(
+            spec.Layout,
+            spec.WidthMm,
+            spec.HeightMm,
+            new GeometryDimensions(
+                frame.Dimensions.FaceWidth,
+                mullion?.Dimensions.FaceWidth ?? 0m,
+                sash?.Dimensions.Overlap ?? 0m,
+                spec.SashMeetingOverlapMm),
+            spec.Openings,
+            spec.Mirrored);
 
         // Frame cuts: 2 horizontal (width) + 2 vertical (height)
         decimal frameCutLengthW = spec.WidthMm + 2 * frame.WeldAllowanceMm;
@@ -31,73 +44,75 @@ public sealed class WindowBomCalculator
         decimal frameCutLengthH = spec.HeightMm + 2 * frame.WeldAllowanceMm;
         cuts.Add(new ProfileCut(frame.ProfileId, frame.Code, ProfileRole.Frame, 2, spec.HeightMm, frameCutLengthH, 45m, 45m));
 
-        if (spec.SashCount == 0)
+        // Mullion / transom cuts from dividers
+        foreach (var divider in geometry.Dividers)
         {
-            // Fixed window
-            decimal gw = lw + 2 * frame.Dimensions.GlazingDepth - 2 * frame.Dimensions.Clearance;
-            decimal gh = lh + 2 * frame.Dimensions.GlazingDepth - 2 * frame.Dimensions.Clearance;
-            glass.Add(new GlassPane(1, gw, gh));
+            if (mullion is null)
+                continue;
 
-            if (spec.GlazingBead is { } bead)
+            if (divider.IsVertical)
             {
-                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 2, lw, lw, 45m, 45m));
-                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 2, lh, lh, 45m, 45m));
-            }
-        }
-        else
-        {
-            var sash = spec.Sash!;
-            int n = spec.SashCount;
-
-            decimal sh = lh + 2 * sash.Dimensions.Overlap;
-            decimal sw;
-
-            if (n == 1)
-            {
-                sw = lw + 2 * sash.Dimensions.Overlap;
-            }
-            else if (spec.Mullion is { } mullion)
-            {
-                decimal b = (lw - (n - 1) * mullion.Dimensions.FaceWidth) / n;
-                sw = b + 2 * sash.Dimensions.Overlap;
-
-                cuts.Add(new ProfileCut(mullion.ProfileId, mullion.Code, ProfileRole.Mullion, n - 1, lh, lh, 90m, 90m));
+                cuts.Add(new ProfileCut(mullion.ProfileId, mullion.Code, ProfileRole.Mullion, 1, divider.Rect.Height, divider.Rect.Height, 90m, 90m));
             }
             else
             {
-                sw = (lw + 2 * sash.Dimensions.Overlap + (n - 1) * spec.SashMeetingOverlapMm) / n;
+                cuts.Add(new ProfileCut(mullion.ProfileId, mullion.Code, ProfileRole.Transom, 1, divider.Rect.Width, divider.Rect.Width, 90m, 90m));
             }
+        }
 
-            // Sash frame cuts
-            decimal sashCutLength = sw + 2 * sash.WeldAllowanceMm;
-            cuts.Add(new ProfileCut(sash.ProfileId, sash.Code, ProfileRole.Sash, 2 * n, sw, sashCutLength, 45m, 45m));
+        // Sash cuts, glass and glazing bead
+        foreach (var sashPart in geometry.Sashes)
+        {
+            if (sash is null)
+                continue;
 
-            decimal sashCutLengthH = sh + 2 * sash.WeldAllowanceMm;
-            cuts.Add(new ProfileCut(sash.ProfileId, sash.Code, ProfileRole.Sash, 2 * n, sh, sashCutLengthH, 45m, 45m));
+            decimal w = sashPart.Rect.Width;
+            decimal h = sashPart.Rect.Height;
 
-            for (int i = 1; i <= n; i++)
-            {
-                sashes.Add(new SashSize(i, sw, sh));
-            }
+            // Sash frame cuts: 2 vertical + 2 horizontal
+            decimal sashCutLengthW = w + 2 * sash.WeldAllowanceMm;
+            cuts.Add(new ProfileCut(sash.ProfileId, sash.Code, ProfileRole.Sash, 2, w, sashCutLengthW, 45m, 45m));
+            decimal sashCutLengthH = h + 2 * sash.WeldAllowanceMm;
+            cuts.Add(new ProfileCut(sash.ProfileId, sash.Code, ProfileRole.Sash, 2, h, sashCutLengthH, 45m, 45m));
+
+            sashes.Add(new SashSize(sashPart.Index, w, h));
 
             // Glass per sash
-            decimal slw = sw - 2 * sash.Dimensions.FaceWidth;
-            decimal slh = sh - 2 * sash.Dimensions.FaceWidth;
+            decimal slw = w - 2 * sash.Dimensions.FaceWidth;
+            decimal slh = h - 2 * sash.Dimensions.FaceWidth;
             decimal gsw = slw + 2 * sash.Dimensions.GlazingDepth - 2 * sash.Dimensions.Clearance;
             decimal gsh = slh + 2 * sash.Dimensions.GlazingDepth - 2 * sash.Dimensions.Clearance;
-            glass.Add(new GlassPane(n, gsw, gsh));
+            glass.Add(new GlassPane(1, gsw, gsh));
 
-            if (spec.GlazingBead is { } bead)
+            // Glazing bead per sash
+            if (bead is { })
             {
-                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 2 * n, slw, slw, 45m, 45m));
-                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 2 * n, slh, slh, 45m, 45m));
+                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 2, slw, slw, 45m, 45m));
+                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 2, slh, slh, 45m, 45m));
+            }
+        }
+
+        // Fixed glass parts
+        foreach (var fixedPart in geometry.FixedGlasses)
+        {
+            decimal fw = fixedPart.Rect.Width;
+            decimal fh = fixedPart.Rect.Height;
+
+            decimal gfw = fw + 2 * frame.Dimensions.GlazingDepth - 2 * frame.Dimensions.Clearance;
+            decimal gfh = fh + 2 * frame.Dimensions.GlazingDepth - 2 * frame.Dimensions.Clearance;
+            glass.Add(new GlassPane(1, gfw, gfh));
+
+            if (bead is { })
+            {
+                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 2, fw, fw, 45m, 45m));
+                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 2, fh, fh, 45m, 45m));
             }
         }
 
         var aggregatedCuts = AggregateCuts(cuts);
         var aggregatedGlass = AggregateGlass(glass);
 
-        return new BomResult(aggregatedCuts, aggregatedGlass, sashes);
+        return new BomResult(aggregatedCuts, aggregatedGlass, sashes, geometry);
     }
 
     private static void Validate(WindowSpec spec)
@@ -106,11 +121,14 @@ public sealed class WindowBomCalculator
             throw new ArgumentException("La larghezza della finestra deve essere maggiore di zero.");
         if (spec.HeightMm <= 0)
             throw new ArgumentException("L'altezza della finestra deve essere maggiore di zero.");
-        if (spec.SashCount < 0 || spec.SashCount > 6)
-            throw new ArgumentException("Il numero di ante deve essere compreso tra 0 e 6.");
-        if (spec.SashCount > 0 && spec.Sash is null)
+        if (spec.Layout.CountSashes() > 12)
+            throw new ArgumentException("Il numero di ante deve essere compreso tra 0 e 12.");
+        if (spec.Layout.CountSashes() > 0 && spec.Sash is null)
             throw new ArgumentException("Il profilo anta è obbligatorio quando il numero di ante è maggiore di zero.");
+        if (spec.Layout.CountDividers() > 0 && spec.Mullion is null)
+            throw new ArgumentException("Il profilo del montante (piantone o traverso) è obbligatorio quando la tipologia ha divisioni.");
     }
+
 
     private static IReadOnlyList<ProfileCut> AggregateCuts(List<ProfileCut> cuts)
     {

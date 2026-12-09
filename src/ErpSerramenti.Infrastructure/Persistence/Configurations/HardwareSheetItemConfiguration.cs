@@ -63,12 +63,12 @@ public sealed class HardwareSheetItemConfiguration : IEntityTypeConfiguration<Ha
         builder.Property(i => i.Seat)
             .HasConversion<int>();
 
-        builder.HasOne<OpeningType>()
+        builder.HasOne<Opening>()
             .WithMany()
-            .HasForeignKey(i => i.OpeningTypeId)
+            .HasForeignKey(i => i.OpeningId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(i => new { i.HardwareSheetId, i.OpeningTypeId });
+        builder.HasIndex(i => new { i.HardwareSheetId, i.OpeningId });
 
         builder.Ignore(i => i.LockingPinPositionsMm);
 

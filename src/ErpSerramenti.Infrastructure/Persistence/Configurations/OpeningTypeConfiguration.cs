@@ -1,3 +1,4 @@
+using ErpSerramenti.Domain.Catalog;
 using ErpSerramenti.Domain.Technical;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -30,12 +31,9 @@ public sealed class OpeningTypeConfiguration : IEntityTypeConfiguration<OpeningT
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.Property(o => o.Kind)
+        builder.Property(o => o.Category)
             .HasConversion<string>()
             .HasMaxLength(20);
-
-        builder.Property(o => o.SashCount)
-            .IsRequired();
 
         builder.Property(o => o.MinWidthMm);
 
@@ -48,13 +46,17 @@ public sealed class OpeningTypeConfiguration : IEntityTypeConfiguration<OpeningT
         builder.Property(o => o.IsActive)
             .IsRequired();
 
-        builder.HasMany(o => o.Layouts)
-            .WithOne()
-            .HasForeignKey(l => l.OpeningTypeId)
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Glass>()
+            .WithMany()
+            .HasForeignKey(o => o.DefaultGlassId)
+            .OnDelete(DeleteBehavior.Restrict);
 
-        builder.Navigation(o => o.Layouts)
-            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Ignore(o => o.Layout);
+        builder.Ignore(o => o.SashCount);
+
+        builder.Property<string>("_layoutJson")
+            .HasColumnName("LayoutJson")
+            .IsRequired();
 
         builder.Property(o => o.Version)
             .IsConcurrencyToken();

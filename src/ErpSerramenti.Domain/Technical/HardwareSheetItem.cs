@@ -14,7 +14,7 @@ public class HardwareSheetItem : Entity
     public int HardwareSheetId { get; private set; }
 
     /// <summary>Identificatore della tipologia di apertura a cui si riferisce la riga.</summary>
-    public int OpeningTypeId { get; private set; }
+    public int OpeningId { get; private set; }
 
     /// <summary>Indice dell'anta di destinazione (1 = prima anta); null = tutte le ante.</summary>
     public int? SashIndex { get; private set; }
@@ -73,7 +73,7 @@ public class HardwareSheetItem : Entity
     /// <summary>
     /// Crea un nuovo articolo di ferramenta.
     /// </summary>
-    /// <param name="openingTypeId">Identificatore della tipologia di apertura.</param>
+    /// <param name="openingId">Identificatore della tipologia di apertura.</param>
     /// <param name="sashIndex">Indice dell'anta (1-based, opzionale).</param>
     /// <param name="articleCode">Codice articolo (obbligatorio, max 50).</param>
     /// <param name="description">Descrizione (max 200).</param>
@@ -93,7 +93,7 @@ public class HardwareSheetItem : Entity
     /// <param name="cost">Costo unitario in euro.</param>
     /// <exception cref="DomainException">Se i parametri non sono validi.</exception>
     public HardwareSheetItem(
-        int openingTypeId, int? sashIndex, string articleCode, string description,
+        int openingId, int? sashIndex, string articleCode, string description,
         HardwarePlacement side, HardwarePlacement reference, decimal positionMm,
         decimal? length1Mm, decimal? length2Mm, HardwareSeat seat,
         string? machining, int sequence, decimal? handleHeightMm,
@@ -101,7 +101,7 @@ public class HardwareSheetItem : Entity
         IEnumerable<decimal> lockingPinPositionsMm, IEnumerable<HardwareScrewHole> screwHoles,
         decimal cost)
     {
-        Update(openingTypeId, sashIndex, articleCode, description, side, reference, positionMm,
+        Update(openingId, sashIndex, articleCode, description, side, reference, positionMm,
             length1Mm, length2Mm, seat, machining, sequence, handleHeightMm,
             trimSide1Mm, trimSide2Mm, lockingPinPositionsMm, screwHoles, cost);
     }
@@ -111,7 +111,7 @@ public class HardwareSheetItem : Entity
     /// </summary>
     /// <exception cref="DomainException">Se i parametri non sono validi.</exception>
     public void Update(
-        int openingTypeId, int? sashIndex, string articleCode, string description,
+        int openingId, int? sashIndex, string articleCode, string description,
         HardwarePlacement side, HardwarePlacement reference, decimal positionMm,
         decimal? length1Mm, decimal? length2Mm, HardwareSeat seat,
         string? machining, int sequence, decimal? handleHeightMm,
@@ -119,8 +119,8 @@ public class HardwareSheetItem : Entity
         IEnumerable<decimal> lockingPinPositionsMm, IEnumerable<HardwareScrewHole> screwHoles,
         decimal cost)
     {
-        if (openingTypeId <= 0)
-            throw new DomainException("L'identificatore della tipologia di apertura deve essere positivo.");
+        if (openingId <= 0)
+            throw new DomainException("L'apertura dell'articolo è obbligatoria.");
         if (sashIndex.HasValue && sashIndex.Value < 1)
             throw new DomainException("L'indice dell'anta deve essere almeno 1.");
         if (string.IsNullOrWhiteSpace(articleCode))
@@ -153,7 +153,7 @@ public class HardwareSheetItem : Entity
         else if (machining.Length > 100)
             throw new DomainException($"La lavorazione dell'articolo '{articleCode}' non può superare 100 caratteri.");
 
-        OpeningTypeId = openingTypeId;
+        OpeningId = openingId;
         SashIndex = sashIndex;
         ArticleCode = articleCode;
         Description = description;

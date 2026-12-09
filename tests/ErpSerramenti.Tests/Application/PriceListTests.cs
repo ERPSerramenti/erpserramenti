@@ -100,9 +100,8 @@ public sealed class PriceListTests : IDisposable
     public async Task PricingService_BasePlusSurcharges()
     {
         // Arrange – opening type
-        var otSvc = new OpeningTypeService(new OpeningTypeRepository(_db.CreateContext()));
-        var ot = await otSvc.CreateAsync("F1", "Finestra 1 anta",
-            OpeningKind.TiltTurn, 1, 400, 2000, 400, 2400, ct);
+        var otSvc = TestOpenings.Service(_db.CreateContext());
+        var ot = await otSvc.CreateWithSashesAsync("F1", "Finestra 1 anta", 1, 400, 2000, 400, 2400, ct);
 
         // Arrange – price list with grid table and surcharge
         var plSvc = new PriceListService(new PriceListRepository(_db.CreateContext()));
@@ -139,9 +138,8 @@ public sealed class PriceListTests : IDisposable
     public async Task PricingService_OutOfTable_Throws()
     {
         // Arrange
-        var otSvc = new OpeningTypeService(new OpeningTypeRepository(_db.CreateContext()));
-        var ot = await otSvc.CreateAsync("F1", "Finestra 1 anta",
-            OpeningKind.TiltTurn, 1, 400, 2000, 400, 2400, ct);
+        var otSvc = TestOpenings.Service(_db.CreateContext());
+        var ot = await otSvc.CreateWithSashesAsync("F1", "Finestra 1 anta", 1, 400, 2000, 400, 2400, ct);
 
         var plSvc = new PriceListService(new PriceListRepository(_db.CreateContext()));
         var pl = await plSvc.CreateAsync("L1", "Listino 2026",

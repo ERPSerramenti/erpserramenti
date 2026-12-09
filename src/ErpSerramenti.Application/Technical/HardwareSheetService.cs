@@ -9,17 +9,17 @@ namespace ErpSerramenti.Application.Technical;
 public sealed class HardwareSheetService
 {
     private readonly IHardwareSheetRepository repository;
-    private readonly IOpeningTypeRepository openingTypes;
+    private readonly IOpeningRepository openings;
 
     /// <summary>
     /// Costruttore del servizio schede ferramenta.
     /// </summary>
     /// <param name="repository">Repository delle schede ferramenta.</param>
-    /// <param name="openingTypes">Repository dei tipi di apertura.</param>
-    public HardwareSheetService(IHardwareSheetRepository repository, IOpeningTypeRepository openingTypes)
+    /// <param name="openings">Repository delle aperture.</param>
+    public HardwareSheetService(IHardwareSheetRepository repository, IOpeningRepository openings)
     {
         this.repository = repository;
-        this.openingTypes = openingTypes;
+        this.openings = openings;
     }
 
     /// <summary>
@@ -167,7 +167,7 @@ public sealed class HardwareSheetService
         var sheet = await repository.GetAsync(sheetId, ct)
             ?? throw new DomainException("Scheda ferramenta non trovata.");
 
-        var allTypes = await openingTypes.ListAsync(true, ct);
+        var allTypes = await openings.ListAsync(true, ct);
 
         var nameToId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var ot in allTypes)
@@ -202,13 +202,13 @@ public sealed class HardwareSheetService
     /// Se viene fornito un identificativo di scheda preferita, la restituisce se esiste ed è attiva.
     /// Altrimenti cerca tra le schede attive che coprono la tipologia, preferendo quella con SystemId corrispondente.
     /// </summary>
-    /// <param name="openingTypeId">Identificativo del tipo di apertura.</param>
+    /// <param name="openingIds">Aperture (ante) della tipologia.</param>
     /// <param name="systemId">Identificativo del sistema.</param>
     /// <param name="preferredSheetId">Identificativo della scheda preferita (opzionale).</param>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>La scheda ferramenta trovata, o null.</returns>
     public async Task<HardwareSheet?> FindForAsync(
-        int openingTypeId,
+        IReadOnlyCollection<int> openingIds,
         int systemId,
         int? preferredSheetId,
         CancellationToken ct)
@@ -225,7 +225,8 @@ public sealed class HardwareSheetService
         var allSheets = await repository.ListAsync(false, ct);
 
         var covering = allSheets
-            .Where(s => s.IsActive && s.Covers(openingTypeId))
+            .Where(s => s.IsActive && openingIds.Any(s.Covers))
+            .OrderByDescending(s => openingIds.Count(s.Covers))
             .ToList();
 
         var withSystem = covering.FirstOrDefault(s => s.SystemId == systemId);
@@ -241,12 +242,12 @@ public sealed class HardwareSheetService
     /// Elenca le schede ferramenta attive che coprono la tipologia indicata
     /// e che hanno SystemId nullo o uguale al sistema specificato.
     /// </summary>
-    /// <param name="openingTypeId">Identificativo del tipo di apertura.</param>
+    /// <param name="openingIds">Aperture (ante) della tipologia.</param>
     /// <param name="systemId">Identificativo del sistema.</param>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>Lista delle schede ferramenta pertinenti.</returns>
     public async Task<IReadOnlyList<HardwareSheet>> ListForAsync(
-        int openingTypeId,
+        IReadOnlyCollection<int> openingIds,
         int systemId,
         CancellationToken ct)
     {
@@ -254,7 +255,7 @@ public sealed class HardwareSheetService
 
         return allSheets
             .Where(s => s.IsActive
-                        && s.Covers(openingTypeId)
+                        && openingIds.Any(s.Covers)
                         && (s.SystemId is null || s.SystemId == systemId))
             .ToList();
     }

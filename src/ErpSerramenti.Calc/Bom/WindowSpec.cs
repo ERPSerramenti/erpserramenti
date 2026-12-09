@@ -1,20 +1,26 @@
+using ErpSerramenti.Domain.Technical;
+
 namespace ErpSerramenti.Calc.Bom;
 
 /// <summary>
-/// Specifica completa di una finestra per il calcolo della distinta base.
+/// Specifiche complete di una finestra per il calcolo della distinta base.
 /// </summary>
-/// <param name="WidthMm">Larghezza esterna del telaio in mm.</param>
-/// <param name="HeightMm">Altezza esterna del telaio in mm.</param>
-/// <param name="SashCount">Numero di ante (0 = finestra fissa).</param>
+/// <param name="WidthMm">Larghezza totale della finestra in millimetri.</param>
+/// <param name="HeightMm">Altezza totale della finestra in millimetri.</param>
+/// <param name="Layout">Albero delle zone del telaio.</param>
+/// <param name="Openings">Mappa delle informazioni di apertura per ogni anta.</param>
+/// <param name="Mirrored">Indica se la finestra è speculare.</param>
 /// <param name="Frame">Profilo del telaio.</param>
-/// <param name="Sash">Profilo dell'anta (obbligatorio se SashCount > 0).</param>
-/// <param name="GlazingBead">Profilo fermavetri (opzionale).</param>
-/// <param name="Mullion">Profilo montante fisso tra le ante (null = ante a battuta centrale).</param>
-/// <param name="SashMeetingOverlapMm">Sovrapposizione tra ante adiacenti in mm.</param>
+/// <param name="Sash">Profilo dell'anta (opzionale).</param>
+/// <param name="GlazingBead">Profilo fermavetro (opzionale).</param>
+/// <param name="Mullion">Profilo per montanti e traversi (opzionale).</param>
+/// <param name="SashMeetingOverlapMm">Sovrapposizione tra ante a battente in millimetri.</param>
 public sealed record WindowSpec(
     int WidthMm,
     int HeightMm,
-    int SashCount,
+    FrameZone Layout,
+    IReadOnlyDictionary<int, SashOpeningInfo> Openings,
+    bool Mirrored,
     ProfileSpec Frame,
     ProfileSpec? Sash,
     ProfileSpec? GlazingBead,

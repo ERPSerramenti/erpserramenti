@@ -26,8 +26,7 @@ public sealed class OpeningTypeRepository : IOpeningTypeRepository
         bool includeInactive,
         CancellationToken ct)
     {
-        IQueryable<OpeningType> query = _db.Set<OpeningType>()
-            .Include(ot => ot.Layouts);
+        IQueryable<OpeningType> query = _db.Set<OpeningType>();
 
         if (!includeInactive)
         {
@@ -43,7 +42,6 @@ public sealed class OpeningTypeRepository : IOpeningTypeRepository
     public async Task<OpeningType?> GetAsync(int id, CancellationToken ct)
     {
         return await _db.Set<OpeningType>()
-            .Include(ot => ot.Layouts)
             .FirstOrDefaultAsync(ot => ot.Id == id, ct);
     }
 

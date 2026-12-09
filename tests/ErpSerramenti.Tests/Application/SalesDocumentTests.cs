@@ -154,8 +154,9 @@ public sealed class SalesDocumentTests : IDisposable
 
         var calculation = new PositionCalculationService(
             new OpeningTypeRepository(ctx),
+            new OpeningRepository(ctx),
             new ProfileRepository(ctx),
-            new HardwareSheetService(new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx)),
+            new HardwareSheetService(new HardwareSheetRepository(ctx), new OpeningRepository(ctx)),
             new CostRuleService(new CostRuleRepository(ctx)),
             new FinishRepository(ctx),
             new AccessoryRepository(ctx),
@@ -224,7 +225,6 @@ public sealed class SalesDocumentTests : IDisposable
             var config = new PositionConfiguration
             {
                 OpeningTypeId = 1,
-                LayoutId = null,
                 SystemId = 2,
                 WidthMm = 1200,
                 HeightMm = 1400,

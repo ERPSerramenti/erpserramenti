@@ -1,195 +1,158 @@
+using System.Text.Json;
 using ErpSerramenti.Domain.Common;
 
 namespace ErpSerramenti.Domain.Technical;
 
 /// <summary>
-/// Tipo di apertura del catalogo tecnico (es. "Anta battente DX 2 ante").
-/// Definisce dimensioni ammissibili, numero di ante e layout disponibili.
+/// Tipologia: telaio con le sue zone e aperture, abbinata ai listini.
 /// </summary>
 public class OpeningType : Entity
 {
-    private readonly List<OpeningLayout> _layouts = [];
+    private static readonly JsonSerializerOptions _jsonOptions = new()
+    {
+        PropertyNamingPolicy = null
+    };
 
-    /// <summary>
-    /// Codice univoco del tipo di apertura (max 20 caratteri).
-    /// </summary>
+    private string _layoutJson = string.Empty;
+
+    /// <summary>Codice univoco della tipologia (max 20 caratteri).</summary>
     public string Code { get; private set; } = null!;
 
-    /// <summary>
-    /// Descrizione del tipo di apertura (max 100 caratteri).
-    /// </summary>
+    /// <summary>Nome descrittivo della tipologia (max 100 caratteri).</summary>
     public string Name { get; private set; } = null!;
 
-    /// <summary>
-    /// Tipologia di apertura.
-    /// </summary>
-    public OpeningKind Kind { get; private set; }
+    /// <summary>Categoria della tipologia.</summary>
+    public OpeningCategory Category { get; private set; }
 
-    /// <summary>
-    /// Numero di ante (0 solo per aperture fisse, altrimenti 1-6).
-    /// </summary>
-    public int SashCount { get; private set; }
-
-    /// <summary>
-    /// Larghezza minima ammessa in millimetri.
-    /// </summary>
+    /// <summary>Larghezza minima in millimetri.</summary>
     public int MinWidthMm { get; private set; }
 
-    /// <summary>
-    /// Larghezza massima ammessa in millimetri.
-    /// </summary>
+    /// <summary>Larghezza massima in millimetri.</summary>
     public int MaxWidthMm { get; private set; }
 
-    /// <summary>
-    /// Altezza minima ammessa in millimetri.
-    /// </summary>
+    /// <summary>Altezza minima in millimetri.</summary>
     public int MinHeightMm { get; private set; }
 
-    /// <summary>
-    /// Altezza massima ammessa in millimetri.
-    /// </summary>
+    /// <summary>Altezza massima in millimetri.</summary>
     public int MaxHeightMm { get; private set; }
 
-    /// <summary>
-    /// Indica se il tipo è attivo nel catalogo.
-    /// </summary>
+    /// <summary>Identificativo del vetro proposto di default.</summary>
+    public int? DefaultGlassId { get; private set; }
+
+    /// <summary>Indica se la tipologia è attiva.</summary>
     public bool IsActive { get; private set; }
 
-    /// <summary>
-    /// Layout di apertura disponibili per questo tipo.
-    /// </summary>
-    public IReadOnlyList<OpeningLayout> Layouts => _layouts.AsReadOnly();
+    /// <summary>Layout del telaio (deserializzato da JSON).</summary>
+    public FrameZone Layout
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(_layoutJson))
+                return FrameZone.Leaf();
+            return JsonSerializer.Deserialize<FrameZone>(_layoutJson, _jsonOptions) ?? FrameZone.Leaf();
+        }
+    }
 
-    /// <summary>
-    /// Costruttore per EF Core.
-    /// </summary>
+    /// <summary>Numero totale di ante nel layout.</summary>
+    public int SashCount => Layout.CountSashes();
+
+    /// <summary>Costruttore privato per EF Core.</summary>
     private OpeningType() { }
 
     /// <summary>
-    /// Crea un nuovo tipo di apertura con i parametri specificati.
+    /// Crea una nuova tipologia.
     /// </summary>
     /// <param name="code">Codice univoco (max 20 caratteri).</param>
-    /// <param name="name">Descrizione (max 100 caratteri).</param>
-    /// <param name="kind">Tipologia di apertura.</param>
-    /// <param name="sashCount">Numero di ante (0 solo se fisso, altrimenti 1-6).</param>
+    /// <param name="name">Nome descrittivo (max 100 caratteri).</param>
+    /// <param name="category">Categoria della tipologia.</param>
     /// <exception cref="DomainException">Se i parametri non sono validi.</exception>
-    public OpeningType(string code, string name, OpeningKind kind, int sashCount)
+    public OpeningType(string code, string name, OpeningCategory category)
     {
-        Update(code, name, kind, sashCount);
+        Update(code, name, category);
+        IsActive = true;
+        _layoutJson = string.Empty;
+        MinWidthMm = 300;
+        MaxWidthMm = 6000;
+        MinHeightMm = 300;
+        MaxHeightMm = 6000;
     }
 
     /// <summary>
-    /// Aggiorna i dati anagrafici del tipo di apertura.
+    /// Aggiorna i dati della tipologia.
     /// </summary>
-    /// <param name="code">Nuovo codice univoco (max 20 caratteri).</param>
-    /// <param name="name">Nuova descrizione (max 100 caratteri).</param>
-    /// <param name="kind">Nuova tipologia di apertura.</param>
-    /// <param name="sashCount">Nuovo numero di ante.</param>
+    /// <param name="code">Codice univoco (max 20 caratteri).</param>
+    /// <param name="name">Nome descrittivo (max 100 caratteri).</param>
+    /// <param name="category">Categoria della tipologia.</param>
     /// <exception cref="DomainException">Se i parametri non sono validi.</exception>
-    public void Update(string code, string name, OpeningKind kind, int sashCount)
+    public void Update(string code, string name, OpeningCategory category)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(code);
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-        var trimmedCode = code.Trim().ToUpperInvariant();
-        var trimmedName = name.Trim();
-
-        if (trimmedCode.Length > 20)
+        if (string.IsNullOrWhiteSpace(code))
+            throw new DomainException("Il codice è obbligatorio.");
+        if (code.Trim().Length > 20)
             throw new DomainException("Il codice non può superare 20 caratteri.");
-
-        if (trimmedName.Length > 100)
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Il nome è obbligatorio.");
+        if (name.Trim().Length > 100)
             throw new DomainException("Il nome non può superare 100 caratteri.");
 
-        if (sashCount == 0 && kind != OpeningKind.Fixed)
-            throw new DomainException("Il numero di ante deve essere almeno 1 per questo tipo di apertura.");
-
-        if (sashCount < 0 || sashCount > 6)
-            throw new DomainException("Il numero di ante deve essere compreso tra 0 e 6.");
-
-        Code = trimmedCode;
-        Name = trimmedName;
-        Kind = kind;
-        SashCount = sashCount;
+        Code = code.Trim().ToUpperInvariant();
+        Name = name.Trim();
+        Category = category;
     }
 
     /// <summary>
-    /// Imposta i limiti dimensionali del tipo di apertura.
+    /// Imposta i limiti dimensionali della tipologia.
     /// </summary>
-    /// <param name="minWidthMm">Larghezza minima in mm (deve essere &gt; 0).</param>
-    /// <param name="maxWidthMm">Larghezza massima in mm (deve essere &ge; minima).</param>
-    /// <param name="minHeightMm">Altezza minima in mm (deve essere &gt; 0).</param>
-    /// <param name="maxHeightMm">Altezza massima in mm (deve essere &ge; minima).</param>
+    /// <param name="minWidth">Larghezza minima in mm.</param>
+    /// <param name="maxWidth">Larghezza massima in mm.</param>
+    /// <param name="minHeight">Altezza minima in mm.</param>
+    /// <param name="maxHeight">Altezza massima in mm.</param>
     /// <exception cref="DomainException">Se i limiti non sono validi.</exception>
-    public void SetLimits(int minWidthMm, int maxWidthMm, int minHeightMm, int maxHeightMm)
+    public void SetLimits(int minWidth, int maxWidth, int minHeight, int maxHeight)
     {
-        if (minWidthMm <= 0)
+        if (minWidth <= 0)
             throw new DomainException("La larghezza minima deve essere maggiore di zero.");
-
-        if (maxWidthMm < minWidthMm)
+        if (maxWidth < minWidth)
             throw new DomainException("La larghezza massima deve essere almeno uguale alla larghezza minima.");
-
-        if (minHeightMm <= 0)
+        if (minHeight <= 0)
             throw new DomainException("L'altezza minima deve essere maggiore di zero.");
-
-        if (maxHeightMm < minHeightMm)
+        if (maxHeight < minHeight)
             throw new DomainException("L'altezza massima deve essere almeno uguale all'altezza minima.");
 
-        MinWidthMm = minWidthMm;
-        MaxWidthMm = maxWidthMm;
-        MinHeightMm = minHeightMm;
-        MaxHeightMm = maxHeightMm;
+        MinWidthMm = minWidth;
+        MaxWidthMm = maxWidth;
+        MinHeightMm = minHeight;
+        MaxHeightMm = maxHeight;
     }
 
     /// <summary>
-    /// Aggiunge un nuovo layout di apertura al tipo.
+    /// Imposta il vetro proposto di default.
     /// </summary>
-    /// <param name="code">Codice del layout (max 20 caratteri).</param>
-    /// <param name="name">Descrizione del layout (max 100 caratteri).</param>
-    /// <param name="mainSashSide">Lato dell'anta principale.</param>
-    /// <param name="withHandle">Indica se il layout prevede maniglia.</param>
-    /// <returns>Il layout creato.</returns>
-    /// <exception cref="DomainException">Se il codice è duplicato o non valido.</exception>
-    public OpeningLayout AddLayout(string code, string name, HandSide mainSashSide, bool withHandle)
+    /// <param name="glassId">Identificativo del vetro (null per nessuno).</param>
+    public void SetDefaultGlass(int? glassId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(code);
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-        var trimmedCode = code.Trim().ToUpperInvariant();
-        var trimmedName = name.Trim();
-
-        if (trimmedCode.Length > 20)
-            throw new DomainException("Il codice del layout non può superare 20 caratteri.");
-
-        if (trimmedName.Length > 100)
-            throw new DomainException("Il nome del layout non può superare 100 caratteri.");
-
-        if (_layouts.Any(l => l.Code == trimmedCode))
-            throw new DomainException($"Il layout con codice '{trimmedCode}' esiste già in questo tipo di apertura.");
-
-        var layout = new OpeningLayout(this, trimmedCode, trimmedName, mainSashSide, withHandle);
-        _layouts.Add(layout);
-        return layout;
+        DefaultGlassId = glassId;
     }
 
     /// <summary>
-    /// Rimuove un layout dal tipo.
+    /// Imposta il layout del telaio.
     /// </summary>
-    /// <param name="layoutId">Identificatore del layout da rimuovere.</param>
-    /// <exception cref="DomainException">Se il layout non esiste.</exception>
-    public void RemoveLayout(int layoutId)
+    /// <param name="layout">Il nuovo layout.</param>
+    /// <exception cref="ArgumentNullException">Se il layout è null.</exception>
+    /// <exception cref="DomainException">Se il layout non è valido.</exception>
+    public void SetLayout(FrameZone layout)
     {
-        var layout = _layouts.FirstOrDefault(l => l.Id == layoutId)
-            ?? throw new DomainException("Layout non trovato.");
-
-        _layouts.Remove(layout);
+        ArgumentNullException.ThrowIfNull(layout);
+        layout.Validate();
+        _layoutJson = JsonSerializer.Serialize(layout.Clone(), _jsonOptions);
     }
 
     /// <summary>
-    /// Verifica se il tipo accetta le dimensioni specificate.
+    /// Verifica se la tipologia accetta le dimensioni specificate.
     /// </summary>
     /// <param name="widthMm">Larghezza in millimetri.</param>
     /// <param name="heightMm">Altezza in millimetri.</param>
-    /// <returns>true se le dimensioni sono nei limiti.</returns>
+    /// <returns>True se le dimensioni sono accettabili.</returns>
     public bool AcceptsSize(int widthMm, int heightMm)
     {
         return widthMm >= MinWidthMm && widthMm <= MaxWidthMm
@@ -197,12 +160,12 @@ public class OpeningType : Entity
     }
 
     /// <summary>
-    /// Attiva il tipo di apertura nel catalogo.
+    /// Attiva la tipologia.
     /// </summary>
     public void Activate() => IsActive = true;
 
     /// <summary>
-    /// Disattiva il tipo di apertura nel catalogo.
+    /// Disattiva la tipologia.
     /// </summary>
     public void Deactivate() => IsActive = false;
 }

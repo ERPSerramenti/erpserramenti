@@ -1099,7 +1099,7 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("OpeningTypeId")
+                    b.Property<int>("OpeningId")
                         .HasColumnType("integer");
 
                     b.Property<decimal>("PositionMm")
@@ -1141,14 +1141,14 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OpeningTypeId");
+                    b.HasIndex("OpeningId");
 
-                    b.HasIndex("HardwareSheetId", "OpeningTypeId");
+                    b.HasIndex("HardwareSheetId", "OpeningId");
 
                     b.ToTable("hardware_sheet_items", (string)null);
                 });
 
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.OpeningLayout", b =>
+            modelBuilder.Entity("ErpSerramenti.Domain.Technical.Opening", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1156,12 +1156,32 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<string>("MainSashSide")
+                    b.Property<string>("HandleSide")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("HasHandle")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("HingeSide")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Movement")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -1171,21 +1191,16 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("OpeningTypeId")
-                        .HasColumnType("integer");
-
                     b.Property<long>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("bigint");
-
-                    b.Property<bool>("WithHandle")
-                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OpeningTypeId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("opening_layouts", (string)null);
+                    b.ToTable("openings", (string)null);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Technical.OpeningType", b =>
@@ -1196,18 +1211,21 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int?>("DefaultGlassId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
 
                     b.Property<int>("MaxHeightMm")
                         .HasColumnType("integer");
@@ -1226,17 +1244,21 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("SashCount")
-                        .HasColumnType("integer");
-
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
+
+                    b.Property<string>("_layoutJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("LayoutJson");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("DefaultGlassId");
 
                     b.ToTable("opening_types", (string)null);
                 });
@@ -1532,9 +1554,9 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("ErpSerramenti.Domain.Technical.OpeningType", null)
+                    b.HasOne("ErpSerramenti.Domain.Technical.Opening", null)
                         .WithMany()
-                        .HasForeignKey("OpeningTypeId")
+                        .HasForeignKey("OpeningId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1571,13 +1593,12 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                     b.Navigation("ScrewHoles");
                 });
 
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.OpeningLayout", b =>
+            modelBuilder.Entity("ErpSerramenti.Domain.Technical.OpeningType", b =>
                 {
-                    b.HasOne("ErpSerramenti.Domain.Technical.OpeningType", null)
-                        .WithMany("Layouts")
-                        .HasForeignKey("OpeningTypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.HasOne("ErpSerramenti.Domain.Catalog.Glass", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultGlassId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Technical.OptionValue", b =>
@@ -1616,11 +1637,6 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ErpSerramenti.Domain.Technical.HardwareSheet", b =>
                 {
                     b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("ErpSerramenti.Domain.Technical.OpeningType", b =>
-                {
-                    b.Navigation("Layouts");
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Technical.OptionGroup", b =>

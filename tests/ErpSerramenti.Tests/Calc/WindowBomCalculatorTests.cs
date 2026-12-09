@@ -1,5 +1,6 @@
 using ErpSerramenti.Calc.Bom;
 using ErpSerramenti.Domain.Profiles;
+using ErpSerramenti.Domain.Technical;
 using Xunit;
 
 namespace ErpSerramenti.Tests.Calc;
@@ -13,13 +14,36 @@ public sealed class WindowBomCalculatorTests
 
     private static readonly WindowBomCalculator Calculator = new();
 
+    private const int MainId = 1;
+    private const int SecondaryId = 2;
+
+    private static readonly IReadOnlyDictionary<int, SashOpeningInfo> Openings = new Dictionary<int, SashOpeningInfo>
+    {
+        [MainId] = new("DK destra", OpeningMovement.TiltTurn, true, SashSide.Left, SashSide.Right),
+        [SecondaryId] = new("Battente secondaria", OpeningMovement.Casement, false, null, SashSide.Left),
+    };
+
+    /// <summary>
+    /// Tipologia di prova: con il montante ogni anta ha la sua zona tra i piantoni,
+    /// senza montante le ante stanno nella stessa zona (sormonto centrale).
+    /// </summary>
+    private static WindowSpec Spec(int w, int h, int sashes, ProfileSpec frame, ProfileSpec? sash,
+        ProfileSpec? bead, ProfileSpec? mullion, decimal meeting, bool mirrored = false)
+    {
+        var ids = Enumerable.Repeat(SecondaryId, Math.Max(sashes - 1, 0)).Concat(sashes > 0 ? [MainId] : []).ToArray();
+        var layout = mullion is not null && sashes >= 2
+            ? FrameZone.Split(ZoneKind.Mullions, ids.Select(id => FrameZone.Leaf(id)).ToArray())
+            : FrameZone.Leaf(ids);
+        return new WindowSpec(w, h, layout, Openings, mirrored, frame, sash, bead, mullion, meeting);
+    }
+
     private static ProfileCut Cut(BomResult r, ProfileRole role, decimal net) =>
         r.Cuts.Single(c => c.Role == role && c.NetLengthMm == net);
 
     [Fact]
     public void TwoSashMeeting_TwoSashes_CorrectFrameCuts()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
         var result = Calculator.Calculate(spec);
 
         var frameH = Cut(result, ProfileRole.Frame, 1200m);
@@ -38,7 +62,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashMeeting_TwoSashes_CorrectSashCuts()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
         var result = Calculator.Calculate(spec);
 
         var sashV = Cut(result, ProfileRole.Sash, 553m);
@@ -53,7 +77,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashMeeting_TwoSashes_CorrectSashSizes()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
         var result = Calculator.Calculate(spec);
 
         Assert.Equal(2, result.Sashes.Count);
@@ -67,7 +91,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashMeeting_TwoSashes_CorrectGlass()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
         var result = Calculator.Calculate(spec);
 
         Assert.Single(result.Glass);
@@ -79,7 +103,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashMeeting_TwoSashes_CorrectGlazingBeadCuts()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
         var result = Calculator.Calculate(spec);
 
         var beadV = Cut(result, ProfileRole.GlazingBead, 393m);
@@ -93,7 +117,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashMeeting_TwoSashes_CorrectTotalWeight()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, Bead, null, 10m);
         var result = Calculator.Calculate(spec);
 
         var weights = new Dictionary<int, decimal> { [1] = 1.5m, [2] = 1.2m, [3] = 0.2m };
@@ -103,7 +127,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void FixedWindow_CorrectGlass()
     {
-        var spec = new WindowSpec(1000, 1000, 0, Frame, null, Bead, null, 0m);
+        var spec = Spec(1000, 1000, 0, Frame, null, Bead, null, 0m);
         var result = Calculator.Calculate(spec);
 
         Assert.Single(result.Glass);
@@ -115,7 +139,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void FixedWindow_CorrectGlazingBeadCuts()
     {
-        var spec = new WindowSpec(1000, 1000, 0, Frame, null, Bead, null, 0m);
+        var spec = Spec(1000, 1000, 0, Frame, null, Bead, null, 0m);
         var result = Calculator.Calculate(spec);
 
         var bead = Cut(result, ProfileRole.GlazingBead, 880m);
@@ -125,7 +149,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void FixedWindow_NoSashSizes()
     {
-        var spec = new WindowSpec(1000, 1000, 0, Frame, null, Bead, null, 0m);
+        var spec = Spec(1000, 1000, 0, Frame, null, Bead, null, 0m);
         var result = Calculator.Calculate(spec);
 
         Assert.Empty(result.Sashes);
@@ -134,7 +158,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashWithMullion_CorrectSashSizes()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
         var result = Calculator.Calculate(spec);
 
         Assert.Equal(2, result.Sashes.Count);
@@ -148,7 +172,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashWithMullion_CorrectMullionCut()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
         var result = Calculator.Calculate(spec);
 
         var mullion = Cut(result, ProfileRole.Mullion, 1280m);
@@ -161,7 +185,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashWithMullion_NoGlazingBeadCuts()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
+        var spec = Spec(1200, 1400, 2, Frame, Sash, null, Mullion, 0m);
         var result = Calculator.Calculate(spec);
 
         Assert.DoesNotContain(result.Cuts, c => c.Role == ProfileRole.GlazingBead);
@@ -170,7 +194,7 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void SingleSash_CorrectSashSize()
     {
-        var spec = new WindowSpec(800, 1200, 1, Frame, Sash, Bead, null, 0m);
+        var spec = Spec(800, 1200, 1, Frame, Sash, Bead, null, 0m);
         var result = Calculator.Calculate(spec);
 
         Assert.Single(result.Sashes);
@@ -181,21 +205,21 @@ public sealed class WindowBomCalculatorTests
     [Fact]
     public void TwoSashWithNullSash_ThrowsArgumentException()
     {
-        var spec = new WindowSpec(1200, 1400, 2, Frame, null, Bead, null, 10m);
+        var spec = Spec(1200, 1400, 2, Frame, null, Bead, null, 10m);
         Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
     }
 
     [Fact]
     public void ZeroWidth_ThrowsArgumentException()
     {
-        var spec = new WindowSpec(0, 1400, 2, Frame, Sash, Bead, null, 10m);
+        var spec = Spec(0, 1400, 2, Frame, Sash, Bead, null, 10m);
         Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
     }
 
     [Fact]
-    public void SashCountSeven_ThrowsArgumentException()
+    public void SashCountThirteen_ThrowsArgumentException()
     {
-        var spec = new WindowSpec(1200, 1400, 7, Frame, Sash, Bead, null, 10m);
+        var spec = Spec(1200, 1400, 13, Frame, Sash, Bead, null, 10m);
         Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
     }
 }

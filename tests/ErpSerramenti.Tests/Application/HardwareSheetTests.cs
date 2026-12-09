@@ -15,14 +15,14 @@ public sealed class HardwareSheetTests : IDisposable
     [Fact]
     public void Parse_Template_ReadsAllFields()
     {
-        var openingTypeIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["F1DK"] = 7 };
+        var openingTypeIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [TestOpenings.MainName] = 7 };
         var result = HardwareCsvParser.Parse(HardwareCsvParser.Template(), openingTypeIds);
 
         Assert.Empty(result.Errors);
         Assert.Equal(2, result.Items.Count);
 
         var crem = result.Items.First(i => i.ArticleCode == "CREM-001");
-        Assert.Equal(7, crem.OpeningTypeId);
+        Assert.Equal(7, crem.OpeningId);
         Assert.Equal(1, crem.SashIndex);
         Assert.Equal(HardwarePlacement.Handle, crem.Side);
         Assert.Equal(HardwarePlacement.Bottom, crem.Reference);
@@ -52,9 +52,9 @@ public sealed class HardwareSheetTests : IDisposable
     [Fact]
     public void Parse_TabSeparatedWithAccentsAndThousands()
     {
-        var openingTypeIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["F1DK"] = 7 };
+        var openingTypeIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [TestOpenings.MainName] = 7 };
         var text = "Tipologia\tCodice\tLato\tRiferimento\tPosizione\tSede\tRasabilità lato 1\tCosto\r\n" +
-                   "f1dk\tX1\tdestra\tsotto\t1.234,5\ttelaio\t12,5\t3.5\r\n";
+                   "dk destra\tX1\tdestra\tsotto\t1.234,5\ttelaio\t12,5\t3.5\r\n";
         var result = HardwareCsvParser.Parse(text, openingTypeIds);
 
         Assert.Empty(result.Errors);
@@ -71,8 +71,8 @@ public sealed class HardwareSheetTests : IDisposable
     [Fact]
     public void Parse_UnknownOpening_ReportsError()
     {
-        var openingTypeIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["F1DK"] = 7 };
-        var text = "Tipologia;Anta;Codice;Lato;Riferimento;Posizione;Sede;Costo\r\n" +
+        var openingTypeIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [TestOpenings.MainName] = 7 };
+        var text = "Apertura;Anta;Codice;Lato;Riferimento;Posizione;Sede;Costo\r\n" +
                    "F9;;X1;Maniglia;Sotto;0;Anta;10,00\r\n";
         var result = HardwareCsvParser.Parse(text, openingTypeIds);
 
@@ -84,8 +84,8 @@ public sealed class HardwareSheetTests : IDisposable
     [Fact]
     public void Parse_MissingRequiredColumn_ReportsIt()
     {
-        var openingTypeIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["F1DK"] = 7 };
-        var text = "Tipologia;Anta;Codice;Lato;Riferimento;Posizione;Costo\r\n" +
+        var openingTypeIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [TestOpenings.MainName] = 7 };
+        var text = "Apertura;Anta;Codice;Lato;Riferimento;Posizione;Costo\r\n" +
                    "F1DK;;X1;Maniglia;Sotto;0;10,00\r\n";
         var result = HardwareCsvParser.Parse(text, openingTypeIds);
 
@@ -102,13 +102,13 @@ public sealed class HardwareSheetTests : IDisposable
 
         await using (var ctx = _db.CreateContext())
         {
-            var openingTypeService = new OpeningTypeService(new OpeningTypeRepository(ctx));
-            var openingType = await openingTypeService.CreateAsync(
-                "1", "F1DK", OpeningKind.TiltTurn, 1, 400, 2000, 400, 2400, ct);
-            openingTypeId = openingType.Id;
+            var openingTypeService = TestOpenings.Service(ctx);
+            var openingType = await openingTypeService.CreateWithSashesAsync(
+                "1", "F1DK", 1, 400, 2000, 400, 2400, ct);
+            openingTypeId = (await TestOpenings.EnsureAsync(ctx, ct)).Main.Id;
 
             var sheetService = new HardwareSheetService(
-                new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx));
+                new HardwareSheetRepository(ctx), new OpeningRepository(ctx));
             var sheet = await sheetService.CreateAsync("WK1", "Winkhaus", null, ct);
             sheetId = sheet.Id;
 
@@ -119,7 +119,7 @@ public sealed class HardwareSheetTests : IDisposable
         await using (var ctx = _db.CreateContext())
         {
             var sheetService = new HardwareSheetService(
-                new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx));
+                new HardwareSheetRepository(ctx), new OpeningRepository(ctx));
             var sheet = (await sheetService.GetAsync(sheetId, ct))!;
 
             Assert.Equal(2, sheet.Items.Count);
@@ -128,7 +128,7 @@ public sealed class HardwareSheetTests : IDisposable
             var crem = sheet.Items.First(i => i.ArticleCode == "CREM-001");
             Assert.Equal(2, crem.ScrewHoles.Count);
             Assert.Equal(new decimal[] { 120m, 680m }, crem.LockingPinPositionsMm);
-            Assert.Equal(openingTypeId, crem.OpeningTypeId);
+            Assert.Equal(openingTypeId, crem.OpeningId);
         }
     }
 
@@ -140,12 +140,12 @@ public sealed class HardwareSheetTests : IDisposable
 
         await using (var ctx = _db.CreateContext())
         {
-            var openingTypeService = new OpeningTypeService(new OpeningTypeRepository(ctx));
-            await openingTypeService.CreateAsync(
-                "1", "F1DK", OpeningKind.TiltTurn, 1, 400, 2000, 400, 2400, ct);
+            var openingTypeService = TestOpenings.Service(ctx);
+            await openingTypeService.CreateWithSashesAsync(
+                "1", "F1DK", 1, 400, 2000, 400, 2400, ct);
 
             var sheetService = new HardwareSheetService(
-                new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx));
+                new HardwareSheetRepository(ctx), new OpeningRepository(ctx));
             var sheet = await sheetService.CreateAsync("WK1", "Winkhaus", null, ct);
             sheetId = sheet.Id;
 
@@ -156,8 +156,8 @@ public sealed class HardwareSheetTests : IDisposable
         await using (var ctx = _db.CreateContext())
         {
             var sheetService = new HardwareSheetService(
-                new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx));
-            var badCsv = "Tipologia;Anta;Codice;Lato;Riferimento;Posizione;Sede;Costo\r\n" +
+                new HardwareSheetRepository(ctx), new OpeningRepository(ctx));
+            var badCsv = "Apertura;Anta;Codice;Lato;Riferimento;Posizione;Sede;Costo\r\n" +
                          "F9;;X1;Maniglia;Sotto;0;Anta;10,00\r\n";
             var result = await sheetService.ImportCsvAsync(sheetId, badCsv, null, ct);
             Assert.NotEmpty(result.Errors);
@@ -166,7 +166,7 @@ public sealed class HardwareSheetTests : IDisposable
         await using (var ctx = _db.CreateContext())
         {
             var sheetService = new HardwareSheetService(
-                new HardwareSheetRepository(ctx), new OpeningTypeRepository(ctx));
+                new HardwareSheetRepository(ctx), new OpeningRepository(ctx));
             var sheet = (await sheetService.GetAsync(sheetId, ct))!;
             Assert.Equal(2, sheet.Items.Count);
         }

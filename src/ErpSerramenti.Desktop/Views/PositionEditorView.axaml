@@ -11,7 +11,7 @@
         <StackPanel>
         <Border Background="{DynamicResource PanelBackgroundBrush}" CornerRadius="6" Padding="12" Margin="16,16,16,0">
             <TextBlock TextWrapping="Wrap" Foreground="Gray"
-                       Text="Da dove arrivano le scelte: tipologia e varianti (destra, sinistra, con o senza maniglia) si creano in Catalogo tecnico &gt; Tipologie. Sistema e profili si creano in Profili e sistemi: scegli il sistema e aggiungi i suoi profili, ciascuno con il suo ruolo (telaio, anta, fermavetro, montante). Qui compaiono solo i profili del sistema scelto. Vetri e finiture sono in Materiali e costi, opzioni e accessori in Catalogo tecnico." />
+                       Text="Da dove arrivano le scelte: aperture e tipologie si creano in Catalogo tecnico &gt; Aperture e Tipologie; le tipologie sono destre, per farle sinistre spunta Specchia. Sistema e profili si creano in Profili e sistemi: scegli il sistema e aggiungi i suoi profili, ciascuno con il suo ruolo (telaio, anta, fermavetro, montante). Qui compaiono solo i profili del sistema scelto. Vetri e finiture sono in Materiali e costi, opzioni e accessori in Catalogo tecnico." />
         </Border>
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="180,*" RowSpacing="8" Margin="16">
 
@@ -27,17 +27,10 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
 
-            <!-- Layout -->
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Variante" VerticalAlignment="Center" />
-            <ComboBox HorizontalAlignment="Stretch" Grid.Row="1" Grid.Column="1"
-                      ItemsSource="{Binding Layouts}"
-                      SelectedItem="{Binding SelectedLayout, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="dom:OpeningLayout">
-                        <TextBlock Text="{Binding Name}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
+            <!-- Specchia -->
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Mano" VerticalAlignment="Center" />
+            <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding Mirrored}"
+                      Content="Specchia (la tipologia è disegnata destra: spunta per farla sinistra)" />
 
             <!-- Sistema -->
             <TextBlock Grid.Row="2" Grid.Column="0" Text="Sistema profilo" VerticalAlignment="Center" />

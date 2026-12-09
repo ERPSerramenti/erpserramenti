@@ -10,8 +10,8 @@ public sealed record PositionConfiguration
     /// <summary>Identificatore della tipologia di apertura.</summary>
     public int OpeningTypeId { get; init; }
 
-    /// <summary>Identificatore del layout (opzionale).</summary>
-    public int? LayoutId { get; init; }
+    /// <summary>True se la tipologia è specchiata (le tipologie sono disegnate destre: specchiata = sinistra).</summary>
+    public bool Mirrored { get; init; }
 
     /// <summary>Identificatore del sistema.</summary>
     public int SystemId { get; init; }

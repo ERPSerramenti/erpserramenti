@@ -9,14 +9,17 @@ namespace ErpSerramenti.Application.Technical;
 public sealed class OpeningTypeService
 {
     private readonly IOpeningTypeRepository repository;
+    private readonly IOpeningRepository openings;
 
     /// <summary>
     /// Costruttore del servizio tipi di apertura.
     /// </summary>
     /// <param name="repository">Repository dei tipi di apertura.</param>
-    public OpeningTypeService(IOpeningTypeRepository repository)
+    /// <param name="openings">Repository delle aperture.</param>
+    public OpeningTypeService(IOpeningTypeRepository repository, IOpeningRepository openings)
     {
         this.repository = repository;
+        this.openings = openings;
     }
 
     /// <summary>
@@ -42,8 +45,7 @@ public sealed class OpeningTypeService
     /// </summary>
     /// <param name="code">Codice.</param>
     /// <param name="name">Nome.</param>
-    /// <param name="kind">Tipo di apertura.</param>
-    /// <param name="sashCount">Numero di ante.</param>
+    /// <param name="category">Categoria.</param>
     /// <param name="minW">Larghezza minima in mm.</param>
     /// <param name="maxW">Larghezza massima in mm.</param>
     /// <param name="minH">Altezza minima in mm.</param>
@@ -51,7 +53,15 @@ public sealed class OpeningTypeService
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>Il tipo di apertura creato.</returns>
     /// <exception cref="DomainException">Se il codice è già in uso.</exception>
-    public async Task<OpeningType> CreateAsync(string code, string name, OpeningKind kind, int sashCount, int minW, int maxW, int minH, int maxH, CancellationToken ct)
+    public async Task<OpeningType> CreateAsync(
+        string code,
+        string name,
+        OpeningCategory category,
+        int minW,
+        int maxW,
+        int minH,
+        int maxH,
+        CancellationToken ct)
     {
         var normalizedCode = code.Trim().ToUpperInvariant();
 
@@ -60,7 +70,7 @@ public sealed class OpeningTypeService
             throw new DomainException($"Il codice {normalizedCode} è già usato.");
         }
 
-        var openingType = new OpeningType(normalizedCode, name, kind, sashCount);
+        var openingType = new OpeningType(normalizedCode, name, category);
         openingType.SetLimits(minW, maxW, minH, maxH);
 
         await repository.AddAsync(openingType, ct);
@@ -75,19 +85,29 @@ public sealed class OpeningTypeService
     /// <param name="id">Identificativo del tipo di apertura.</param>
     /// <param name="code">Codice.</param>
     /// <param name="name">Nome.</param>
-    /// <param name="kind">Tipo di apertura.</param>
-    /// <param name="sashCount">Numero di ante.</param>
+    /// <param name="category">Categoria.</param>
     /// <param name="minW">Larghezza minima in mm.</param>
     /// <param name="maxW">Larghezza massima in mm.</param>
     /// <param name="minH">Altezza minima in mm.</param>
     /// <param name="maxH">Altezza massima in mm.</param>
+    /// <param name="defaultGlassId">Identificativo del vetro predefinito.</param>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>Il tipo di apertura aggiornato.</returns>
     /// <exception cref="DomainException">Se il tipo non esiste o il codice è duplicato.</exception>
-    public async Task<OpeningType> UpdateAsync(int id, string code, string name, OpeningKind kind, int sashCount, int minW, int maxW, int minH, int maxH, CancellationToken ct)
+    public async Task<OpeningType> UpdateAsync(
+        int id,
+        string code,
+        string name,
+        OpeningCategory category,
+        int minW,
+        int maxW,
+        int minH,
+        int maxH,
+        int? defaultGlassId,
+        CancellationToken ct)
     {
         var openingType = await repository.GetAsync(id, ct)
-            ?? throw new DomainException("Tipo di apertura non trovato.");
+            ?? throw new DomainException("Tipologia non trovata.");
 
         var normalizedCode = code.Trim().ToUpperInvariant();
 
@@ -96,8 +116,52 @@ public sealed class OpeningTypeService
             throw new DomainException($"Il codice {normalizedCode} è già usato.");
         }
 
-        openingType.Update(normalizedCode, name, kind, sashCount);
+        openingType.Update(normalizedCode, name, category);
         openingType.SetLimits(minW, maxW, minH, maxH);
+        openingType.SetDefaultGlass(defaultGlassId);
+
+        await repository.SaveChangesAsync(ct);
+
+        return openingType;
+    }
+
+    /// <summary>
+    /// Imposta il layout della tipologia di apertura.
+    /// </summary>
+    /// <param name="id">Identificativo del tipo di apertura.</param>
+    /// <param name="layout">Il layout da impostare.</param>
+    /// <param name="ct">Token di annullamento.</param>
+    /// <returns>Il tipo di apertura aggiornato.</returns>
+    /// <exception cref="DomainException">Se la tipologia non esiste, il layout non è valido o le aperture non sono compatibili.</exception>
+    public async Task<OpeningType> SetLayoutAsync(int id, FrameZone layout, CancellationToken ct)
+    {
+        var openingType = await repository.GetAsync(id, ct)
+            ?? throw new DomainException("Tipologia non trovata.");
+
+        layout.Validate();
+
+        var openingIds = layout.AllOpeningIds().Distinct().ToList();
+        var existingOpenings = await openings.GetManyAsync(openingIds, ct);
+        var existingIds = existingOpenings.Select(o => o.Id).ToHashSet();
+
+        foreach (var openingId in openingIds)
+        {
+            if (!existingIds.Contains(openingId))
+            {
+                throw new DomainException("Un'apertura della tipologia non esiste più.");
+            }
+        }
+
+        foreach (var opening in existingOpenings)
+        {
+            if (opening.Category != openingType.Category)
+            {
+                var catLabel = opening.Category == OpeningCategory.Window ? "finestre" : "portefinestre";
+                throw new DomainException($"L'apertura {opening.Code} è per {catLabel}: non si può usare in questa tipologia.");
+            }
+        }
+
+        openingType.SetLayout(layout);
 
         await repository.SaveChangesAsync(ct);
 
@@ -115,7 +179,7 @@ public sealed class OpeningTypeService
     public async Task<OpeningType> EditAsync(int id, Action<OpeningType> edit, CancellationToken ct)
     {
         var openingType = await repository.GetAsync(id, ct)
-            ?? throw new DomainException("Tipo di apertura non trovato.");
+            ?? throw new DomainException("Tipologia non trovata.");
 
         edit(openingType);
 
@@ -134,7 +198,7 @@ public sealed class OpeningTypeService
     public async Task SetActiveAsync(int id, bool active, CancellationToken ct)
     {
         var openingType = await repository.GetAsync(id, ct)
-            ?? throw new DomainException("Tipo di apertura non trovato.");
+            ?? throw new DomainException("Tipologia non trovata.");
 
         if (active)
         {

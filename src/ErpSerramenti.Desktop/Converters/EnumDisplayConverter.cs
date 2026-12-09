@@ -128,10 +128,11 @@ public sealed class EnumDisplayConverter : IValueConverter
             (AccessoryCategory.RollerShutter, "Tapparella"),
             (AccessoryCategory.Other, "Altro"));
 
-        Add<HandSide>(
-            (HandSide.None, "Nessuno"),
-            (HandSide.Left, "Sinistra"),
-            (HandSide.Right, "Destra"));
+        Add<SashSide>(
+            (SashSide.Left, "Sinistra"),
+            (SashSide.Right, "Destra"),
+            (SashSide.Top, "Sopra"),
+            (SashSide.Bottom, "Sotto"));
 
         Add<QuantityMode>(
             (QuantityMode.Fixed, "Quantità fissa"),
@@ -140,14 +141,22 @@ public sealed class EnumDisplayConverter : IValueConverter
             (QuantityMode.HeightMeters, "Metri di altezza"),
             (QuantityMode.AreaSquareMeters, "Metri quadri"));
 
-        Add<OpeningKind>(
-            (OpeningKind.Fixed, "Fisso"),
-            (OpeningKind.Casement, "Battente"),
-            (OpeningKind.TiltTurn, "Anta ribalta"),
-            (OpeningKind.Tilt, "Vasistas"),
-            (OpeningKind.Sliding, "Scorrevole"),
-            (OpeningKind.LiftSliding, "Alzante scorrevole"),
-            (OpeningKind.Door, "Porta"));
+        Add<OpeningMovement>(
+            (OpeningMovement.Fixed, "Fisso"),
+            (OpeningMovement.Casement, "Battente"),
+            (OpeningMovement.TiltTurn, "Anta ribalta"),
+            (OpeningMovement.Tilt, "Vasistas"),
+            (OpeningMovement.Sliding, "Scorrevole"),
+            (OpeningMovement.LiftSliding, "Alzante scorrevole"),
+            (OpeningMovement.Pivot, "Bilico"),
+            (OpeningMovement.Other, "Altro"));
+        Add<OpeningCategory>(
+            (OpeningCategory.Window, "Finestra"),
+            (OpeningCategory.FrenchDoor, "Portafinestra"));
+        Add<ZoneKind>(
+            (ZoneKind.Leaf, "Zona"),
+            (ZoneKind.Mullions, "Divisa con piantoni"),
+            (ZoneKind.Transoms, "Divisa con traversi"));
 
         Add<CostItemKind>(
             (CostItemKind.Profile, "Profilo"),

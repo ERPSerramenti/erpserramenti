@@ -19,9 +19,7 @@ public partial class PositionEditorViewModel
         if (SelectedOpeningType is null)
             missingRequired = true;
 
-        SelectedLayout = configuration.LayoutId is int layoutId
-            ? Layouts.FirstOrDefault(l => l.Id == layoutId)
-            : null;
+        Mirrored = configuration.Mirrored;
 
         SelectedSystem = Systems.FirstOrDefault(s => s.Id == configuration.SystemId);
         if (SelectedSystem is null)

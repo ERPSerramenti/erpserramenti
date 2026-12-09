@@ -1,0 +1,142 @@
+<UserControl
+    x:Class="ErpSerramenti.Desktop.Views.OpeningsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+    xmlns:conv="using:ErpSerramenti.Desktop.Converters"
+    xmlns:domain="using:ErpSerramenti.Domain.Technical"
+    x:DataType="vm:OpeningsViewModel"
+    d:DesignWidth="900"
+    d:DesignHeight="600"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid ColumnDefinitions="*,400">
+
+        <!-- Left panel: list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+
+            <TextBlock Text="Aperture" FontSize="22" FontWeight="Bold" />
+
+            <TextBlock Foreground="Gray" TextWrapping="Wrap"
+                       Text="Un'apertura è una singola anta: come si muove, da che parte ha le cerniere e la maniglia. Le aperture per finestre e per portefinestre sono separate. Dopo le userai nelle Tipologie, e la ferramenta del fornitore si collega al nome dell'apertura." />
+
+            <Grid ColumnDefinitions="*,Auto">
+                <CheckBox Grid.Column="0"
+                          Content="Mostra disattivate"
+                          IsChecked="{Binding ShowInactive}" />
+                <Button Grid.Column="1"
+                        Content="Nuova apertura"
+                        Command="{Binding NewCommand}" />
+            </Grid>
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="domain:Opening">
+                        <Grid ColumnDefinitions="90,260,150,120">
+                            <TextBlock Grid.Column="0" Text="{Binding Code}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" />
+                                <TextBlock Text="(disattivata)" Foreground="Gray"
+                                           IsVisible="{Binding !IsActive}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" VerticalAlignment="Center"
+                                       Text="{Binding Movement, Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                            <TextBlock Grid.Column="3" VerticalAlignment="Center"
+                                       Text="{Binding Category, Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right panel: detail -->
+        <ScrollViewer Grid.Column="1" Background="{DynamicResource PanelBackgroundBrush}">
+            <StackPanel Margin="16" Spacing="8">
+
+                <TextBlock Text="Dettaglio apertura" FontSize="18" FontWeight="Bold" />
+
+                <TextBlock Text="Codice" />
+                <TextBox Text="{Binding Code, Mode=TwoWay}" PlaceholderText="es. DK-DX" />
+
+                <TextBlock Text="Nome" />
+                <TextBox Text="{Binding Name, Mode=TwoWay}" PlaceholderText="es. Anta ribalta destra" />
+
+                <TextBlock Text="Usata in" />
+                <ComboBox ItemsSource="{Binding Categories}"
+                          SelectedItem="{Binding Category, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="domain:OpeningCategory">
+                            <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Text="Movimento" />
+                <ComboBox ItemsSource="{Binding Movements}"
+                          SelectedItem="{Binding Movement, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="domain:OpeningMovement">
+                            <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Text="Cerniere" />
+                <ComboBox ItemsSource="{Binding Sides}"
+                          SelectedItem="{Binding HingeSide, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="domain:SashSide">
+                            <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <CheckBox Content="Ha la maniglia"
+                          IsChecked="{Binding HasHandle, Mode=TwoWay}" />
+
+                <StackPanel Spacing="4"
+                            IsVisible="{Binding HasHandle}">
+                    <TextBlock Text="Lato maniglia" />
+                    <ComboBox ItemsSource="{Binding Sides}"
+                              SelectedItem="{Binding HandleSide, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="domain:SashSide">
+                                <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <Border CornerRadius="6" Padding="10" Background="#18000000">
+                    <TextBlock Text="{Binding Summary}" FontStyle="Italic" TextWrapping="Wrap" />
+                </Border>
+
+                <TextBlock Foreground="Red" TextWrapping="Wrap"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Text="{Binding ErrorMessage}" />
+
+                <TextBlock Foreground="Green" TextWrapping="Wrap"
+                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Text="{Binding StatusMessage}" />
+
+                <Button Content="Salva"
+                        Classes="accent"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding SaveCommand}" />
+
+                <Button Content="Attiva / Disattiva"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding ToggleActiveCommand}" />
+
+                <Button Content="Elimina"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding DeleteCommand}" />
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>

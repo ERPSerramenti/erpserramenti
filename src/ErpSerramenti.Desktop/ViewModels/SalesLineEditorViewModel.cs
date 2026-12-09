@@ -73,23 +73,9 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
     [ObservableProperty]
     private string priceSummary = "";
 
+    /// <summary>Geometria della finestra da disegnare.</summary>
     [ObservableProperty]
-    private int drawingWidthMm;
-
-    [ObservableProperty]
-    private int drawingHeightMm;
-
-    [ObservableProperty]
-    private int drawingSashCount;
-
-    [ObservableProperty]
-    private OpeningKind drawingKind;
-
-    [ObservableProperty]
-    private HandSide drawingHingeSide;
-
-    [ObservableProperty]
-    private double frameFaceMm = 70;
+    private ErpSerramenti.Calc.Bom.WindowGeometry? drawingGeometry;
 
     [ObservableProperty]
     private double sashFaceMm = 80;
@@ -194,13 +180,17 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
 
     private void UpdateDrawing()
     {
-        DrawingWidthMm = (int)(Editor.WidthMm ?? 0m);
-        DrawingHeightMm = (int)(Editor.HeightMm ?? 0m);
-        DrawingSashCount = Editor.SelectedOpeningType?.SashCount ?? 1;
-        DrawingKind = Editor.SelectedOpeningType?.Kind ?? OpeningKind.Fixed;
-        DrawingHingeSide = Editor.SelectedLayout?.MainSashSide ?? HandSide.Left;
-        FrameFaceMm = (double)(Editor.FrameProfile?.Dimensions.FaceWidth ?? 70m);
-        SashFaceMm = (double)(Editor.SashProfile?.Dimensions.FaceWidth ?? 80m);
+        SashFaceMm = (double)(Editor.SashProfile?.Dimensions.FaceWidth ?? 75m);
+        DrawingGeometry = ErpSerramenti.Desktop.Drawing.GeometryPreview.Build(
+            Editor.SelectedOpeningType?.Layout,
+            Editor.Openings,
+            Editor.WidthMm ?? 0m,
+            Editor.HeightMm ?? 0m,
+            Editor.FrameProfile?.Dimensions.FaceWidth ?? 70m,
+            Editor.MullionProfile?.Dimensions.FaceWidth ?? 80m,
+            Editor.SashProfile?.Dimensions.Overlap ?? 8m,
+            Editor.SashMeetingOverlapMm ?? 0m,
+            Editor.Mirrored);
     }
 
     private static string BuildPriceSummary(SalesDocumentLine line)

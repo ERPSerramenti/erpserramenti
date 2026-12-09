@@ -16,7 +16,8 @@ public class MaterialCostCalculatorTests
             new(1, "T60", ProfileRole.Frame, 2, 1400, 1406, 45, 45)
         },
         Glass: new List<GlassPane> { new(2, 400, 500) },
-        Sashes: new List<SashSize>());
+        Sashes: new List<SashSize>(),
+        Geometry: new WindowGeometry(1200, 1400, 70, [], [], [], []));
 
     private static readonly IReadOnlyList<HardwareLine> Hardware =
         new List<HardwareLine> { new(100, 3) };

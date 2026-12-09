@@ -11,7 +11,7 @@ namespace ErpSerramenti.Application.Technical;
 /// </summary>
 /// <param name="Items">Voci hardware correttamente parseate.</param>
 /// <param name="Errors">Elenco degli errori riscontrati durante il parsing.</param>
-/// <param name="UnknownOpeningNames">Nomi di tipologia non riconosciuti nel programma.</param>
+/// <param name="UnknownOpeningNames">Nomi di apertura non riconosciuti nel programma.</param>
 public sealed record HardwareCsvResult(
     IReadOnlyList<HardwareSheetItem> Items,
     IReadOnlyList<string> Errors,
@@ -25,8 +25,8 @@ public static class HardwareCsvParser
 
     private static readonly Dictionary<string, string> ColumnMap = new(StringComparer.Ordinal)
     {
-        ["tipologia"] = "tipologia",
         ["apertura"] = "tipologia",
+        ["tipologia"] = "tipologia",
         ["anta"] = "anta",
         ["codice"] = "codice",
         ["codicearticolo"] = "codice",
@@ -56,7 +56,7 @@ public static class HardwareCsvParser
 
     private static readonly (string Canonical, string DisplayName)[] RequiredColumns =
     [
-        ("tipologia", "Tipologia"),
+        ("tipologia", "Apertura"),
         ("codice", "Codice"),
         ("lato", "Lato"),
         ("riferimento", "Riferimento"),
@@ -89,11 +89,11 @@ public static class HardwareCsvParser
     /// Analizza il contenuto di un file CSV ferramenta e restituisce le voci hardware parseate.
     /// </summary>
     /// <param name="text">Contenuto testuale del file CSV.</param>
-    /// <param name="openingTypeIdsByName">Mappa nome tipologia → id (case-insensitive).</param>
+    /// <param name="openingIdsByName">Mappa nome apertura → id (case-insensitive).</param>
     /// <returns>Risultato del parsing con voci, errori e nomi sconosciuti.</returns>
     public static HardwareCsvResult Parse(
         string text,
-        IReadOnlyDictionary<string, int> openingTypeIdsByName)
+        IReadOnlyDictionary<string, int> openingIdsByName)
     {
         var errors = new List<string>();
         var unknownNames = new List<string>();
@@ -206,14 +206,14 @@ public static class HardwareCsvParser
             var tipologiaRaw = GetField(fields, "tipologia");
             if (string.IsNullOrWhiteSpace(tipologiaRaw))
             {
-                errors.Add($"Riga {fileLineNumber}: la tipologia è vuota.");
+                errors.Add($"Riga {fileLineNumber}: l'apertura è vuota.");
                 rowHasError = true;
                 continue;
             }
 
-            if (!openingTypeIdsByName.TryGetValue(tipologiaRaw.Trim(), out int openingTypeId))
+            if (!openingIdsByName.TryGetValue(tipologiaRaw.Trim(), out int openingId))
             {
-                errors.Add($"Riga {fileLineNumber}: la tipologia '{tipologiaRaw.Trim()}' non esiste nel programma.");
+                errors.Add($"Riga {fileLineNumber}: l'apertura '{tipologiaRaw.Trim()}' non esiste nel programma.");
                 if (unknownNameSet.Add(tipologiaRaw.Trim()))
                 {
                     unknownNames.Add(tipologiaRaw.Trim());
@@ -397,7 +397,7 @@ public static class HardwareCsvParser
             try
             {
                 var item = new HardwareSheetItem(
-                    openingTypeId,
+                    openingId,
                     sashIndex,
                     codice,
                     descrizione,
@@ -433,11 +433,11 @@ public static class HardwareCsvParser
     public static string Template()
     {
         var sb = new StringBuilder();
-        sb.Append("Tipologia;Anta;Codice;Descrizione;Lato;Riferimento;Posizione;Lunghezza1;Lunghezza2;Sede;Lavorazione;Sequenza;ForiVite;AltezzaManiglia;Rasabilita1;Rasabilita2;Nottolini;Costo");
+        sb.Append("Apertura;Anta;Codice;Descrizione;Lato;Riferimento;Posizione;Lunghezza1;Lunghezza2;Sede;Lavorazione;Sequenza;ForiVite;AltezzaManiglia;Rasabilita1;Rasabilita2;Nottolini;Costo");
         sb.Append("\r\n");
-        sb.Append("F1DK;1;CREM-001;Cremonese completa;Maniglia;Sotto;0;800;;Anta;FORO-MANIGLIA;1;35@4x25|765@4x25;1000;50;50;120|680;18,50");
+        sb.Append("DK destra;1;CREM-001;Cremonese completa;Maniglia;Sotto;0;800;;Anta;FORO-MANIGLIA;1;35@4x25|765@4x25;1000;50;50;120|680;18,50");
         sb.Append("\r\n");
-        sb.Append("F1DK;;CERN-002;Cerniera telaio;Cerniere;Sopra;150;;;Telaio;;2;10@4x35|50@4x35;;;;;6,20");
+        sb.Append("DK destra;;CERN-002;Cerniera telaio;Cerniere;Sopra;150;;;Telaio;;2;10@4x35|50@4x35;;;;;6,20");
         sb.Append("\r\n");
         return sb.ToString();
     }

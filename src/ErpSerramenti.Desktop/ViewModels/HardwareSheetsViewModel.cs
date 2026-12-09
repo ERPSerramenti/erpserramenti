@@ -360,7 +360,7 @@ public partial class HardwareSheetsViewModel : ViewModelBase, ILoadablePage
         var rows = sheet.Items
             .Select(item => new HardwareSheetItemRow(
                 item,
-                openingNames.TryGetValue(item.OpeningTypeId, out var n) ? n : "?",
+                openingNames.TryGetValue(item.OpeningId, out var n) ? n : "?",
                 item.SashIndex is null ? "Tutte" : item.SashIndex.Value.ToString(CultureInfo.InvariantCulture)))
             .OrderBy(r => r.Opening)
             .ThenBy(r => r.Sequence);

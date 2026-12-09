@@ -152,12 +152,12 @@ public class HardwareSheet : Entity
     /// <summary>
     /// Restituisce gli articoli per una tipologia di apertura, ordinati per sequenza.
     /// </summary>
-    /// <param name="openingTypeId">Identificatore della tipologia di apertura.</param>
+    /// <param name="openingId">Identificatore della tipologia di apertura.</param>
     /// <returns>Lista ordinata per sequenza.</returns>
-    public IReadOnlyList<HardwareSheetItem> ItemsFor(int openingTypeId)
+    public IReadOnlyList<HardwareSheetItem> ItemsFor(int openingId)
     {
         return _items
-            .Where(i => i.OpeningTypeId == openingTypeId)
+            .Where(i => i.OpeningId == openingId)
             .OrderBy(i => i.Sequence)
             .ToList();
     }
@@ -165,9 +165,9 @@ public class HardwareSheet : Entity
     /// <summary>
     /// Verifica se la scheda contiene articoli per la tipologia di apertura indicata.
     /// </summary>
-    /// <param name="openingTypeId">Identificatore della tipologia di apertura.</param>
+    /// <param name="openingId">Identificatore della tipologia di apertura.</param>
     /// <returns>true se presente almeno un articolo.</returns>
-    public bool Covers(int openingTypeId) => _items.Any(i => i.OpeningTypeId == openingTypeId);
+    public bool Covers(int openingId) => _items.Any(i => i.OpeningId == openingId);
 
     /// <summary>
     /// Attiva la scheda.

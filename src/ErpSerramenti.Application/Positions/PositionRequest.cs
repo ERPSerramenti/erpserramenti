@@ -4,7 +4,6 @@ namespace ErpSerramenti.Application.Positions;
 /// Rappresenta la richiesta di calcolo di una posizione (finestra configurata).
 /// </summary>
 /// <param name="OpeningTypeId">Identificativo del tipo di apertura.</param>
-/// <param name="LayoutId">Identificativo del layout (opzionale).</param>
 /// <param name="SystemId">Identificativo del sistema di profili.</param>
 /// <param name="WidthMm">Larghezza della finestra in millimetri.</param>
 /// <param name="HeightMm">Altezza della finestra in millimetri.</param>
@@ -18,9 +17,9 @@ namespace ErpSerramenti.Application.Positions;
 /// <param name="SelectedOptionValueIds">Identificativi dei valori opzione selezionati.</param>
 /// <param name="AccessoryIds">Identificativi degli accessori selezionati.</param>
 /// <param name="Date">Data di riferimento per i costi.</param>
+/// <param name="Mirrored">True per specchiare la tipologia (da destra a sinistra).</param>
 public sealed record PositionRequest(
     int OpeningTypeId,
-    int? LayoutId,
     int SystemId,
     int WidthMm,
     int HeightMm,
@@ -34,4 +33,5 @@ public sealed record PositionRequest(
     IReadOnlyList<int> SelectedOptionValueIds,
     IReadOnlyList<int> AccessoryIds,
     DateOnly Date,
-    int? HardwareSheetId = null);
+    int? HardwareSheetId = null,
+    bool Mirrored = false);

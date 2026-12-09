@@ -9,6 +9,8 @@ namespace ErpSerramenti.Desktop.ViewModels;
 /// </summary>
 public partial class TechnicalCatalogViewModel : ViewModelBase, ILoadablePage
 {
+    public OpeningsViewModel Openings { get; }
+
     public OpeningTypesViewModel OpeningTypes { get; }
 
     public OptionGroupsViewModel OptionGroups { get; }
@@ -18,8 +20,9 @@ public partial class TechnicalCatalogViewModel : ViewModelBase, ILoadablePage
 
     public HardwareSheetsViewModel RuleSets { get; }
 
-    public TechnicalCatalogViewModel(OpeningTypesViewModel openingTypes, OptionGroupsViewModel optionGroups, AccessoriesViewModel accessories, HardwareSheetsViewModel ruleSets)
+    public TechnicalCatalogViewModel(OpeningsViewModel openings, OpeningTypesViewModel openingTypes, OptionGroupsViewModel optionGroups, AccessoriesViewModel accessories, HardwareSheetsViewModel ruleSets)
     {
+        Openings = openings;
         OpeningTypes = openingTypes;
         OptionGroups = optionGroups;
         Accessories = accessories;
@@ -32,6 +35,7 @@ public partial class TechnicalCatalogViewModel : ViewModelBase, ILoadablePage
     [RelayCommand]
     private async Task LoadAsync()
     {
+        await Openings.LoadCommand.ExecuteAsync(null);
         await OpeningTypes.LoadCommand.ExecuteAsync(null);
         await OptionGroups.LoadCommand.ExecuteAsync(null);
         await Accessories.LoadCommand.ExecuteAsync(null);

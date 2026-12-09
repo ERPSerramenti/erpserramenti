@@ -23,24 +23,28 @@ public sealed class TechnicalCatalogTests : IDisposable
     public async Task OpeningType_CreateAndEdit_ThenReload()
     {
         // Arrange
-        var svc = new OpeningTypeService(new OpeningTypeRepository(_db.CreateContext()));
-        var created = await svc.CreateAsync("AR2", "Anta ribalta 2 ante",
-            OpeningKind.TiltTurn, 2, 400, 2000, 400, 2400, ct);
+        var svc = TestOpenings.Service(_db.CreateContext());
+        var created = await svc.CreateWithSashesAsync("AR2", "Anta ribalta 2 ante", 2, 400, 2000, 400, 2400, ct);
 
-        // Act
-        await svc.EditAsync(created.Id, t => t.AddLayout("DX", "Principale destra",
-            HandSide.Right, true), ct);
+        // Act: piantone con anta ribalta a sinistra e vetro fisso a destra
+        await using var ctx = _db.CreateContext();
+        var (main, _) = await TestOpenings.EnsureAsync(ctx, ct);
+        var svcLayout = TestOpenings.Service(ctx);
+        await svcLayout.SetLayoutAsync(created.Id,
+            FrameZone.Split(ZoneKind.Mullions, FrameZone.Leaf(main.Id), FrameZone.Leaf()), ct);
 
         // Assert – reload with a fresh context
-        var svc2 = new OpeningTypeService(new OpeningTypeRepository(_db.CreateContext()));
+        var svc2 = TestOpenings.Service(_db.CreateContext());
         var reloaded = await svc2.GetAsync(created.Id, ct);
         Assert.NotNull(reloaded);
-        Assert.Single(reloaded!.Layouts);
-        Assert.Equal(HandSide.Right, reloaded.Layouts[0].MainSashSide);
+        Assert.Equal(ZoneKind.Mullions, reloaded!.Layout.Kind);
+        Assert.Equal(1, reloaded.SashCount);
+        Assert.Equal(1, reloaded.Layout.CountDividers());
+        Assert.Equal(new[] { main.Id }, reloaded.Layout.AllOpeningIds());
 
         // Duplicate code → DomainException
         await Assert.ThrowsAsync<DomainException>(() =>
-            svc2.CreateAsync("AR2", "Duplicato", OpeningKind.TiltTurn,
+            svc2.CreateWithSashesAsync("AR2", "Duplicato",
                 1, 400, 2000, 400, 2400, ct));
     }
 

@@ -28,8 +28,8 @@ public sealed class PriceTableReplaceCellsPersistenceTests : IDisposable
         var ct = CancellationToken.None;
 
         // --- Setup: crea OpeningType e PriceList con celle iniziali ---
-        var otSvc = new OpeningTypeService(new OpeningTypeRepository(_db.CreateContext()));
-        var ot = await otSvc.CreateAsync("F1", "Finestra 1 anta", OpeningKind.TiltTurn, 1, 400, 2000, 400, 2400, ct);
+        var otSvc = TestOpenings.Service(_db.CreateContext());
+        var ot = await otSvc.CreateWithSashesAsync("F1", "Finestra 1 anta", 1, 400, 2000, 400, 2400, ct);
 
         var plSvc = new PriceListService(new PriceListRepository(_db.CreateContext()));
         var pl = await plSvc.CreateAsync("L1", "Listino 2026", new DateOnly(2026, 1, 1), null, ct);

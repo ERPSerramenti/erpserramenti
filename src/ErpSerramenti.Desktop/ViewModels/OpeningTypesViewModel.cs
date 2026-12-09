@@ -1,5 +1,9 @@
 using System.Collections.ObjectModel;
+using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Technical;
+using ErpSerramenti.Calc.Bom;
+using ErpSerramenti.Desktop.Drawing;
+using ErpSerramenti.Domain.Catalog;
 using ErpSerramenti.Domain.Common;
 using ErpSerramenti.Domain.Technical;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -9,224 +13,231 @@ using Microsoft.EntityFrameworkCore;
 namespace ErpSerramenti.Desktop.ViewModels;
 
 /// <summary>
-/// ViewModel per la gestione delle tipologie di apertura.
+/// Scelta vetro per la tipologia.
+/// </summary>
+public sealed record GlassChoice(int? Id, string Label);
+
+/// <summary>
+/// Riga anta nella lista delle aperture di una zona.
+/// </summary>
+public sealed record ZoneOpeningRow(int Position, int OpeningId, string Label);
+
+/// <summary>
+/// Scelta per l'indice di sovrapposizione.
+/// </summary>
+public sealed record OverlapChoice(int? Index, string Label);
+
+/// <summary>
+/// ViewModel per la gestione delle tipologie di aperture con editor delle zone del telaio.
 /// </summary>
 public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
 {
     private readonly OpeningTypeService service;
+    private readonly OpeningService openingService;
+    private readonly GlassService glassService;
 
-    /// <summary>
-    /// Collezione delle tipologie di apertura visualizzate.
-    /// </summary>
-    public ObservableCollection<OpeningType> Items { get; } = [];
+    [ObservableProperty]
+    private string code = "";
+    [ObservableProperty]
+    private string name = "";
+    [ObservableProperty]
+    private OpeningCategory category;
+    [ObservableProperty]
+    private decimal? minWidthMm = 300;
+    [ObservableProperty]
+    private decimal? maxWidthMm = 3000;
+    [ObservableProperty]
+    private decimal? minHeightMm = 300;
+    [ObservableProperty]
+    private decimal? maxHeightMm = 3000;
+    private FrameZone layout = FrameZone.Leaf();
+    private Dictionary<int, Opening> openingsById = new();
+    private bool refreshing;
 
-    /// <summary>
-    /// Tipologia di apertura selezionata nella lista.
-    /// </summary>
     [ObservableProperty]
     private OpeningType? selectedItem;
 
-    /// <summary>
-    /// Indica se mostrare anche le tipologie disattivate.
-    /// </summary>
     [ObservableProperty]
     private bool showInactive;
 
-    /// <summary>
-    /// Codice della tipologia in modifica.
-    /// </summary>
     [ObservableProperty]
-    private string code = string.Empty;
+    private GlassChoice? selectedGlass;
 
-    /// <summary>
-    /// Nome della tipologia in modifica.
-    /// </summary>
     [ObservableProperty]
-    private string name = string.Empty;
+    private string? selectedZonePath = "";
 
-    /// <summary>
-    /// Tipo di apertura selezionato.
-    /// </summary>
     [ObservableProperty]
-    private OpeningKind selectedKind;
+    private ZoneOpeningRow? selectedZoneOpening;
 
-    /// <summary>
-    /// Numero di ante della tipologia.
-    /// </summary>
     [ObservableProperty]
-    private decimal? sashCount;
+    private OverlapChoice? selectedOverlap;
 
-    /// <summary>
-    /// Larghezza minima in millimetri.
-    /// </summary>
     [ObservableProperty]
-    private decimal? minWidthMm;
+    private decimal? zoneWeight;
 
-    /// <summary>
-    /// Larghezza massima in millimetri.
-    /// </summary>
     [ObservableProperty]
-    private decimal? maxWidthMm;
+    private Opening? openingToAdd;
 
-    /// <summary>
-    /// Altezza minima in millimetri.
-    /// </summary>
     [ObservableProperty]
-    private decimal? minHeightMm;
+    private bool isLeafSelected;
 
-    /// <summary>
-    /// Altezza massima in millimetri.
-    /// </summary>
     [ObservableProperty]
-    private decimal? maxHeightMm;
+    private bool canEditWeight;
 
-    /// <summary>
-    /// Messaggio di errore da mostrare all'utente.
-    /// </summary>
     [ObservableProperty]
     private string? errorMessage;
 
-    /// <summary>
-    /// Indica se si sta modificando una tipologia esistente.
-    /// </summary>
+    [ObservableProperty]
+    private string? statusMessage;
+
     [ObservableProperty]
     private bool isEditingExisting;
 
-    /// <summary>
-    /// Lista dei valori dell'enum OpeningKind per la ComboBox.
-    /// </summary>
-    public IReadOnlyList<OpeningKind> OpeningKinds { get; } =
-        [.. Enum.GetValues<OpeningKind>()];
-
-    /// <summary>
-    /// Lista dei valori dell'enum HandSide per la ComboBox varianti.
-    /// </summary>
-    public IReadOnlyList<HandSide> HandSides { get; } =
-        [.. Enum.GetValues<HandSide>()];
-
-    /// <summary>
-    /// Variante selezionata nella lista delle varianti.
-    /// </summary>
     [ObservableProperty]
-    private OpeningLayout? selectedLayout;
+    private string zoneDescription = "";
 
-    /// <summary>
-    /// Codice della nuova variante.
-    /// </summary>
     [ObservableProperty]
-    private string layoutCode = string.Empty;
+    private string layoutSummary = "";
 
-    /// <summary>
-    /// Nome della nuova variante.
-    /// </summary>
     [ObservableProperty]
-    private string layoutName = string.Empty;
+    private WindowGeometry? previewGeometry;
 
-    /// <summary>
-    /// Fianco dell'anta principale della nuova variante.
-    /// </summary>
-    [ObservableProperty]
-    private HandSide layoutMainSashSide;
+    public ObservableCollection<OpeningType> Items { get; } = new();
+    public ObservableCollection<GlassChoice> GlassChoices { get; } = new();
+    public ObservableCollection<Opening> AvailableOpenings { get; } = new();
+    public ObservableCollection<ZoneOpeningRow> ZoneOpenings { get; } = new();
+    public ObservableCollection<OverlapChoice> OverlapChoices { get; } = new();
+    public IReadOnlyList<OpeningCategory> Categories { get; } = Enum.GetValues<OpeningCategory>();
 
-    /// <summary>
-    /// Indica se la nuova variante ha la maniglia.
-    /// </summary>
-    [ObservableProperty]
-    private bool layoutWithHandle;
-
-    /// <summary>
-    /// Costruttore del ViewModel tipologie di apertura.
-    /// </summary>
-    /// <param name="service">Servizio applicativo tipologie di apertura.</param>
-    public OpeningTypesViewModel(OpeningTypeService service)
+    public OpeningTypesViewModel(
+        OpeningTypeService service,
+        OpeningService openingService,
+        GlassService glassService)
     {
         this.service = service;
+        this.openingService = openingService;
+        this.glassService = glassService;
     }
 
     /// <summary>
-    /// Ricarica la lista delle tipologie di apertura.
+    /// Carica i dati iniziali: aperture, vetri e tipologie.
     /// </summary>
     [RelayCommand]
     private async Task LoadAsync()
     {
-        var list = await service.ListAsync(ShowInactive, CancellationToken.None);
-        Items.Clear();
-        foreach (var item in list)
+        try
         {
-            Items.Add(item);
+            ErrorMessage = null;
+            StatusMessage = null;
+
+            var openings = await openingService.ListAsync(true, CancellationToken.None);
+            openingsById = openings.ToDictionary(o => o.Id);
+
+            var glasses = await glassService.ListAsync(false, CancellationToken.None);
+            GlassChoices.Clear();
+            GlassChoices.Add(new GlassChoice(null, "Nessun vetro proposto"));
+            foreach (var g in glasses)
+                GlassChoices.Add(new GlassChoice(g.Id, g.Description));
+
+            var types = await service.ListAsync(ShowInactive, CancellationToken.None);
+            var selectedId = SelectedItem?.Id;
+            Items.Clear();
+            foreach (var t in types)
+                Items.Add(t);
+
+            if (selectedId.HasValue)
+                SelectedItem = Items.FirstOrDefault(t => t.Id == selectedId.Value);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Errore nel caricamento: {ex.Message}";
         }
     }
-
-    partial void OnShowInactiveChanged(bool value) => _ = LoadAsync();
 
     partial void OnSelectedItemChanged(OpeningType? value)
     {
-        if (value is not null)
-        {
-            Code = value.Code;
-            Name = value.Name;
-            SelectedKind = value.Kind;
-            SashCount = value.SashCount;
-            MinWidthMm = value.MinWidthMm;
-            MaxWidthMm = value.MaxWidthMm;
-            MinHeightMm = value.MinHeightMm;
-            MaxHeightMm = value.MaxHeightMm;
-            IsEditingExisting = true;
-        }
-        else
-        {
-            IsEditingExisting = false;
-        }
+        if (value is null) return;
+
+        Code = value.Code;
+        Name = value.Name;
+        Category = value.Category;
+        MinWidthMm = value.MinWidthMm;
+        MaxWidthMm = value.MaxWidthMm;
+        MinHeightMm = value.MinHeightMm;
+        MaxHeightMm = value.MaxHeightMm;
+        layout = value.Layout.Clone();
+        IsEditingExisting = true;
+        SelectedZonePath = "";
+
+        SelectedGlass = GlassChoices.FirstOrDefault(g => g.Id == value.DefaultGlassId)
+                        ?? GlassChoices.FirstOrDefault();
+
+        RefreshAvailableOpenings();
+        RefreshZone();
     }
 
     /// <summary>
-    /// Prepara la creazione di una nuova tipologia di apertura.
+    /// Crea una nuova tipologia vuota.
     /// </summary>
     [RelayCommand]
     private void New()
     {
-        Code = string.Empty;
-        Name = string.Empty;
-        SelectedKind = OpeningKind.Fixed;
-        SashCount = 1m;
-        MinWidthMm = 0m;
-        MaxWidthMm = 0m;
-        MinHeightMm = 0m;
-        MaxHeightMm = 0m;
+        Code = "";
+        Name = "";
+        Category = OpeningCategory.Window;
+        MinWidthMm = 300;
+        MaxWidthMm = 3000;
+        MinHeightMm = 300;
+        MaxHeightMm = 3000;
+        layout = FrameZone.Leaf();
         SelectedItem = null;
         IsEditingExisting = false;
+        SelectedZonePath = "";
+        SelectedGlass = GlassChoices.FirstOrDefault();
         ErrorMessage = null;
+        StatusMessage = null;
+        RefreshAvailableOpenings();
+        RefreshZone();
     }
 
     /// <summary>
-    /// Salva la tipologia di apertura (creazione o aggiornamento).
+    /// Salva la tipologia corrente (creazione o aggiornamento).
     /// </summary>
     [RelayCommand]
     private async Task SaveAsync()
     {
         try
         {
-            var sash = (int)(SashCount ?? 1m);
-            var minW = (int)(MinWidthMm ?? 0m);
-            var maxW = (int)(MaxWidthMm ?? 0m);
-            var minH = (int)(MinHeightMm ?? 0m);
-            var maxH = (int)(MaxHeightMm ?? 0m);
+            ErrorMessage = null;
+            StatusMessage = null;
 
-            if (IsEditingExisting && SelectedItem is not null)
+            int typeId;
+            if (!IsEditingExisting)
             {
-                await service.UpdateAsync(
-                    SelectedItem.Id, Code, Name, SelectedKind, sash,
-                    minW, maxW, minH, maxH, CancellationToken.None);
+                var created = await service.CreateAsync(
+                    code, name, category,
+                    (int)(minWidthMm ?? 300), (int)(maxWidthMm ?? 3000),
+                    (int)(minHeightMm ?? 300), (int)(maxHeightMm ?? 3000),
+                    CancellationToken.None);
+                typeId = created.Id;
             }
             else
             {
-                await service.CreateAsync(
-                    Code, Name, SelectedKind, sash,
-                    minW, maxW, minH, maxH, CancellationToken.None);
+                typeId = SelectedItem!.Id;
             }
 
+            await service.UpdateAsync(
+                typeId, code, name, category,
+                (int)(minWidthMm ?? 300), (int)(maxWidthMm ?? 3000),
+                (int)(minHeightMm ?? 300), (int)(maxHeightMm ?? 3000),
+                SelectedGlass?.Id,
+                CancellationToken.None);
+
+            await service.SetLayoutAsync(typeId, layout, CancellationToken.None);
+
             await LoadAsync();
-            ErrorMessage = null;
+            SelectedItem = Items.FirstOrDefault(t => t.Id == typeId);
+            StatusMessage = "Tipologia salvata.";
         }
         catch (DomainException ex)
         {
@@ -239,130 +250,367 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
     }
 
     /// <summary>
-    /// Attiva o disattiva la tipologia di apertura selezionata.
+    /// Attiva o disattiva la tipologia selezionata.
     /// </summary>
     [RelayCommand]
     private async Task ToggleActiveAsync()
     {
-        if (SelectedItem is null)
+        if (SelectedItem is null) return;
+        try
         {
-            return;
+            ErrorMessage = null;
+            await service.SetActiveAsync(SelectedItem.Id, !SelectedItem.IsActive, CancellationToken.None);
+            await LoadAsync();
+            SelectedItem = Items.FirstOrDefault(t => t.Id == SelectedItem.Id);
+            StatusMessage = "Stato aggiornato.";
         }
-
-        await service.SetActiveAsync(SelectedItem.Id, !SelectedItem.IsActive, CancellationToken.None);
-        await LoadAsync();
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
     }
 
     /// <summary>
-    /// Elimina la tipologia di apertura selezionata.
+    /// Elimina la tipologia selezionata.
     /// </summary>
     [RelayCommand]
     private async Task DeleteAsync()
     {
-        if (SelectedItem is null)
-        {
-            return;
-        }
-
+        if (SelectedItem is null) return;
         try
         {
+            ErrorMessage = null;
             await service.DeleteAsync(SelectedItem.Id, CancellationToken.None);
-            SelectedItem = null;
             await LoadAsync();
-            ErrorMessage = null;
+            StatusMessage = "Tipologia eliminata.";
         }
         catch (DomainException ex)
         {
             ErrorMessage = ex.Message;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            ErrorMessage = "Il record è stato modificato da un'altra postazione. Ricarica e riprova.";
         }
     }
 
     /// <summary>
-    /// Aggiunge una nuova variante alla tipologia selezionata.
+    /// Divide la zona selezionata con un piantone verticale.
     /// </summary>
     [RelayCommand]
-    private async Task AddLayoutAsync()
+    private void SplitVertical()
     {
-        if (SelectedItem is null)
+        var zone = SelectedZone;
+        if (zone is null) return;
+
+        if (zone.Kind == ZoneKind.Leaf)
         {
-            return;
+            var firstChild = zone.Clone();
+            var secondChild = FrameZone.Leaf();
+            zone.Kind = ZoneKind.Mullions;
+            zone.Children = new List<FrameZone> { firstChild, secondChild };
+            zone.OpeningIds.Clear();
+            zone.OverlappingIndex = null;
+            SelectedZonePath = string.IsNullOrEmpty(SelectedZonePath) ? "0" : SelectedZonePath + ".0";
+        }
+        else if (zone.Kind == ZoneKind.Mullions)
+        {
+            zone.Children.Add(FrameZone.Leaf());
+        }
+        else
+        {
+            var wrapped = zone.Clone();
+            var leaf = FrameZone.Leaf();
+            zone.Kind = ZoneKind.Mullions;
+            zone.Children = new List<FrameZone> { wrapped, leaf };
+            zone.OpeningIds.Clear();
+            zone.OverlappingIndex = null;
+            SelectedZonePath = string.IsNullOrEmpty(SelectedZonePath) ? "0" : SelectedZonePath + ".0";
         }
 
-        try
-        {
-            var id = SelectedItem.Id;
-            var code = LayoutCode;
-            var name = LayoutName;
-            var side = LayoutMainSashSide;
-            var handle = LayoutWithHandle;
-
-            await service.EditAsync(id, t => t.AddLayout(code, name, side, handle), CancellationToken.None);
-            await ReloadSelectedAsync(id);
-
-            LayoutCode = string.Empty;
-            LayoutName = string.Empty;
-            LayoutMainSashSide = HandSide.None;
-            LayoutWithHandle = false;
-            ErrorMessage = null;
-        }
-        catch (DomainException ex)
-        {
-            ErrorMessage = ex.Message;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            ErrorMessage = "Il record è stato modificato da un'altra postazione. Ricarica e riprova.";
-        }
+        Changed();
     }
 
     /// <summary>
-    /// Rimuove la variante selezionata dalla tipologia.
+    /// Divide la zona selezionata con un traverso orizzontale.
     /// </summary>
     [RelayCommand]
-    private async Task RemoveLayoutAsync()
+    private void SplitHorizontal()
     {
-        if (SelectedItem is null || SelectedLayout is null)
+        var zone = SelectedZone;
+        if (zone is null) return;
+
+        if (zone.Kind == ZoneKind.Leaf)
         {
+            var firstChild = zone.Clone();
+            var secondChild = FrameZone.Leaf();
+            zone.Kind = ZoneKind.Transoms;
+            zone.Children = new List<FrameZone> { firstChild, secondChild };
+            zone.OpeningIds.Clear();
+            zone.OverlappingIndex = null;
+            SelectedZonePath = string.IsNullOrEmpty(SelectedZonePath) ? "0" : SelectedZonePath + ".0";
+        }
+        else if (zone.Kind == ZoneKind.Transoms)
+        {
+            zone.Children.Add(FrameZone.Leaf());
+        }
+        else
+        {
+            var wrapped = zone.Clone();
+            var leaf = FrameZone.Leaf();
+            zone.Kind = ZoneKind.Transoms;
+            zone.Children = new List<FrameZone> { wrapped, leaf };
+            zone.OpeningIds.Clear();
+            zone.OverlappingIndex = null;
+            SelectedZonePath = string.IsNullOrEmpty(SelectedZonePath) ? "0" : SelectedZonePath + ".0";
+        }
+
+        Changed();
+    }
+
+    /// <summary>
+    /// Rimuove la divisione della zona selezionata o della zona padre.
+    /// </summary>
+    [RelayCommand]
+    private void RemoveDivision()
+    {
+        var zone = SelectedZone;
+        string path = SelectedZonePath ?? "";
+
+        if (zone is null || zone.Kind == ZoneKind.Leaf)
+        {
+            path = ParentPath(path);
+            zone = layout.FindByPath(path) ?? layout;
+        }
+
+        if (zone.Kind == ZoneKind.Leaf) return;
+
+        var allIds = zone.AllOpeningIds().ToList();
+        zone.Kind = ZoneKind.Leaf;
+        zone.Children.Clear();
+        zone.OpeningIds.Clear();
+        zone.OpeningIds.AddRange(allIds);
+        zone.OverlappingIndex = null;
+        SelectedZonePath = path;
+        Changed();
+    }
+
+    /// <summary>
+    /// Aggiunge un'anta alla zona foglia selezionata.
+    /// </summary>
+    [RelayCommand]
+    private void AddOpening()
+    {
+        var zone = SelectedZone;
+        if (zone is null) return;
+
+        if (zone.Kind != ZoneKind.Leaf)
+        {
+            ErrorMessage = "Scegli una zona senza divisioni per aggiungere un'anta.";
             return;
         }
 
-        try
-        {
-            var id = SelectedItem.Id;
-            var layoutId = SelectedLayout.Id;
+        if (OpeningToAdd is null) return;
 
-            await service.EditAsync(id, t => t.RemoveLayout(layoutId), CancellationToken.None);
-            await ReloadSelectedAsync(id);
+        zone.OpeningIds.Add(OpeningToAdd.Id);
+        Changed();
+    }
 
-            SelectedLayout = null;
-            ErrorMessage = null;
-        }
-        catch (DomainException ex)
+    /// <summary>
+    /// Rimuove l'anta selezionata dalla zona foglia.
+    /// </summary>
+    [RelayCommand]
+    private void RemoveOpening()
+    {
+        if (SelectedZoneOpening is null) return;
+        var zone = SelectedZone;
+        if (zone is null || zone.Kind != ZoneKind.Leaf) return;
+
+        var pos = SelectedZoneOpening.Position;
+        if (pos >= 0 && pos < zone.OpeningIds.Count)
         {
-            ErrorMessage = ex.Message;
+            zone.OpeningIds.RemoveAt(pos);
+            if (zone.OverlappingIndex.HasValue && zone.OverlappingIndex.Value >= zone.OpeningIds.Count)
+                zone.OverlappingIndex = null;
         }
-        catch (DbUpdateConcurrencyException)
+
+        Changed();
+    }
+
+    /// <summary>
+    /// Svuota la zona foglia rendendola vetro fisso.
+    /// </summary>
+    [RelayCommand]
+    private void ClearZone()
+    {
+        var zone = SelectedZone;
+        if (zone is null || zone.Kind != ZoneKind.Leaf) return;
+
+        zone.OpeningIds.Clear();
+        zone.OverlappingIndex = null;
+        Changed();
+    }
+
+    partial void OnSelectedOverlapChanged(OverlapChoice? value)
+    {
+        if (refreshing) return;
+        var zone = SelectedZone;
+        if (zone is not null && zone.Kind == ZoneKind.Leaf && value is not null)
         {
-            ErrorMessage = "Il record è stato modificato da un'altra postazione. Ricarica e riprova.";
+            zone.OverlappingIndex = value.Index;
+            UpdatePreview();
         }
     }
 
-    private async Task ReloadSelectedAsync(int id)
+    partial void OnZoneWeightChanged(decimal? value)
     {
-        var updated = await service.GetAsync(id, CancellationToken.None);
-        if (updated is not null)
+        if (refreshing) return;
+        if (CanEditWeight && value.HasValue && value.Value > 0)
         {
-            var index = Items.IndexOf(Items.First(i => i.Id == id));
-            if (index >= 0)
+            var zone = SelectedZone;
+            if (zone is not null)
             {
-                Items[index] = updated;
+                zone.Weight = value.Value;
+                UpdatePreview();
+            }
+        }
+    }
+
+    partial void OnSelectedZonePathChanged(string? value)
+    {
+        RefreshZone();
+    }
+
+    partial void OnCategoryChanged(OpeningCategory value)
+    {
+        RefreshAvailableOpenings();
+    }
+
+    private FrameZone? SelectedZone => layout.FindByPath(SelectedZonePath ?? "") ?? layout;
+
+    private static string ParentPath(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return "";
+        var lastDot = path.LastIndexOf('.');
+        return lastDot < 0 ? "" : path[..lastDot];
+    }
+
+    private void Changed()
+    {
+        ErrorMessage = null;
+        RefreshZone();
+    }
+
+    private void RefreshZone()
+    {
+        refreshing = true;
+        try
+        {
+            var zone = SelectedZone;
+            if (zone is null) return;
+
+            IsLeafSelected = zone.Kind == ZoneKind.Leaf;
+            CanEditWeight = !string.IsNullOrEmpty(SelectedZonePath);
+
+            ZoneWeight = zone.Weight;
+
+            var pathLabel = string.IsNullOrEmpty(SelectedZonePath) ? "Telaio intero" : $"Zona {SelectedZonePath}";
+            var kindLabel = zone.Kind switch
+            {
+                ZoneKind.Mullions => " · divisa con piantoni",
+                ZoneKind.Transoms => " · divisa con traversi",
+                _ => ""
+            };
+
+            if (zone.Kind == ZoneKind.Leaf)
+            {
+                var nAnte = zone.OpeningIds.Count;
+                var anteLabel = nAnte > 0 ? $" · {nAnte} ant" + (nAnte == 1 ? "a" : "e") : " · vetro fisso";
+                ZoneDescription = pathLabel + kindLabel + anteLabel;
+            }
+            else
+            {
+                ZoneDescription = pathLabel + kindLabel;
             }
 
-            SelectedItem = updated;
+            ZoneOpenings.Clear();
+            OverlapChoices.Clear();
+            SelectedZoneOpening = null;
+            SelectedOverlap = null;
+
+            if (zone.Kind == ZoneKind.Leaf)
+            {
+                for (int i = 0; i < zone.OpeningIds.Count; i++)
+                {
+                    var oId = zone.OpeningIds[i];
+                    var oName = openingsById.TryGetValue(oId, out var o) ? o.Name : $"ID {oId}";
+                    ZoneOpenings.Add(new ZoneOpeningRow(i, oId, $"Anta {i + 1}: {oName}"));
+                }
+
+                if (zone.OpeningIds.Count >= 2)
+                {
+                    OverlapChoices.Add(new OverlapChoice(null, "Automatico: sormonta l'anta con la maniglia"));
+                    for (int i = 0; i < zone.OpeningIds.Count; i++)
+                        OverlapChoices.Add(new OverlapChoice(i, $"Sormonta l'anta {i + 1}"));
+
+                    if (zone.OverlappingIndex.HasValue)
+                        SelectedOverlap = OverlapChoices.FirstOrDefault(c => c.Index == zone.OverlappingIndex.Value);
+                    else
+                        SelectedOverlap = OverlapChoices.FirstOrDefault();
+                }
+            }
+
+            LayoutSummary = BuildLayoutSummary();
+            UpdatePreview();
         }
+        finally
+        {
+            refreshing = false;
+        }
+    }
+
+    private void UpdatePreview()
+    {
+        PreviewGeometry = null;
+
+        decimal w = 1200;
+        decimal h = Category == OpeningCategory.FrenchDoor ? 2200 : 1400;
+
+        int dividers = layout.CountDividers();
+        w += dividers * 600;
+
+        PreviewGeometry = GeometryPreview.Build(
+            layout, openingsById, w, h, 70, 80, 8, 0, false);
+    }
+
+    private void RefreshAvailableOpenings()
+    {
+        AvailableOpenings.Clear();
+        foreach (var o in openingsById.Values.Where(o => o.IsActive && o.Category == Category))
+            AvailableOpenings.Add(o);
+
+        if (OpeningToAdd is not null && !AvailableOpenings.Contains(OpeningToAdd))
+            OpeningToAdd = null;
+    }
+
+    private string BuildLayoutSummary()
+    {
+        int sashes = layout.CountSashes();
+        int dividers = layout.CountDividers();
+        int fixedGlass = CountFixedGlassZones(layout);
+
+        var parts = new List<string>();
+        if (sashes > 0)
+            parts.Add($"{sashes} ant" + (sashes == 1 ? "a" : "e"));
+        if (dividers > 0)
+            parts.Add($"{dividers} divisor" + (dividers == 1 ? "e" : "i"));
+        if (fixedGlass > 0)
+            parts.Add($"{fixedGlass} vetro fisso".Replace("vetro fisso", fixedGlass == 1 ? "vetro fisso" : "vetri fissi"));
+
+        return parts.Count > 0 ? string.Join(", ", parts) : "Telaio vuoto";
+    }
+
+    private static int CountFixedGlassZones(FrameZone zone)
+    {
+        if (zone.Kind == ZoneKind.Leaf)
+            return zone.OpeningIds.Count == 0 ? 1 : 0;
+
+        return zone.Children.Sum(c => CountFixedGlassZones(c));
     }
 }

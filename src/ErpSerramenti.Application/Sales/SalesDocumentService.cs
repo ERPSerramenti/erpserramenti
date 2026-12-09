@@ -443,7 +443,6 @@ public sealed class SalesDocumentService
         var calc = await calculation.CalculateAsync(
             new PositionRequest(
                 c.OpeningTypeId,
-                c.LayoutId,
                 c.SystemId,
                 c.WidthMm,
                 c.HeightMm,
@@ -457,7 +456,8 @@ public sealed class SalesDocumentService
                 c.OptionValueIds,
                 c.AccessoryIds,
                 doc.Date,
-                c.HardwareSheetId),
+                c.HardwareSheetId,
+                c.Mirrored),
             ct);
 
         var unitCost = calc.MaterialCost;

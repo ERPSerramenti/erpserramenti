@@ -1,138 +1,216 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:conv="using:ErpSerramenti.Desktop.Converters"
              xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
              xmlns:dom="using:ErpSerramenti.Domain.Technical"
-             x:DataType="vm:OpeningTypesViewModel"
-             x:Class="ErpSerramenti.Desktop.Views.OpeningTypesView">
+             xmlns:conv="using:ErpSerramenti.Desktop.Converters"
+             xmlns:ctl="using:ErpSerramenti.Desktop.Controls"
+             x:Class="ErpSerramenti.Desktop.Views.OpeningTypesView"
+             x:DataType="vm:OpeningTypesViewModel">
 
-    <Grid ColumnDefinitions="*,400">
+    <Grid ColumnDefinitions="280,*,360">
 
-        <!-- Left column: list -->
-        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
-            <TextBlock Text="Tipologie di apertura" FontSize="22" FontWeight="Bold" />
+        <!-- Colonna 0: lista tipologie -->
+        <Grid Grid.Column="0" Margin="16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
 
-            <StackPanel Orientation="Horizontal" Spacing="16">
-                <CheckBox Content="Mostra disattivate"
-                          IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
-                <Button Content="Nuovo" Command="{Binding NewCommand}" />
+            <TextBlock Grid.Row="0" Text="Tipologie" FontSize="22" FontWeight="Bold" />
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
+                <CheckBox Content="Mostra disattivate" IsChecked="{Binding ShowInactive}" />
+                <Button Content="Nuova tipologia" Command="{Binding NewCommand}" />
             </StackPanel>
 
-            <ListBox ItemsSource="{Binding Items}"
-                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+            <TextBlock Grid.Row="2"
+                       Text="Le tipologie si disegnano destre: nel preventivo spunti Specchia per farle sinistre. I listini prezzi si collegano alle tipologie."
+                       FontSize="12" Foreground="Gray" TextWrapping="Wrap" />
+
+            <ListBox Grid.Row="3"
+                     ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="dom:OpeningType">
-                        <Grid ColumnDefinitions="100,*,80,60">
-                            <TextBlock Grid.Column="0" Text="{Binding Code}" />
-                            <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
-                            <TextBlock Grid.Column="2" Text="{Binding Kind, Converter={x:Static conv:EnumDisplayConverter.Instance}}" HorizontalAlignment="Right" />
-                            <TextBlock Grid.Column="3" Text="{Binding SashCount}" HorizontalAlignment="Right" />
-                        </Grid>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding Code}" FontWeight="Bold" />
+                                <TextBlock Text="{Binding Name}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding Category, Converter={x:Static conv:EnumDisplayConverter.Instance}}"
+                                           FontSize="11" Foreground="Gray" />
+                                <TextBlock Text="{Binding SashCount, StringFormat='{}{0} ante'}"
+                                           FontSize="11" Foreground="Gray" />
+                            </StackPanel>
+                        </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-        </StackPanel>
+        </Grid>
 
-        <!-- Right column: detail / edit -->
+        <!-- Colonna 1: disegno e ante -->
         <ScrollViewer Grid.Column="1">
+            <StackPanel Margin="16" Spacing="10">
+
+                <TextBlock Text="Disegno" FontSize="18" FontWeight="Bold" />
+
+                <TextBlock Text="Clicca una zona del disegno per sceglierla, poi dividila o mettici le ante."
+                           Foreground="Gray" TextWrapping="Wrap" />
+
+                <Border CornerRadius="8" Padding="8" Background="{DynamicResource PanelBackgroundBrush}">
+                    <ctl:WindowDrawing Geometry="{Binding PreviewGeometry}"
+                                       SelectedZonePath="{Binding SelectedZonePath, Mode=TwoWay}"
+                                       IsZoneSelectionEnabled="True"
+                                       Height="380" />
+                </Border>
+
+                <TextBlock Text="{Binding LayoutSummary}" Foreground="Gray" TextWrapping="Wrap" />
+
+                <Border CornerRadius="8" Padding="8" Background="{DynamicResource PanelBackgroundBrush}">
+                    <StackPanel Spacing="8">
+
+                        <TextBlock Text="{Binding ZoneDescription}" FontWeight="Bold" FontSize="15" />
+
+                        <WrapPanel>
+                            <Button Content="Dividi con piantone" Command="{Binding SplitVerticalCommand}" Margin="0,0,8,8" />
+                            <Button Content="Dividi con traverso" Command="{Binding SplitHorizontalCommand}" Margin="0,0,8,8" />
+                            <Button Content="Togli divisione" Command="{Binding RemoveDivisionCommand}" Margin="0,0,8,8" />
+                        </WrapPanel>
+
+                        <StackPanel Spacing="8" IsVisible="{Binding IsLeafSelected}">
+                            <TextBlock Text="Ante della zona" FontWeight="Bold" />
+
+                            <ListBox ItemsSource="{Binding ZoneOpenings}"
+                                     SelectedItem="{Binding SelectedZoneOpening}"
+                                     MaxHeight="160">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ZoneOpeningRow">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <ComboBox Grid.Column="0"
+                                          ItemsSource="{Binding AvailableOpenings}"
+                                          SelectedItem="{Binding OpeningToAdd}"
+                                          HorizontalAlignment="Stretch"
+                                          PlaceholderText="Scegli un'apertura">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="dom:Opening">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="{Binding Code}" FontWeight="Bold" />
+                                                <TextBlock Text="{Binding Name}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Content="Aggiungi anta" Command="{Binding AddOpeningCommand}" Classes="accent" />
+                            </Grid>
+
+                            <WrapPanel>
+                                <Button Content="Togli anta" Command="{Binding RemoveOpeningCommand}" Margin="0,0,8,8" />
+                                <Button Content="Vetro fisso (nessuna anta)" Command="{Binding ClearZoneCommand}" Margin="0,0,8,8" />
+                            </WrapPanel>
+
+                            <TextBlock Text="Più ante nella stessa zona si sormontano con il sormonto centrale; accanto a piantoni e traversi c'è il sormonto laterale."
+                                       Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
+
+                            <StackPanel Spacing="4" IsVisible="{Binding SelectedOverlap, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Text="Quale anta sormonta" />
+                                <ComboBox ItemsSource="{Binding OverlapChoices}"
+                                          SelectedItem="{Binding SelectedOverlap}"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:OverlapChoice">
+                                            <TextBlock Text="{Binding Label}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="4" IsVisible="{Binding CanEditWeight}">
+                            <TextBlock Text="Larghezza o altezza relativa della zona (1 = uguale alle altre)"
+                                       Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
+                            <NumericUpDown Value="{Binding ZoneWeight}"
+                                           Minimum="0.1"
+                                           Maximum="10"
+                                           Increment="0.5"
+                                           FormatString="0.##" />
+                        </StackPanel>
+
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Colonna 2: dati della tipologia -->
+        <ScrollViewer Grid.Column="2" Background="{DynamicResource PanelBackgroundBrush}">
             <StackPanel Margin="16" Spacing="8">
+
+                <TextBlock Text="Dati della tipologia" FontSize="18" FontWeight="Bold" />
+
                 <TextBlock Text="Codice" />
-                <TextBox Text="{Binding Code, Mode=TwoWay}" />
+                <TextBox Text="{Binding Code}" PlaceholderText="es. F2DK" />
 
                 <TextBlock Text="Nome" />
-                <TextBox Text="{Binding Name, Mode=TwoWay}" />
+                <TextBox Text="{Binding Name}" PlaceholderText="es. Finestra 2 ante ribalta" />
 
-                <TextBlock Text="Tipo apertura" />
-                <ComboBox ItemsSource="{Binding OpeningKinds}"
-                          SelectedItem="{Binding SelectedKind, Mode=TwoWay}" />
+                <TextBlock Text="Usata per" />
+                <ComboBox ItemsSource="{Binding Categories}"
+                          SelectedItem="{Binding Category}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="dom:OpeningCategory">
+                            <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
-                <TextBlock Text="Numero ante" />
-                <NumericUpDown Value="{Binding SashCount, Mode=TwoWay}"
-                               FormatString="N0"
-                               Minimum="1"
-                               Maximum="10" />
+                <TextBlock Text="Nelle tipologie per finestre si usano le aperture per finestre, in quelle per portefinestre le aperture per portefinestre."
+                           Foreground="Gray" FontSize="12" TextWrapping="Wrap" />
 
-                <TextBlock Text="Larghezza min mm" />
-                <NumericUpDown Value="{Binding MinWidthMm, Mode=TwoWay}"
-                               FormatString="N0"
-                               Minimum="0"
-                               Maximum="10000" />
+                <TextBlock Text="Vetro proposto nel preventivo" />
+                <ComboBox ItemsSource="{Binding GlassChoices}"
+                          SelectedItem="{Binding SelectedGlass}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GlassChoice">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
-                <TextBlock Text="Larghezza max mm" />
-                <NumericUpDown Value="{Binding MaxWidthMm, Mode=TwoWay}"
-                               FormatString="N0"
-                               Minimum="0"
-                               Maximum="10000" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Larghezza min mm" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Larghezza max mm" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Altezza min mm" />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Altezza max mm" />
 
-                <TextBlock Text="Altezza min mm" />
-                <NumericUpDown Value="{Binding MinHeightMm, Mode=TwoWay}"
-                               FormatString="N0"
-                               Minimum="0"
-                               Maximum="10000" />
-
-                <TextBlock Text="Altezza max mm" />
-                <NumericUpDown Value="{Binding MaxHeightMm, Mode=TwoWay}"
-                               FormatString="N0"
-                               Minimum="0"
-                               Maximum="10000" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                   Value="{Binding MinWidthMm}"
+                                   FormatString="N0" Minimum="0" Maximum="10000"
+                                   HorizontalAlignment="Stretch" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                   Value="{Binding MaxWidthMm}"
+                                   FormatString="N0" Minimum="0" Maximum="10000"
+                                   HorizontalAlignment="Stretch" />
+                    <NumericUpDown Grid.Row="2" Grid.Column="1"
+                                   Value="{Binding MinHeightMm}"
+                                   FormatString="N0" Minimum="0" Maximum="10000"
+                                   HorizontalAlignment="Stretch" />
+                    <NumericUpDown Grid.Row="3" Grid.Column="1"
+                                   Value="{Binding MaxHeightMm}"
+                                   FormatString="N0" Minimum="0" Maximum="10000"
+                                   HorizontalAlignment="Stretch" />
+                </Grid>
 
                 <TextBlock Text="{Binding ErrorMessage}"
-                           Foreground="Red"
-                           TextWrapping="Wrap"
+                           Foreground="Red" TextWrapping="Wrap"
                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-                <Button Content="Salva" Command="{Binding SaveCommand}"
-                        HorizontalAlignment="Stretch" />
+                <TextBlock Text="{Binding StatusMessage}" Foreground="Green" TextWrapping="Wrap" />
 
-                <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
-                        HorizontalAlignment="Stretch" />
-
-                <Button Content="Elimina" Command="{Binding DeleteCommand}"
-                        HorizontalAlignment="Stretch" />
-
-                <!-- Variants section -->
-                <TextBlock Text="Varianti" FontSize="18" FontWeight="Bold" Margin="0,16,0,0" />
-                <TextBlock Text="Le varianti (per esempio destra, sinistra, con maniglia) sono quelle che nel preventivo scegli come Variante." TextWrapping="Wrap" Foreground="Gray" />
-
-                <ListBox ItemsSource="{Binding SelectedItem.Layouts}"
-                         SelectedItem="{Binding SelectedLayout, Mode=TwoWay}"
-                         MaxHeight="150">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="dom:OpeningLayout">
-                            <Grid ColumnDefinitions="80,*,80,60">
-                                <TextBlock Grid.Column="0" Text="{Binding Code}" />
-                                <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0" />
-                                <TextBlock Grid.Column="2" Text="{Binding MainSashSide, Converter={x:Static conv:EnumDisplayConverter.Instance}}" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="3"
-                                           Text="{Binding WithHandle, StringFormat=Maniglia: {0}}"
-                                           HorizontalAlignment="Right" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
-                <Button Content="Rimuovi variante" Command="{Binding RemoveLayoutCommand}"
-                        HorizontalAlignment="Stretch" Margin="0,4,0,0" />
-
-                <TextBlock Text="Nuova variante" FontSize="16" FontWeight="Bold" Margin="0,12,0,0" />
-
-                <TextBlock Text="Codice" />
-                <TextBox Text="{Binding LayoutCode, Mode=TwoWay}"
-                         PlaceholderText="es. DX" />
-
-                <TextBlock Text="Nome" />
-                <TextBox Text="{Binding LayoutName, Mode=TwoWay}"
-                         PlaceholderText="es. Anta destra" />
-
-                <TextBlock Text="Lato anta principale" />
-                <ComboBox ItemsSource="{Binding HandSides}"
-                          SelectedItem="{Binding LayoutMainSashSide, Mode=TwoWay}" />
-
-                <CheckBox Content="Con maniglia"
-                          IsChecked="{Binding LayoutWithHandle, Mode=TwoWay}" />
-
-                <Button Content="Aggiungi variante" Command="{Binding AddLayoutCommand}"
-                        HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                <Button Content="Salva tipologia" Command="{Binding SaveCommand}" Classes="accent" HorizontalAlignment="Stretch" />
+                <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}" HorizontalAlignment="Stretch" />
+                <Button Content="Elimina" Command="{Binding DeleteCommand}" HorizontalAlignment="Stretch" />
 
             </StackPanel>
         </ScrollViewer>
