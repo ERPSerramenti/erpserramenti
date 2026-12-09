@@ -36,6 +36,8 @@ public static class DependencyInjection
         services.AddScoped<HardwareRuleSetService>();
         services.AddScoped<AccessoryService>();
         services.AddScoped<PositionCalculationService>();
+        services.AddScoped<Sales.PriceListService>();
+        services.AddScoped<Sales.PositionPricingService>();
         return services;
     }
 }
