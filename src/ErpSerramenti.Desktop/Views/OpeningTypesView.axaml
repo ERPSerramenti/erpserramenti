@@ -92,6 +92,7 @@
 
                 <!-- Variants section -->
                 <TextBlock Text="Varianti" FontSize="18" FontWeight="Bold" Margin="0,16,0,0" />
+                <TextBlock Text="Le varianti (per esempio destra, sinistra, con maniglia) sono quelle che nel preventivo scegli come Variante." TextWrapping="Wrap" Foreground="Gray" />
 
                 <ListBox ItemsSource="{Binding SelectedItem.Layouts}"
                          SelectedItem="{Binding SelectedLayout, Mode=TwoWay}"

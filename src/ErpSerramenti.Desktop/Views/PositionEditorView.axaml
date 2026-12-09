@@ -8,11 +8,16 @@
              x:Class="ErpSerramenti.Desktop.Views.PositionEditorView">
 
     <ScrollViewer>
+        <StackPanel>
+        <Border Background="{DynamicResource PanelBackgroundBrush}" CornerRadius="6" Padding="12" Margin="16,16,16,0">
+            <TextBlock TextWrapping="Wrap" Foreground="Gray"
+                       Text="Da dove arrivano le scelte: tipologia e varianti (destra, sinistra, con o senza maniglia) si creano in Catalogo tecnico &gt; Tipologie. Sistema e profili si creano in Profili e sistemi: scegli il sistema e aggiungi i suoi profili, ciascuno con il suo ruolo (telaio, anta, fermavetro, montante). Qui compaiono solo i profili del sistema scelto. Vetri e finiture sono in Materiali e costi, opzioni e accessori in Catalogo tecnico." />
+        </Border>
         <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="180,*" RowSpacing="8" Margin="16">
 
             <!-- Tipologia di apertura -->
             <TextBlock Grid.Row="0" Grid.Column="0" Text="Tipologia apertura" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="0" Grid.Column="1"
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="0" Grid.Column="1"
                       ItemsSource="{Binding OpeningTypes}"
                       SelectedItem="{Binding SelectedOpeningType, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -23,8 +28,8 @@
             </ComboBox>
 
             <!-- Layout -->
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Layout" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="1" Grid.Column="1"
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Variante" VerticalAlignment="Center" />
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="1" Grid.Column="1"
                       ItemsSource="{Binding Layouts}"
                       SelectedItem="{Binding SelectedLayout, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -36,7 +41,7 @@
 
             <!-- Sistema -->
             <TextBlock Grid.Row="2" Grid.Column="0" Text="Sistema profilo" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="2" Grid.Column="1"
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="2" Grid.Column="1"
                       ItemsSource="{Binding Systems}"
                       SelectedItem="{Binding SelectedSystem, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -48,7 +53,7 @@
 
             <!-- Profilo telaio -->
             <TextBlock Grid.Row="3" Grid.Column="0" Text="Profilo telaio" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="3" Grid.Column="1"
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="3" Grid.Column="1"
                       ItemsSource="{Binding FrameProfiles}"
                       SelectedItem="{Binding FrameProfile, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -60,7 +65,7 @@
 
             <!-- Profilo anta -->
             <TextBlock Grid.Row="4" Grid.Column="0" Text="Profilo anta" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="4" Grid.Column="1"
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="4" Grid.Column="1"
                       ItemsSource="{Binding SashProfiles}"
                       SelectedItem="{Binding SashProfile, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -72,7 +77,7 @@
 
             <!-- Profilo fermavetro -->
             <TextBlock Grid.Row="5" Grid.Column="0" Text="Profilo fermavetro" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="5" Grid.Column="1"
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="5" Grid.Column="1"
                       ItemsSource="{Binding GlazingBeadProfiles}"
                       SelectedItem="{Binding GlazingBeadProfile, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -84,7 +89,7 @@
 
             <!-- Profilo montante -->
             <TextBlock Grid.Row="6" Grid.Column="0" Text="Profilo montante" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="6" Grid.Column="1"
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="6" Grid.Column="1"
                       ItemsSource="{Binding MullionProfiles}"
                       SelectedItem="{Binding MullionProfile, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -96,7 +101,7 @@
 
             <!-- Vetro -->
             <TextBlock Grid.Row="7" Grid.Column="0" Text="Vetro" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="7" Grid.Column="1"
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="7" Grid.Column="1"
                       ItemsSource="{Binding Glasses}"
                       SelectedItem="{Binding SelectedGlass, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -108,7 +113,7 @@
 
             <!-- Finitura -->
             <TextBlock Grid.Row="8" Grid.Column="0" Text="Finitura" VerticalAlignment="Center" />
-            <ComboBox Grid.Row="8" Grid.Column="1"
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="8" Grid.Column="1"
                       ItemsSource="{Binding Finishes}"
                       SelectedItem="{Binding SelectedFinish, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
@@ -189,5 +194,6 @@
                        IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
         </Grid>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>
