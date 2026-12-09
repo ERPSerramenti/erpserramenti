@@ -61,6 +61,22 @@ public partial class PriceListsViewModel
     {
         SelectedTableRow = TableRows.FirstOrDefault(r => r.Table == table);
     }
+
+    /// <summary>
+    /// Prepara la finestra a griglia per la tabella selezionata (solo tabelle a passi).
+    /// </summary>
+    public PriceTableEditorViewModel? CreateTableEditor()
+    {
+        if (SelectedItem is null || SelectedTableRow is null || SelectedTableRow.Table.Mode != PriceTableMode.Grid)
+            return null;
+        return new PriceTableEditorViewModel(service, SelectedItem.Id, SelectedTableRow.Table.Id,
+            $"{SelectedItem.Name}: {SelectedTableRow.Title}");
+    }
+
+    /// <summary>
+    /// Ricarica il listino dopo la chiusura della griglia, per aggiornare il numero di celle.
+    /// </summary>
+    public Task ReloadAfterTableEditAsync() => ReloadSelectedAsync();
 }
 
 /// <summary>
