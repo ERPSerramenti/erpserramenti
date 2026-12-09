@@ -271,46 +271,60 @@ public static class PriceGridText
     }
 
     /// <summary>
-    /// Tenta di analizzare un valore in millimetri da testo (es. "1234", "1234 mm").
+    /// Legge una misura in millimetri come la scrive Excel: "1000", "1.000", "1 000", "1000 mm", "1000,00", "1.000,00", "1000.00".
     /// </summary>
-    /// <param name="text">Testo da analizzare.</param>
-    /// <param name="mm">Valore in millimetri risultante (intero positivo).</param>
-    /// <returns>true se il parsing è riuscito.</returns>
     public static bool TryParseMillimeters(string? text, out int mm)
     {
         mm = 0;
-
         if (string.IsNullOrWhiteSpace(text))
-        {
             return false;
-        }
 
-        var cleaned = text
-            .Replace(" ", string.Empty)
-            .Replace("\u00A0", string.Empty);
+        var s = text;
+        foreach (var c in new[] { " ", "\u00A0", "\u202F" })
+            s = s.Replace(c, string.Empty);
 
-        // Remove "mm" suffix (case-insensitive).
-        if (cleaned.EndsWith("mm", StringComparison.OrdinalIgnoreCase))
-        {
-            cleaned = cleaned[..^2];
-        }
+        if (s.EndsWith("mm", StringComparison.OrdinalIgnoreCase))
+            s = s[..^2];
 
-        if (string.IsNullOrEmpty(cleaned))
-        {
+        s = s.Trim();
+        if (s.Length == 0)
             return false;
-        }
 
-        if (!int.TryParse(cleaned, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
+        int lastDot = s.LastIndexOf('.');
+        int lastComma = s.LastIndexOf(',');
+
+        if (lastDot >= 0 && lastComma >= 0)
         {
-            return false;
+            if (lastComma > lastDot)
+                s = s.Replace(".", "").Replace(',', '.');
+            else
+                s = s.Replace(",", "");
         }
-
-        if (value <= 0)
+        else if (lastComma >= 0)
         {
-            return false;
+            int afterComma = s.Length - lastComma - 1;
+            if (afterComma == 3 && lastComma > 0)
+                s = s.Replace(",", "");
+            else
+                s = s.Replace(',', '.');
+        }
+        else if (lastDot >= 0)
+        {
+            int afterDot = s.Length - lastDot - 1;
+            if (afterDot == 3 && lastDot > 0)
+                s = s.Replace(".", "");
         }
 
-        mm = value;
+        if (!decimal.TryParse(s, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var val))
+            return false;
+
+        if (val != decimal.Truncate(val))
+            return false;
+
+        if (val <= 0m || val > 100000m)
+            return false;
+
+        mm = (int)val;
         return true;
     }
 }

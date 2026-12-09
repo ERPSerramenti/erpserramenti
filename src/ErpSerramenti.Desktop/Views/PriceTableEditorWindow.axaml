@@ -19,10 +19,10 @@
         <TextBlock Grid.Row="1"
                    TextWrapping="Wrap"
                    Foreground="Gray"
-                   Text="Larghezze in colonna, altezze in riga, nelle celle il prezzo. Per usare Excel: copia in Excel la tabella intera, con le larghezze nella prima riga e le altezze nella prima colonna, poi premi Incolla da Excel (o ⌘V sulla griglia). Copiando solo dei prezzi, vengono incollati a partire dalla cella selezionata. Copia per Excel fa il contrario." />
+                   Text="Larghezze in colonna, altezze in riga, nelle celle il prezzo. Da Excel: copia la tabella intera, con le larghezze nella prima riga e le altezze nella prima colonna, e premi Incolla da Excel (o ⌘V sulla griglia): la griglia diventa uguale a quella di Excel, con le misure nuove aggiunte e quelle in più tolte. Copiando solo dei prezzi, vengono incollati dalla cella selezionata; se escono dalla tabella si aggiungono colonne e righe con misure provvisorie, da correggere con Cambia misura. Copia per Excel fa il contrario." />
 
         <!-- Row 2: Toolbar -->
-        <WrapPanel Grid.Row="2">
+        <WrapPanel ItemSpacing="0" LineSpacing="6" Grid.Row="2">
             <Button x:Name="PasteButton"
                     Content="Incolla da Excel"
                     Margin="0,0,8,0" />
@@ -41,6 +41,9 @@
             <Button Content="Aggiungi colonna"
                     Command="{Binding AddWidthCommand}"
                     Margin="0,0,8,0" />
+            <Button x:Name="ChangeColumnButton"
+                    Content="Cambia misura colonna selezionata"
+                    Margin="0,0,8,0" />
             <TextBlock Text="Altezza mm"
                        VerticalAlignment="Center"
                        Margin="0,0,8,0" />
@@ -52,6 +55,9 @@
                            Margin="0,0,8,0" />
             <Button Content="Aggiungi riga"
                     Command="{Binding AddHeightCommand}"
+                    Margin="0,0,8,0" />
+            <Button x:Name="ChangeRowButton"
+                    Content="Cambia misura riga selezionata"
                     Margin="0,0,8,0" />
             <Button x:Name="RemoveColumnButton"
                     Content="Togli colonna selezionata"

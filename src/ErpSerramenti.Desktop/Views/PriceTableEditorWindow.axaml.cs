@@ -23,6 +23,8 @@ public partial class PriceTableEditorWindow : Window
         CopyButton.Click += OnCopyClick;
         RemoveColumnButton.Click += OnRemoveColumnClick;
         RemoveRowButton.Click += OnRemoveRowClick;
+        ChangeColumnButton.Click += (_, _) => Vm?.ChangeWidthAt(SelectedPriceColumn() ?? -1);
+        ChangeRowButton.Click += (_, _) => Vm?.ChangeHeight(PriceGrid.SelectedItem as PriceGridRowViewModel);
         CloseButton.Click += OnCloseClick;
 
         PriceGrid.AddHandler(KeyDownEvent, OnGridKeyDown, RoutingStrategies.Tunnel);

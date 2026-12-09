@@ -295,7 +295,7 @@ public sealed partial class PriceTableEditorViewModel : ViewModelBase
                 var data = PriceGridText.ParseFullTable(text, CultureInfo.CurrentCulture);
                 LoadData(data);
                 IsDirty = true;
-                StatusMessage = $"Incollata una tabella con {data.Widths.Count} larghezze e {data.Heights.Count} altezze. Premi Salva per registrarla.";
+                StatusMessage = $"Incollata la tabella di Excel: {data.Widths.Count} larghezze e {data.Heights.Count} altezze. La griglia ora è uguale a quella di Excel (misure nuove aggiunte, misure in più tolte). Premi Salva per registrarla.";
             }
             catch (FormatException ex)
             {
@@ -304,49 +304,18 @@ public sealed partial class PriceTableEditorViewModel : ViewModelBase
             return;
         }
 
-        var grid = PriceGridText.SplitCells(text);
-        int written = 0;
-        int ignored = 0;
-
-        for (int r = 0; r < grid.Count; r++)
-        {
-            int targetRow = startRow + r;
-            for (int c = 0; c < grid[r].Count; c++)
-            {
-                int targetCol = startColumn + c;
-                if (targetRow < 0 || targetRow >= Rows.Count || targetCol < 0 || targetCol >= Widths.Count)
-                {
-                    ignored++;
-                    continue;
-                }
-
-                if (PriceGridText.TryParsePrice(grid[r][c], CultureInfo.CurrentCulture, out decimal? price))
-                {
-                    Rows[targetRow].Cells[targetCol].Text = price.HasValue
-                        ? price.Value.ToString("0.00", CultureInfo.CurrentCulture)
-                        : "";
-                    written++;
-                }
-                else
-                {
-                    ignored++;
-                }
-            }
-        }
-
-        if (written > 0)
-        {
-            IsDirty = true;
-        }
-
-        StatusMessage = $"Incollati {written} valori.";
-        if (ignored > 0)
-        {
-            StatusMessage += $" {ignored} valori fuori dalla tabella sono stati ignorati: aggiungi prima le larghezze e le altezze, oppure incolla la tabella intera con le intestazioni.";
-        }
+        ApplyBlock(PriceGridText.SplitCells(text), startRow, startColumn);
     }
 
-    /// <summary>Converte la griglia in testo per gli appunti.</summary>
+    /// <summary>Segna la griglia come modificata quando cambia il testo della cella.</summary>
+    private void HookCell(PriceGridCellViewModel cell)
+    {
+        cell.PropertyChanged += (_, _) => { if (!_loading) IsDirty = true; };
+    }
+
+    /// <summary>
+    /// Restituisce il contenuto della griglia come testo per Excel.
+    /// </summary>
     public string ToClipboardText()
     {
         var widths = Widths.ToList();
