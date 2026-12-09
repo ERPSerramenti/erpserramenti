@@ -107,7 +107,7 @@ public sealed class PositionCalculationService
         if (ruleSet is null)
         {
             if (openingType.SashCount > 0)
-                warnings.Add("Nessuna scheda ferramenta per questa tipologia.");
+                warnings.Add("Ferramenta non calcolata: manca la scheda ferramenta per questa tipologia. Creala in Catalogo tecnico > Schede ferramenta (tipologia, sistema e regole con articoli e quantità). Il preventivo si può fare lo stesso, senza il costo della ferramenta.");
         }
         else
         {

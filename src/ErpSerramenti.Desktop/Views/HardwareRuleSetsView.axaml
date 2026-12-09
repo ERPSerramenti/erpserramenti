@@ -12,7 +12,9 @@
 
         <!-- Left column: list -->
         <StackPanel Grid.Column="0" Margin="16" Spacing="8">
-            <TextBlock Text="Set di regole ferramenta" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Schede ferramenta" FontSize="22" FontWeight="Bold" />
+            <TextBlock TextWrapping="Wrap" Foreground="Gray"
+                       Text="Una scheda ferramenta dice quali pezzi di ferramenta servono per una tipologia (per esempio F1DK): crea la scheda scegliendo tipologia e, se serve, il sistema, poi aggiungi le regole: articolo o kit, quantità, e se vuoi i limiti di misura (es. una cerniera in più sopra 1400 mm di altezza). Nel preventivo la ferramenta viene calcolata da qui e ne entra il costo." />
 
             <StackPanel Orientation="Horizontal" Spacing="16">
                 <CheckBox Content="Mostra disattivati"
