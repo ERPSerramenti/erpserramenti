@@ -14,8 +14,4 @@ public partial class ProfileSystemsView : UserControl
         InitializeComponent();
     }
 
-    private void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
-    }
 }

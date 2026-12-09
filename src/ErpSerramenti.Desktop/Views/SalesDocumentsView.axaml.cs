@@ -20,10 +20,6 @@ public partial class SalesDocumentsView : UserControl
         PrintCostsButton.Click += OnPrintCostsButtonClickAsync;
     }
 
-    private void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
-    }
 
     private async void OnPrintButtonClickAsync(object? sender, RoutedEventArgs e)
     {

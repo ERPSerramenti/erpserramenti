@@ -8,7 +8,7 @@
              x:Class="ErpSerramenti.Desktop.Views.PositionEditorView">
 
     <ScrollViewer>
-        <Grid ColumnDefinitions="180,*" RowSpacing="8" Margin="16">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="180,*" RowSpacing="8" Margin="16">
 
             <!-- Tipologia di apertura -->
             <TextBlock Grid.Row="0" Grid.Column="0" Text="Tipologia apertura" VerticalAlignment="Center" />

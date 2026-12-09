@@ -24,7 +24,16 @@ public class ViewLocator : IDataTemplate
 
         if (type != null)
         {
-            return (Control)Activator.CreateInstance(type)!;
+            try
+            {
+                return (Control)Activator.CreateInstance(type)!;
+            }
+            catch (Exception ex)
+            {
+                // Una pagina che non si costruisce non deve bloccare la navigazione: registra e mostra il motivo.
+                var path = Services.ErrorLog.Write(ex, "Pagina " + type.Name);
+                return new TextBlock { Text = "Impossibile aprire la pagina: " + (ex.InnerException ?? ex).Message + "\nDettagli in: " + path, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Avalonia.Thickness(16) };
+            }
         }
         
         return new TextBlock { Text = "Not Found: " + name };

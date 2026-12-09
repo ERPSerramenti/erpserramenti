@@ -31,10 +31,6 @@ public partial class ErrorWindow : Window
         }
     }
 
-    private void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
-    }
 
     private void OnCloseButtonClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

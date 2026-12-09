@@ -19,10 +19,6 @@ public partial class ProfileListView : UserControl
         AttachButton.Click += OnAttachButtonClickAsync;
     }
 
-    private void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
-    }
 
     private async void OnAttachButtonClickAsync(object? sender, RoutedEventArgs e)
     {

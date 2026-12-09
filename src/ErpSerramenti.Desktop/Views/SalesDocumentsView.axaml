@@ -43,7 +43,7 @@
                 <!-- Header -->
                 <TextBlock Text="Intestazione documento" FontSize="18" FontWeight="Bold" />
 
-                <Grid ColumnDefinitions="100,*" ColumnSpacing="8" RowSpacing="4">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="100,*" ColumnSpacing="8" RowSpacing="4">
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Cliente" VerticalAlignment="Center" />
                     <ComboBox Grid.Row="0" Grid.Column="1"
                               ItemsSource="{Binding CustomerList}"
@@ -145,7 +145,7 @@
                 <!-- Add free line -->
                 <Expander Header="Aggiungi riga libera" Margin="0,8,0,0">
                     <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="100,*" ColumnSpacing="8" RowSpacing="4">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="100,*" ColumnSpacing="8" RowSpacing="4">
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="Descrizione" VerticalAlignment="Center" />
                             <TextBox Grid.Row="0" Grid.Column="1"
                                      Text="{Binding FreeLineDescription, Mode=TwoWay}"
@@ -173,7 +173,7 @@
 
                 <!-- Totals -->
                 <Border Background="{DynamicResource PanelBackgroundBrush}" Padding="12" Margin="0,12,0,0" CornerRadius="4">
-                    <Grid ColumnDefinitions="160,*" ColumnSpacing="8" RowSpacing="2">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="160,*" ColumnSpacing="8" RowSpacing="2">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Totale righe" />
                         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedDocument.LinesTotal, StringFormat={}{0:N2}}" HorizontalAlignment="Right" />
 
