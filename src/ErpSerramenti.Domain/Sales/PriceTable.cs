@@ -49,6 +49,17 @@ public class PriceTable : Entity
     }
 
     /// <summary>
+    /// Sposta la tabella su un'altra tipologia o sistema, tenendo i prezzi.
+    /// </summary>
+    internal void Reassign(int openingTypeId, int? systemId)
+    {
+        if (openingTypeId <= 0)
+            throw new DomainException("Scegli la tipologia della tabella.");
+        OpeningTypeId = openingTypeId;
+        SystemId = systemId;
+    }
+
+    /// <summary>
     /// Imposta il prezzo al metro quadro e i metri quadri minimi.
     /// </summary>
     /// <param name="pricePerSquareMeter">Prezzo al metro quadro (>= 0).</param>

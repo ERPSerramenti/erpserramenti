@@ -103,6 +103,23 @@ public class PriceList : Entity
     }
 
     /// <summary>
+    /// Corregge tipologia e sistema di una tabella senza perdere i prezzi.
+    /// </summary>
+    public void ReassignTable(int tableId, int openingTypeId, int? systemId)
+    {
+        var table = _tables.FirstOrDefault(t => t.Id == tableId)
+            ?? throw new DomainException("Tabella di prezzi non trovata nel listino.");
+
+        var duplicate = _tables.FirstOrDefault(t =>
+            t.Id != tableId && t.OpeningTypeId == openingTypeId && t.SystemId == systemId);
+
+        if (duplicate is not null)
+            throw new DomainException("Esiste già una tabella con questa tipologia e sistema: modifica o rimuovi quella.");
+
+        table.Reassign(openingTypeId, systemId);
+    }
+
+    /// <summary>
     /// Rimuove una tabella di prezzi dal listino.
     /// </summary>
     /// <param name="tableId">Identificatore della tabella da rimuovere.</param>

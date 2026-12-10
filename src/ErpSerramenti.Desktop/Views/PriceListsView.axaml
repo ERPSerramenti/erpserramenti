@@ -95,8 +95,41 @@
                             <TextBlock Text="Seleziona una tabella per compilarla." Foreground="Gray"
                                        IsVisible="{Binding SelectedTableRow, Converter={x:Static ObjectConverters.IsNull}}" />
 
-                            <Button Content="Rimuovi tabella selezionata" Command="{Binding RemoveTableCommand}"
-                                    IsVisible="{Binding SelectedTableRow, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <Border CornerRadius="6" Padding="10" Background="{DynamicResource PanelBackgroundBrush}"
+                                    IsVisible="{Binding SelectedTableRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Tipologia e sistema della tabella selezionata" FontWeight="Bold" />
+                                    <TextBlock Text="Se l'hai collegata alla tipologia sbagliata, scegli quella giusta e premi Cambia: i prezzi restano."
+                                               TextWrapping="Wrap" Foreground="Gray" FontSize="12" />
+                                    <ComboBox ItemsSource="{Binding OpeningTypeItems}"
+                                              SelectedItem="{Binding TableOpeningType, Mode=TwoWay}"
+                                              PlaceholderText="Tipologia apertura">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="tech:OpeningType">
+                                                <TextBlock>
+                                                    <Run Text="{Binding Code}" /><Run Text=" – " /><Run Text="{Binding Name}" />
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                        <ComboBox ItemsSource="{Binding SystemItems}" HorizontalAlignment="Stretch"
+                                                  SelectedItem="{Binding TableSystem, Mode=TwoWay}"
+                                                  PlaceholderText="Sistema (vuoto = tutti)">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="prof:ProfileSystem">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Button Grid.Column="1" Content="Tutti i sistemi" Command="{Binding ClearTableSystemCommand}" />
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button Content="Cambia" Classes="accent" Command="{Binding ReassignTableCommand}" />
+                                        <Button Content="Rimuovi tabella" Command="{Binding RemoveTableCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
 
                             <!-- PerSquareMeter section -->
                             <StackPanel Spacing="4" IsVisible="{Binding IsPerSquareMeter}">

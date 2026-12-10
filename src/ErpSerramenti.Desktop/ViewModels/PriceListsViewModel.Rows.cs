@@ -16,6 +16,7 @@ public partial class PriceListsViewModel
     partial void OnSelectedTableRowChanged(PriceTableRow? value)
     {
         var table = value?.Table;
+        FillTableAssignment(table);
         if (SelectedTable != table)
         {
             SelectedTable = table;
