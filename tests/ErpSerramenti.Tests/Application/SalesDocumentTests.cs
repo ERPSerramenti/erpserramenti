@@ -232,7 +232,6 @@ public sealed class SalesDocumentTests : IDisposable
                 SashProfileId = 4,
                 GlazingBeadProfileId = 5,
                 MullionProfileId = null,
-                SashMeetingOverlapMm = 0m,
                 GlassId = 6,
                 FinishId = null,
                 OptionValueIds = [7, 8],

@@ -34,7 +34,7 @@ public sealed class MigraDocCuttingReportRenderer : ICuttingReportPdfRenderer
         var doc = new Document();
         doc.Info.Title = "Taglio profili " + report.Document.DisplayNumber;
 
-        var style = doc.Styles["Normal"];
+        var style = doc.Styles["Normal"]!;
         style.Font.Name = "ErpSans";
         style.Font.Size = 9;
 

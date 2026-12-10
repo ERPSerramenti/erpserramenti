@@ -137,10 +137,10 @@ public partial class OpeningsViewModel : ViewModelBase, ILoadablePage
         get
         {
             var parts = new List<string>();
-            parts.Add(ToDisplay(movement));
-            parts.Add($"cerniere a {ToDisplay(hingeSide).ToLowerInvariant()}");
-            if (hasHandle)
-                parts.Add($"maniglia a {ToDisplay(handleSide).ToLowerInvariant()}");
+            parts.Add(ToDisplay(Movement));
+            parts.Add($"cerniere a {ToDisplay(HingeSide).ToLowerInvariant()}");
+            if (HasHandle)
+                parts.Add($"maniglia a {ToDisplay(HandleSide).ToLowerInvariant()}");
             else
                 parts.Add("senza maniglia");
             return string.Join(", ", parts);
@@ -187,7 +187,7 @@ public partial class OpeningsViewModel : ViewModelBase, ILoadablePage
         try
         {
             ErrorMessage = null;
-            var list = await service.ListAsync(showInactive, CancellationToken.None);
+            var list = await service.ListAsync(ShowInactive, CancellationToken.None);
             Items.Clear();
             foreach (var item in list)
                 Items.Add(item);
@@ -227,20 +227,20 @@ public partial class OpeningsViewModel : ViewModelBase, ILoadablePage
         {
             ErrorMessage = null;
             StatusMessage = null;
-            var handleSideValue = hasHandle ? handleSide : (SashSide?)null;
+            var handleSideValue = HasHandle ? HandleSide : (SashSide?)null;
 
             Opening saved;
-            if (isEditingExisting && selectedItem is not null)
+            if (IsEditingExisting && SelectedItem is not null)
             {
                 saved = await service.UpdateAsync(
-                    selectedItem.Id, code, name, category, movement,
-                    hasHandle, handleSideValue, hingeSide, CancellationToken.None);
+                    SelectedItem.Id, Code, Name, Category, Movement,
+                    HasHandle, handleSideValue, HingeSide, CancellationToken.None);
             }
             else
             {
                 saved = await service.CreateAsync(
-                    code, name, category, movement,
-                    hasHandle, handleSideValue, hingeSide, CancellationToken.None);
+                    Code, Name, Category, Movement,
+                    HasHandle, handleSideValue, HingeSide, CancellationToken.None);
             }
 
             await LoadAsync();
@@ -263,16 +263,16 @@ public partial class OpeningsViewModel : ViewModelBase, ILoadablePage
     [RelayCommand]
     private async Task ToggleActiveAsync()
     {
-        if (selectedItem is null) return;
+        if (SelectedItem is not { } item) return;
 
         try
         {
             ErrorMessage = null;
             StatusMessage = null;
-            await service.SetActiveAsync(selectedItem.Id, !selectedItem.IsActive, CancellationToken.None);
+            await service.SetActiveAsync(item.Id, !item.IsActive, CancellationToken.None);
             await LoadAsync();
-            SelectedItem = Items.FirstOrDefault(i => i.Id == selectedItem.Id);
-            StatusMessage = selectedItem.IsActive
+            SelectedItem = Items.FirstOrDefault(i => i.Id == item.Id);
+            StatusMessage = SelectedItem?.IsActive ?? !item.IsActive
                 ? "Apertura attivata."
                 : "Apertura disattivata.";
         }
@@ -292,13 +292,13 @@ public partial class OpeningsViewModel : ViewModelBase, ILoadablePage
     [RelayCommand]
     private async Task DeleteAsync()
     {
-        if (selectedItem is null) return;
+        if (SelectedItem is null) return;
 
         try
         {
             ErrorMessage = null;
             StatusMessage = null;
-            await service.DeleteAsync(selectedItem.Id, CancellationToken.None);
+            await service.DeleteAsync(SelectedItem.Id, CancellationToken.None);
             await LoadAsync();
             SelectedItem = null;
             StatusMessage = "Apertura eliminata.";

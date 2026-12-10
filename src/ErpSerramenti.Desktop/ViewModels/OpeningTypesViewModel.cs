@@ -215,9 +215,9 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
             if (!IsEditingExisting)
             {
                 var created = await service.CreateAsync(
-                    code, name, category,
-                    (int)(minWidthMm ?? 300), (int)(maxWidthMm ?? 3000),
-                    (int)(minHeightMm ?? 300), (int)(maxHeightMm ?? 3000),
+                    Code, Name, Category,
+                    (int)(MinWidthMm ?? 300), (int)(MaxWidthMm ?? 3000),
+                    (int)(MinHeightMm ?? 300), (int)(MaxHeightMm ?? 3000),
                     CancellationToken.None);
                 typeId = created.Id;
             }
@@ -227,9 +227,9 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
             }
 
             await service.UpdateAsync(
-                typeId, code, name, category,
-                (int)(minWidthMm ?? 300), (int)(maxWidthMm ?? 3000),
-                (int)(minHeightMm ?? 300), (int)(maxHeightMm ?? 3000),
+                typeId, Code, Name, Category,
+                (int)(MinWidthMm ?? 300), (int)(MaxWidthMm ?? 3000),
+                (int)(MinHeightMm ?? 300), (int)(MaxHeightMm ?? 3000),
                 SelectedGlass?.Id,
                 CancellationToken.None);
 
