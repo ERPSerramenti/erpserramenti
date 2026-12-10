@@ -5,6 +5,7 @@ ERP multi-postazione per serramentisti: produttori di finestre e porte.
 Il progetto nasce per gestire l'intero flusso produttivo: dall'importazione dei profili dei produttori (DXF/DWG), al calcolo della distinta base a partire dalle misure esterne del telaio, fino alla valutazione dei costi dei materiali. I listini tabellari con maggiorazioni (colori, accessori, opzioni) alimentano preventivi e ordini. Fasi successive includeranno l'ottimizzazione del taglio su barre da 6 m e l'export verso le macchine (troncatrici, saldatrici).
 
 > **Stato:** in sviluppo iniziale (fase 0, fondamenta). Nessuna funzione è ancora utilizzabile.
+> Se avete richieste, chiedetemi con un messaggio a erpserramenti@proton.me
 
 ## Tecnologie
 
