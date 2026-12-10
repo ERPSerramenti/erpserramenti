@@ -154,6 +154,23 @@
                            Minimum="1"
                            Maximum="10000" />
 
+            <!-- Altezza maniglia -->
+            <TextBlock Grid.Row="13" Grid.Column="0" Text="Altezza maniglia mm" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="13" Grid.Column="1" Spacing="2">
+                <ComboBox HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding HandleHeights}"
+                          SelectedItem="{Binding SelectedHandleHeight, Mode=TwoWay}"
+                          PlaceholderText="Nessuna altezza disponibile">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="x:Decimal">
+                            <TextBlock Text="{Binding StringFormat='{}{0:0} mm'}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="{Binding HandleHeightHint}" Foreground="Gray" FontSize="12" TextWrapping="Wrap"
+                           IsVisible="{Binding HandleHeightHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
             <!-- Quantità -->
             <TextBlock Grid.Row="14" Grid.Column="0" Text="Quantità" VerticalAlignment="Center" />
             <NumericUpDown Grid.Row="14" Grid.Column="1"

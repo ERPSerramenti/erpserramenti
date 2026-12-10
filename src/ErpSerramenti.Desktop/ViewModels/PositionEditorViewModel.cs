@@ -176,6 +176,13 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         OpeningService openingService)
     {
         this.openingService = openingService;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SelectedOpeningType) or nameof(SelectedHardwareSheet)
+                or nameof(WidthMm) or nameof(HeightMm) or nameof(FrameProfile) or nameof(SashProfile)
+                or nameof(MullionProfile) or nameof(Mirrored))
+                RefreshHandleHeights();
+        };
         this.hardwareSheetService = hardwareSheetService;
         this.openingTypeService = openingTypeService;
         this.profileSystemService = profileSystemService;
@@ -384,6 +391,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         {
             OpeningTypeId = SelectedOpeningType.Id,
             Mirrored = Mirrored,
+            HandleHeightMm = SelectedHandleHeight,
             SystemId = SelectedSystem.Id,
             WidthMm = (int)WidthMm,
             HeightMm = (int)HeightMm,

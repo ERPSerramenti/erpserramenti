@@ -13,6 +13,9 @@ public sealed record PositionConfiguration
     /// <summary>True se la tipologia è specchiata (le tipologie sono disegnate destre: specchiata = sinistra).</summary>
     public bool Mirrored { get; init; }
 
+    /// <summary>Altezza maniglia scelta in mm (dagli articoli della scheda ferramenta), null se non scelta.</summary>
+    public decimal? HandleHeightMm { get; init; }
+
     /// <summary>Identificatore del sistema.</summary>
     public int SystemId { get; init; }
 

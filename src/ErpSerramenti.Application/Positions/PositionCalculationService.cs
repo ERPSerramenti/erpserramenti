@@ -131,7 +131,13 @@ public sealed class PositionCalculationService
             {
                 foreach (var sashPart in bom.Geometry.Sashes)
                 {
-                    var items = hardwareSheet.ItemsFor(sashPart.OpeningId);
+                    // Con un'altezza maniglia scelta si tengono solo gli articoli di quell'altezza
+                    // (quelli senza altezza maniglia valgono sempre).
+                    var items = hardwareSheet.ItemsFor(sashPart.OpeningId)
+                        .Where(i => request.HandleHeightMm is null || i.HandleHeightMm is null || i.HandleHeightMm == request.HandleHeightMm)
+                        .ToList();
+                    if (sashPart.HasHandle && request.HandleHeightMm > sashPart.Rect.Height)
+                        warnings.Add($"L'altezza maniglia {request.HandleHeightMm:0} mm supera l'altezza dell'anta {sashPart.Index} ({sashPart.Rect.Height:0} mm).");
                     if (items.Count == 0)
                         warnings.Add($"La scheda ferramenta {hardwareSheet.Code} non contiene articoli per l'apertura {openingInfos[sashPart.OpeningId].Name}.");
                     hardwareItems.AddRange(items);

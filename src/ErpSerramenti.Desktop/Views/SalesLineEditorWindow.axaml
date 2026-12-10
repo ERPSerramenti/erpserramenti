@@ -30,6 +30,7 @@
                     <!-- Disegno -->
                     <ctl:WindowDrawing Grid.Row="0"
                                        Geometry="{Binding DrawingGeometry}"
+                                       HandleHeightMm="{Binding DrawingHandleHeightMm}"
                                        SashFaceMm="{Binding SashFaceMm}"
                                        IsVisible="{Binding IsConfigured}" />
 

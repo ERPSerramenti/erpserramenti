@@ -72,6 +72,11 @@ public partial class PositionEditorViewModel
 
         Description = description;
 
+        // L'altezza maniglia va per ultima: le altezze disponibili dipendono da misure, profili e scheda.
+        RefreshHandleHeights();
+        if (configuration.HandleHeightMm is decimal handleHeight && HandleHeights.Contains(handleHeight))
+            SelectedHandleHeight = handleHeight;
+
         if (missingRequired)
             ErrorMessage = "Alcuni elementi della configurazione non esistono più o sono disattivati: controlla i campi vuoti.";
     }

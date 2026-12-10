@@ -17,6 +17,7 @@ namespace ErpSerramenti.Application.Positions;
 /// <param name="AccessoryIds">Identificativi degli accessori selezionati.</param>
 /// <param name="Date">Data di riferimento per i costi.</param>
 /// <param name="Mirrored">True per specchiare la tipologia (da destra a sinistra).</param>
+/// <param name="HandleHeightMm">Altezza maniglia scelta in mm (null = nessuna scelta).</param>
 public sealed record PositionRequest(
     int OpeningTypeId,
     int SystemId,
@@ -32,4 +33,5 @@ public sealed record PositionRequest(
     IReadOnlyList<int> AccessoryIds,
     DateOnly Date,
     int? HardwareSheetId = null,
-    bool Mirrored = false);
+    bool Mirrored = false,
+    decimal? HandleHeightMm = null);

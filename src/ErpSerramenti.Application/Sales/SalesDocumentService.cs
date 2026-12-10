@@ -456,7 +456,8 @@ public sealed class SalesDocumentService
                 c.AccessoryIds,
                 doc.Date,
                 c.HardwareSheetId,
-                c.Mirrored),
+                c.Mirrored,
+                c.HandleHeightMm),
             ct);
 
         var unitCost = calc.MaterialCost;

@@ -77,6 +77,10 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
     [ObservableProperty]
     private ErpSerramenti.Calc.Bom.WindowGeometry? drawingGeometry;
 
+    /// <summary>Altezza maniglia per il disegno (null = a metà anta).</summary>
+    [ObservableProperty]
+    private double? drawingHandleHeightMm;
+
     [ObservableProperty]
     private double sashFaceMm = 80;
 
@@ -181,6 +185,7 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
     private void UpdateDrawing()
     {
         SashFaceMm = (double)(Editor.SashProfile?.Dimensions.FaceWidth ?? 75m);
+        DrawingHandleHeightMm = (double?)Editor.SelectedHandleHeight;
         DrawingGeometry = ErpSerramenti.Desktop.Drawing.GeometryPreview.Build(
             Editor.SelectedOpeningType?.Layout,
             Editor.Openings,

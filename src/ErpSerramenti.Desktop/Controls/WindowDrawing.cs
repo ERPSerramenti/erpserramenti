@@ -26,6 +26,13 @@ public class WindowDrawing : Control
     /// <summary>
     /// Geometria della finestra in millimetri.
     /// </summary>
+    /// <summary>Altezza maniglia in mm dal basso dell'anta (null = a metà anta).</summary>
+    public static readonly StyledProperty<double?> HandleHeightMmProperty =
+        AvaloniaProperty.Register<WindowDrawing, double?>(nameof(HandleHeightMm));
+
+    /// <summary>Altezza maniglia in mm dal basso dell'anta.</summary>
+    public double? HandleHeightMm { get => GetValue(HandleHeightMmProperty); set => SetValue(HandleHeightMmProperty, value); }
+
     public static readonly StyledProperty<WindowGeometry?> GeometryProperty =
         AvaloniaProperty.Register<WindowDrawing, WindowGeometry?>(nameof(Geometry));
 
@@ -96,7 +103,8 @@ public class WindowDrawing : Control
             GeometryProperty,
             SelectedZonePathProperty,
             IsZoneSelectionEnabledProperty,
-            SashFaceMmProperty);
+            SashFaceMmProperty,
+            HandleHeightMmProperty);
     }
 
     /// <inheritdoc />
@@ -194,7 +202,7 @@ public class WindowDrawing : Control
                 // Maniglia
                 if (sash.HasHandle && sash.HandleSide.HasValue)
                 {
-                    DrawHandle(ctx, sashRect, sash.HandleSide.Value);
+                    DrawHandle(ctx, sashRect, glassRect, sash.HandleSide.Value, scale);
                 }
 
                 // Numero anta
@@ -398,27 +406,31 @@ public class WindowDrawing : Control
         ctx.DrawLine(pen, new Point(endX, midY), new Point(endX + dx, midY + dy));
     }
 
-    private static void DrawHandle(DrawingContext ctx, Rect sashRect, SashSide handleSide)
+    /// <summary>
+    /// Disegna la maniglia al centro della fascia del profilo anta.
+    /// Se è nota l'altezza maniglia (dal basso dell'anta) la usa, altrimenti la mette a metà.
+    /// </summary>
+    private void DrawHandle(DrawingContext ctx, Rect sashRect, Rect glassRect, SashSide handleSide, double scale)
     {
         var brush = new SolidColorBrush(Color.Parse("#3A3A3A"));
+        double midY = sashRect.Top + sashRect.Height / 2.0;
+        if (HandleHeightMm is double h && h > 0)
+            midY = Math.Clamp(sashRect.Bottom - h * scale, glassRect.Top + 9, glassRect.Bottom - 9);
+        double midX = sashRect.Left + sashRect.Width / 2.0;
 
         switch (handleSide)
         {
             case SashSide.Left:
-                var rectL = new Rect(sashRect.Left + 2, sashRect.Top + sashRect.Height / 2.0 - 9, 4, 18);
-                ctx.DrawRectangle(brush, null, rectL);
+                ctx.DrawRectangle(brush, null, new Rect((sashRect.Left + glassRect.Left) / 2.0 - 2, midY - 9, 4, 18));
                 break;
             case SashSide.Right:
-                var rectR = new Rect(sashRect.Right - 6, sashRect.Top + sashRect.Height / 2.0 - 9, 4, 18);
-                ctx.DrawRectangle(brush, null, rectR);
+                ctx.DrawRectangle(brush, null, new Rect((sashRect.Right + glassRect.Right) / 2.0 - 2, midY - 9, 4, 18));
                 break;
             case SashSide.Top:
-                var rectT = new Rect(sashRect.Left + sashRect.Width / 2.0 - 9, sashRect.Top + 2, 18, 4);
-                ctx.DrawRectangle(brush, null, rectT);
+                ctx.DrawRectangle(brush, null, new Rect(midX - 9, (sashRect.Top + glassRect.Top) / 2.0 - 2, 18, 4));
                 break;
             case SashSide.Bottom:
-                var rectB = new Rect(sashRect.Left + sashRect.Width / 2.0 - 9, sashRect.Bottom - 6, 18, 4);
-                ctx.DrawRectangle(brush, null, rectB);
+                ctx.DrawRectangle(brush, null, new Rect(midX - 9, (sashRect.Bottom + glassRect.Bottom) / 2.0 - 2, 18, 4));
                 break;
         }
     }

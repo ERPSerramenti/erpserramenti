@@ -266,4 +266,50 @@ public async Task Calculate_WithHardwareSheet_AddsHardwareCost()
     Assert.DoesNotContain(calcResult.Warnings,
         w => w.Contains("Ferramenta non calcolata", StringComparison.OrdinalIgnoreCase));
 }
+
+[Fact]
+public async Task Calculate_WithHandleHeight_KeepsOnlyMatchingArticles()
+{
+    var seed = await SeedAsync();
+    var ct = CancellationToken.None;
+
+    await using (var ctx = _db.CreateContext())
+    {
+        var sheetService = new HardwareSheetService(
+            new HardwareSheetRepository(ctx), new OpeningRepository(ctx));
+        var sheet = await sheetService.CreateAsync("WK1", "Winkhaus", null, ct);
+
+        var csv = "Apertura;Anta;Codice;Lato;Riferimento;Posizione;Sede;AltezzaManiglia;Costo\r\n" +
+                  "DK destra;1;CREM-A;Maniglia;Sotto;0;Anta;500;18,50\r\n" +
+                  "DK destra;1;CREM-B;Maniglia;Sotto;0;Anta;700;20,00\r\n" +
+                  "DK destra;;CERN;Cerniere;Sopra;150;Telaio;;6,20\r\n";
+        var result = await sheetService.ImportCsvAsync(sheet.Id, csv, null, ct);
+        Assert.Empty(result.Errors);
+    }
+
+    var service = CreateService();
+    var request = new PositionRequest(
+        OpeningTypeId: seed.OpeningTypeId,
+        SystemId: seed.SystemId,
+        WidthMm: 1000,
+        HeightMm: 1400,
+        FrameProfileId: seed.FrameProfileId,
+        SashProfileId: seed.SashProfileId,
+        GlazingBeadProfileId: seed.BeadProfileId,
+        MullionProfileId: null,
+        GlassId: seed.GlassId,
+        FinishId: null,
+        SelectedOptionValueIds: [],
+        AccessoryIds: [],
+        Date: new DateOnly(2026, 6, 1),
+        HandleHeightMm: 700m);
+
+    var calcResult = await service.CalculateAsync(request, ct);
+
+    var hardwareLines = calcResult.CostLines.Where(l => l.Kind == "Ferramenta").ToList();
+    Assert.Equal(2, hardwareLines.Count);
+    Assert.Equal(26.20m, hardwareLines.Sum(l => l.Total));
+    Assert.DoesNotContain(calcResult.Warnings,
+        w => w.Contains("Ferramenta non calcolata", StringComparison.OrdinalIgnoreCase));
+}
 }
