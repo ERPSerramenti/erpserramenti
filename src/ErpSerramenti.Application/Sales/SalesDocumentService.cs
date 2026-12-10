@@ -388,6 +388,21 @@ public sealed class SalesDocumentService
     {
         var quote = await GetOrThrowAsync(quoteId, ct);
 
+        if (quote.Kind != SalesDocumentKind.Quote)
+            throw new DomainException("Il documento di origine deve essere un preventivo.");
+
+        // Un preventivo diventa ordine una volta sola (gli ordini annullati non contano).
+        var existing = (await documents.ListAsync(SalesDocumentKind.Order, ct))
+            .FirstOrDefault(o => o.SourceDocumentId == quote.Id && o.Status != SalesDocumentStatus.Cancelled);
+        if (existing is not null)
+            throw new DomainException($"Da questo preventivo è già stato creato l'ordine {existing.DisplayNumber}.");
+
+        // Trasformarlo in ordine vuol dire che il cliente l'ha accettato: se serve lo emette e lo accetta.
+        if (quote.Status == SalesDocumentStatus.Draft)
+            quote.Issue();
+        if (quote.Status == SalesDocumentStatus.Issued)
+            quote.Accept();
+
         var date = DateOnly.FromDateTime(clock.Now.LocalDateTime);
         var number = await documents.NextNumberAsync(SalesDocumentKind.Order, date.Year, ct);
 

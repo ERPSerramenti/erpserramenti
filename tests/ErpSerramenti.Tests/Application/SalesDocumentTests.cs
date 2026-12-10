@@ -330,4 +330,24 @@ public sealed class SalesDocumentTests : IDisposable
         Assert.Empty(report.Profiles);
         Assert.Contains(report.Warnings, w => w.Contains("non ha posizioni"));
     }
+
+    [Fact]
+    public async Task Service_DraftQuoteBecomesOrder_OnlyOnce()
+    {
+        var (customerId, priceListId) = await SeedAsync(ct);
+
+        using var ctx = _db.CreateContext();
+        var service = CreateService(ctx);
+        var quote = await service.CreateAsync(SalesDocumentKind.Quote, customerId, priceListId, new DateOnly(2026, 4, 1), ct);
+        await service.AddFreeLineAsync(quote.Id, "Finestra", 2, 500m, 300m, ct);
+
+        var order = await service.CreateOrderFromQuoteAsync(quote.Id, ct);
+
+        Assert.Equal(SalesDocumentKind.Order, order.Kind);
+        Assert.Equal(SalesDocumentStatus.Accepted, quote.Status);
+        Assert.Equal(2, order.Lines[0].Quantity);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() => service.CreateOrderFromQuoteAsync(quote.Id, ct));
+        Assert.Contains(order.DisplayNumber, ex.Message);
+    }
 }

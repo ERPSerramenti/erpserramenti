@@ -221,8 +221,12 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
 
     partial void OnFilterIndexChanged(int value) => _ = LoadAsync();
 
+    /// <summary>Vero se il documento selezionato è un preventivo (si può trasformare in ordine).</summary>
+    public bool IsQuoteSelected => SelectedDocument?.Kind == SalesDocumentKind.Quote;
+
     partial void OnSelectedDocumentChanged(SalesDocument? value)
     {
+        OnPropertyChanged(nameof(IsQuoteSelected));
         RebuildLineRows();
         SyncSelectedRow();
         if (value is not null)
@@ -565,6 +569,7 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
             await LoadAsync();
             SelectedDocument = Items.FirstOrDefault(i => i.Id == order.Id);
             ErrorMessage = null;
+            Warnings = $"Creato l'ordine {order.DisplayNumber}: lo trovi anche in Produzione.";
         }
         catch (DomainException ex)
         {
