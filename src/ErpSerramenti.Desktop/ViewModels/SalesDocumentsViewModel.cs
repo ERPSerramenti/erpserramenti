@@ -224,9 +224,21 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     /// <summary>Vero se il documento selezionato è un preventivo (si può trasformare in ordine).</summary>
     public bool IsQuoteSelected => SelectedDocument?.Kind == SalesDocumentKind.Quote;
 
+    /// <summary>Spiega perché il documento selezionato non si può modificare (null se è in bozza).</summary>
+    public string? LockedHint => SelectedDocument switch
+    {
+        null => null,
+        { Status: SalesDocumentStatus.Draft } => null,
+        { Status: SalesDocumentStatus.Cancelled } => "Documento annullato: non si può modificare.",
+        { Kind: SalesDocumentKind.Quote, Status: SalesDocumentStatus.Accepted } =>
+            "Preventivo accettato: per modificarlo premi \"Riapri\". Se è già diventato un ordine, modifica l'ordine.",
+        var d => $"Documento {SalesDocument.StatusLabel(d.Status)}: per modificarlo premi \"Riapri\"."
+    };
+
     partial void OnSelectedDocumentChanged(SalesDocument? value)
     {
         OnPropertyChanged(nameof(IsQuoteSelected));
+        OnPropertyChanged(nameof(LockedHint));
         RebuildLineRows();
         SyncSelectedRow();
         if (value is not null)

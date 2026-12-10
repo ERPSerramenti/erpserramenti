@@ -275,8 +275,9 @@ public class SalesDocument : Entity
     /// <exception cref="DomainException">Se il documento non è emesso o rifiutato.</exception>
     public void Reopen()
     {
-        if (Status != SalesDocumentStatus.Issued && Status != SalesDocumentStatus.Rejected)
-            throw new DomainException("Il documento può essere riaperto solo se emesso o rifiutato.");
+        if (Status != SalesDocumentStatus.Issued && Status != SalesDocumentStatus.Rejected
+            && Status != SalesDocumentStatus.Accepted)
+            throw new DomainException("Il documento può essere riaperto solo se emesso, accettato o rifiutato.");
         Status = SalesDocumentStatus.Draft;
     }
 
@@ -317,9 +318,26 @@ public class SalesDocument : Entity
 
     private void EnsureDraft()
     {
-        if (Status != SalesDocumentStatus.Draft)
-            throw new DomainException("Il documento non è modificabile.");
+        if (Status == SalesDocumentStatus.Draft)
+            return;
+
+        throw new DomainException(Status switch
+        {
+            SalesDocumentStatus.Cancelled => "Il documento è annullato e non si può modificare.",
+            _ => $"Il documento è {StatusLabel(Status)}: premi \"Riapri\" per rimetterlo in bozza e modificarlo."
+        });
     }
+
+    /// <summary>Nome dello stato come si legge nei messaggi.</summary>
+    public static string StatusLabel(SalesDocumentStatus status) => status switch
+    {
+        SalesDocumentStatus.Draft => "in bozza",
+        SalesDocumentStatus.Issued => "emesso",
+        SalesDocumentStatus.Accepted => "accettato",
+        SalesDocumentStatus.Rejected => "rifiutato",
+        SalesDocumentStatus.Cancelled => "annullato",
+        _ => status.ToString()
+    };
 
     private SalesDocumentLine FindLine(int lineId)
     {

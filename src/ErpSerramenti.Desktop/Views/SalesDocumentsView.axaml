@@ -377,6 +377,11 @@
 
                 <!-- ─────────── d) Avvisi ed errori ─────────── -->
                 <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding LockedHint}"
+                               Foreground="#4A9EDB"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding LockedHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Text="{Binding Warnings}"
                                Foreground="#D9A400"
                                TextWrapping="Wrap"

@@ -349,4 +349,30 @@ public sealed class SalesDocumentTests : IDisposable
         var ex = await Assert.ThrowsAsync<DomainException>(() => service.CreateOrderFromQuoteAsync(quote.Id, ct));
         Assert.Contains(order.DisplayNumber, ex.Message);
     }
+
+    [Fact]
+    public async Task Service_LockedQuote_ExplainsHowToEdit()
+    {
+        var (customerId, priceListId) = await SeedAsync(ct);
+
+        using var ctx = _db.CreateContext();
+        var service = CreateService(ctx);
+        var quote = await service.CreateAsync(SalesDocumentKind.Quote, customerId, priceListId, new DateOnly(2026, 4, 1), ct);
+        await service.AddFreeLineAsync(quote.Id, "Finestra", 1, 500m, 300m, ct);
+        await service.IssueAsync(quote.Id, ct);
+
+        // Emesso: il messaggio dice di premere Riapri
+        var ex = await Assert.ThrowsAsync<DomainException>(() => service.AddFreeLineAsync(quote.Id, "Altra", 1, 1m, 1m, ct));
+        Assert.Contains("Riapri", ex.Message);
+
+        // Accettato ma senza ordine: si può riaprire
+        await service.AcceptAsync(quote.Id, ct);
+        await service.ReopenAsync(quote.Id, ct);
+        Assert.Equal(SalesDocumentStatus.Draft, quote.Status);
+
+        // Diventato ordine: non si riapre, le modifiche vanno sull'ordine
+        var order = await service.CreateOrderFromQuoteAsync(quote.Id, ct);
+        var ex2 = await Assert.ThrowsAsync<DomainException>(() => service.ReopenAsync(quote.Id, ct));
+        Assert.Contains(order.DisplayNumber, ex2.Message);
+    }
 }

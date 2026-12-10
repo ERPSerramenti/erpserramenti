@@ -372,6 +372,15 @@ public sealed class SalesDocumentService
     {
         var document = await GetOrThrowAsync(id, ct);
 
+        // Un preventivo già diventato ordine non si riapre: le modifiche vanno sull'ordine.
+        if (document.Kind == SalesDocumentKind.Quote)
+        {
+            var order = (await documents.ListAsync(SalesDocumentKind.Order, ct))
+                .FirstOrDefault(o => o.SourceDocumentId == document.Id && o.Status != SalesDocumentStatus.Cancelled);
+            if (order is not null)
+                throw new DomainException($"Questo preventivo è già diventato l'ordine {order.DisplayNumber}: le modifiche vanno fatte sull'ordine.");
+        }
+
         document.Reopen();
 
         await documents.SaveChangesAsync(ct);
