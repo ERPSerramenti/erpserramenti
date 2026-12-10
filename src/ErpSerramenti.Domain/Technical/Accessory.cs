@@ -18,7 +18,7 @@ public class Accessory : Entity
     /// <summary>Modalità di calcolo della quantità.</summary>
     public QuantityMode QuantityMode { get; private set; }
 
-    /// <summary>Quantità fissa (usata quando QuantityMode è Fixed).</summary>
+    /// <summary>Quantità fissa (usata quando QuantityMode è Fixed o PerSash).</summary>
     public decimal FixedQuantity { get; private set; }
 
     /// <summary>Identificatore dell'articolo di costo collegato (opzionale).</summary>
@@ -26,6 +26,15 @@ public class Accessory : Entity
 
     /// <summary>Indica se l'accessorio è attivo.</summary>
     public bool IsActive { get; private set; }
+
+    /// <summary>Correzione sulla larghezza della finestra in millimetri (es. +10).</summary>
+    public decimal WidthCorrectionMm { get; private set; }
+
+    /// <summary>Correzione sull'altezza della finestra in millimetri (es. +10).</summary>
+    public decimal HeightCorrectionMm { get; private set; }
+
+    /// <summary>Profondità dell'accessorio in millimetri (es. davanzale da 250 mm).</summary>
+    public decimal? DepthMm { get; private set; }
 
     /// <summary>Costruttore privato per EF Core.</summary>
     private Accessory() { }
@@ -55,15 +64,15 @@ public class Accessory : Entity
     public void Update(string code, string name, AccessoryCategory category)
     {
         if (string.IsNullOrWhiteSpace(code))
-            throw new Domain.Common.DomainException("Il codice dell'accessorio è obbligatorio.");
+            throw new DomainException("Il codice dell'accessorio è obbligatorio.");
         code = code.Trim().ToUpperInvariant();
         if (code.Length > 20)
-            throw new Domain.Common.DomainException("Il codice dell'accessorio non può superare 20 caratteri.");
+            throw new DomainException("Il codice dell'accessorio non può superare 20 caratteri.");
         if (string.IsNullOrWhiteSpace(name))
-            throw new Domain.Common.DomainException("Il nome dell'accessorio è obbligatorio.");
+            throw new DomainException("Il nome dell'accessorio è obbligatorio.");
         name = name.Trim();
         if (name.Length > 100)
-            throw new Domain.Common.DomainException("Il nome dell'accessorio non può superare 100 caratteri.");
+            throw new DomainException("Il nome dell'accessorio non può superare 100 caratteri.");
         Code = code;
         Name = name;
         Category = category;
@@ -73,12 +82,12 @@ public class Accessory : Entity
     /// Imposta la modalità di calcolo della quantità.
     /// </summary>
     /// <param name="mode">Modalità di calcolo.</param>
-    /// <param name="fixedQuantity">Quantità fissa (richiesta solo se mode è Fixed, deve essere positiva).</param>
-    /// <exception cref="Domain.Common.DomainException">Se la modalità è Fixed e la quantità non è positiva.</exception>
+    /// <param name="fixedQuantity">Quantità fissa (richiesta se mode è Fixed o PerSash, deve essere positiva).</param>
+    /// <exception cref="Domain.Common.DomainException">Se la modalità è Fixed o PerSash e la quantità non è positiva.</exception>
     public void SetQuantity(QuantityMode mode, decimal fixedQuantity)
     {
-        if (mode == QuantityMode.Fixed && fixedQuantity <= 0)
-            throw new Domain.Common.DomainException("La quantità fissa deve essere maggiore di zero.");
+        if ((mode == QuantityMode.Fixed || mode == QuantityMode.PerSash) && fixedQuantity <= 0)
+            throw new DomainException("La quantità fissa deve essere maggiore di zero.");
         QuantityMode = mode;
         FixedQuantity = fixedQuantity;
     }
@@ -90,6 +99,42 @@ public class Accessory : Entity
     public void SetArticle(int? articleId)
     {
         ArticleId = articleId;
+    }
+
+    /// <summary>
+    /// Imposta le correzioni dimensionali e la profondità dell'accessorio.
+    /// </summary>
+    /// <param name="widthCorrectionMm">Correzione sulla larghezza della finestra in millimetri (tra -500 e +500).</param>
+    /// <param name="heightCorrectionMm">Correzione sull'altezza della finestra in millimetri (tra -500 e +500).</param>
+    /// <param name="depthMm">Profondità dell'accessorio in millimetri (null, oppure tra 1 e 2000).</param>
+    /// <exception cref="Domain.Common.DomainException">Se le correzioni o la profondità non sono valide.</exception>
+    public void SetDimensions(decimal widthCorrectionMm, decimal heightCorrectionMm, decimal? depthMm)
+    {
+        if (widthCorrectionMm < -500m || widthCorrectionMm > 500m)
+            throw new DomainException("La correzione di misura deve essere tra -500 e +500 mm.");
+        if (heightCorrectionMm < -500m || heightCorrectionMm > 500m)
+            throw new DomainException("La correzione di misura deve essere tra -500 e +500 mm.");
+        if (depthMm.HasValue && (depthMm.Value <= 0m || depthMm.Value > 2000m))
+            throw new DomainException("La profondità deve essere tra 1 e 2000 mm.");
+        WidthCorrectionMm = widthCorrectionMm;
+        HeightCorrectionMm = heightCorrectionMm;
+        DepthMm = depthMm;
+    }
+
+    /// <summary>
+    /// Calcola le misure dell'accessorio applicando le correzioni alle dimensioni della finestra.
+    /// </summary>
+    /// <param name="widthMm">Larghezza della finestra in millimetri.</param>
+    /// <param name="heightMm">Altezza della finestra in millimetri.</param>
+    /// <returns>Le misure dell'accessorio calcolate.</returns>
+    /// <exception cref="Domain.Common.DomainException">Se con le correzioni la misura risulta zero o negativa.</exception>
+    public AccessorySize SizeFor(int widthMm, int heightMm)
+    {
+        decimal w = widthMm + WidthCorrectionMm;
+        decimal h = heightMm + HeightCorrectionMm;
+        if (w <= 0m || h <= 0m)
+            throw new DomainException("Con le correzioni impostate la misura dell'accessorio diventa zero o negativa.");
+        return new AccessorySize(w, h, DepthMm);
     }
 
     /// <summary>
@@ -113,17 +158,20 @@ public class Accessory : Entity
     /// </summary>
     /// <param name="widthMm">Larghezza in millimetri.</param>
     /// <param name="heightMm">Altezza in millimetri.</param>
+    /// <param name="sashCount">Numero di ante (usato solo con QuantityMode.PerSash).</param>
     /// <returns>La quantità calcolata, arrotondata a 4 decimali.</returns>
-    public decimal QuantityFor(int widthMm, int heightMm)
+    public decimal QuantityFor(int widthMm, int heightMm, int sashCount = 0)
     {
+        AccessorySize size = SizeFor(widthMm, heightMm);
         decimal result = QuantityMode switch
         {
             QuantityMode.Fixed => FixedQuantity,
-            QuantityMode.PerimeterMeters => 2m * (widthMm + heightMm) / 1000m,
-            QuantityMode.WidthMeters => widthMm / 1000m,
-            QuantityMode.HeightMeters => heightMm / 1000m,
-            QuantityMode.AreaSquareMeters => (decimal)widthMm * heightMm / 1_000_000m,
-            _ => throw new Domain.Common.DomainException("Modalità di quantità non riconosciuta.")
+            QuantityMode.PerimeterMeters => 2m * (size.WidthMm + size.HeightMm) / 1000m,
+            QuantityMode.WidthMeters => size.WidthMm / 1000m,
+            QuantityMode.HeightMeters => size.HeightMm / 1000m,
+            QuantityMode.AreaSquareMeters => size.WidthMm * size.HeightMm / 1_000_000m,
+            QuantityMode.PerSash => FixedQuantity * Math.Max(sashCount, 0),
+            _ => throw new DomainException("Modalità di quantità non riconosciuta.")
         };
 
         return Math.Round(result, 4, MidpointRounding.AwayFromZero);

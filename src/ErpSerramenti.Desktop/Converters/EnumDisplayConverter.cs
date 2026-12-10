@@ -139,7 +139,8 @@ public sealed class EnumDisplayConverter : IValueConverter
             (QuantityMode.PerimeterMeters, "Metri di perimetro"),
             (QuantityMode.WidthMeters, "Metri di larghezza"),
             (QuantityMode.HeightMeters, "Metri di altezza"),
-            (QuantityMode.AreaSquareMeters, "Metri quadri"));
+            (QuantityMode.AreaSquareMeters, "Metri quadri"),
+            (QuantityMode.PerSash, "Per anta"));
 
         Add<OpeningMovement>(
             (OpeningMovement.Fixed, "Fisso"),

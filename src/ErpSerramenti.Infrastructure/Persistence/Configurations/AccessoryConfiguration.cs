@@ -42,6 +42,15 @@ public sealed class AccessoryConfiguration : IEntityTypeConfiguration<Accessory>
         builder.Property(a => a.FixedQuantity)
             .HasPrecision(18, 4);
 
+        builder.Property(a => a.WidthCorrectionMm)
+            .HasPrecision(10, 2);
+
+        builder.Property(a => a.HeightCorrectionMm)
+            .HasPrecision(10, 2);
+
+        builder.Property(a => a.DepthMm)
+            .HasPrecision(10, 2);
+
         builder.Property(a => a.IsActive)
             .IsRequired();
 

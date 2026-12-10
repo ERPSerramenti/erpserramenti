@@ -46,10 +46,13 @@ public sealed class AccessoryService
     /// <param name="mode">Modalità di quantità.</param>
     /// <param name="fixedQuantity">Quantità fissa.</param>
     /// <param name="articleId">Identificativo dell'articolo collegato (opzionale).</param>
+    /// <param name="widthCorrectionMm">Correzione larghezza in millimetri.</param>
+    /// <param name="heightCorrectionMm">Correzione altezza in millimetri.</param>
+    /// <param name="depthMm">Profondità in millimetri (opzionale).</param>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>L'accessorio creato.</returns>
     /// <exception cref="DomainException">Se il codice è già in uso.</exception>
-    public async Task<Accessory> CreateAsync(string code, string name, AccessoryCategory category, QuantityMode mode, decimal fixedQuantity, int? articleId, CancellationToken ct)
+    public async Task<Accessory> CreateAsync(string code, string name, AccessoryCategory category, QuantityMode mode, decimal fixedQuantity, int? articleId, decimal widthCorrectionMm, decimal heightCorrectionMm, decimal? depthMm, CancellationToken ct)
     {
         var normalizedCode = code.Trim().ToUpperInvariant();
 
@@ -61,6 +64,7 @@ public sealed class AccessoryService
         var accessory = new Accessory(normalizedCode, name, category);
         accessory.SetQuantity(mode, fixedQuantity);
         accessory.SetArticle(articleId);
+        accessory.SetDimensions(widthCorrectionMm, heightCorrectionMm, depthMm);
 
         await repository.AddAsync(accessory, ct);
         await repository.SaveChangesAsync(ct);
@@ -78,10 +82,13 @@ public sealed class AccessoryService
     /// <param name="mode">Modalità di quantità.</param>
     /// <param name="fixedQuantity">Quantità fissa.</param>
     /// <param name="articleId">Identificativo dell'articolo collegato (opzionale).</param>
+    /// <param name="widthCorrectionMm">Correzione larghezza in millimetri.</param>
+    /// <param name="heightCorrectionMm">Correzione altezza in millimetri.</param>
+    /// <param name="depthMm">Profondità in millimetri (opzionale).</param>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>L'accessorio aggiornato.</returns>
     /// <exception cref="DomainException">Se l'accessorio non esiste o il codice è duplicato.</exception>
-    public async Task<Accessory> UpdateAsync(int id, string code, string name, AccessoryCategory category, QuantityMode mode, decimal fixedQuantity, int? articleId, CancellationToken ct)
+    public async Task<Accessory> UpdateAsync(int id, string code, string name, AccessoryCategory category, QuantityMode mode, decimal fixedQuantity, int? articleId, decimal widthCorrectionMm, decimal heightCorrectionMm, decimal? depthMm, CancellationToken ct)
     {
         var accessory = await repository.GetAsync(id, ct)
             ?? throw new DomainException("Accessorio non trovato.");
@@ -96,6 +103,7 @@ public sealed class AccessoryService
         accessory.Update(normalizedCode, name, category);
         accessory.SetQuantity(mode, fixedQuantity);
         accessory.SetArticle(articleId);
+        accessory.SetDimensions(widthCorrectionMm, heightCorrectionMm, depthMm);
 
         await repository.SaveChangesAsync(ct);
 

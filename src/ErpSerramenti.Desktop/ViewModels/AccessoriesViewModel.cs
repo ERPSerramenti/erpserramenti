@@ -101,17 +101,55 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
     private bool isEditingExisting;
 
     /// <summary>
+    /// Correzione larghezza in millimetri.
+    /// </summary>
+    [ObservableProperty]
+    private decimal? widthCorrectionMm;
+
+    /// <summary>
+    /// Correzione altezza in millimetri.
+    /// </summary>
+    [ObservableProperty]
+    private decimal? heightCorrectionMm;
+
+    /// <summary>
+    /// Profondità in millimetri (opzionale).
+    /// </summary>
+    [ObservableProperty]
+    private decimal? depthMm;
+
+    /// <summary>
     /// Testo di aiuto relativo alla modalità di quantità selezionata.
     /// </summary>
     public string QuantityModeHelp => SelectedQuantityMode switch
     {
         QuantityMode.Fixed => "Quantità fissa: viene usato il valore indicato nel campo \"Quantità fissa\".",
-        QuantityMode.PerimeterMeters => "Metri di perimetro: la quantità è il perimetro del serramento in metri (2×(larghezza+altezza)/1000).",
-        QuantityMode.WidthMeters => "Metri di larghezza: la quantità è la larghezza del serramento in metri (larghezza/1000).",
-        QuantityMode.HeightMeters => "Metri di altezza: la quantità è l'altezza del serramento in metri (altezza/1000).",
-        QuantityMode.AreaSquareMeters => "Metri quadrati: la quantità è l'area del serramento in mq (larghezza×altezza/1000000).",
+        QuantityMode.PerimeterMeters => "Metri di perimetro: la quantità è il perimetro dell'accessorio (misura finestra + correzioni) in metri (2×(larghezza+altezza)/1000).",
+        QuantityMode.WidthMeters => "Metri di larghezza: la quantità è la larghezza dell'accessorio (misura finestra + correzioni) in metri (larghezza/1000).",
+        QuantityMode.HeightMeters => "Metri di altezza: la quantità è l'altezza dell'accessorio (misura finestra + correzioni) in metri (altezza/1000).",
+        QuantityMode.AreaSquareMeters => "Metri quadrati: la quantità è l'area dell'accessorio (misura finestra + correzioni) in mq (larghezza×altezza/1000000).",
+        QuantityMode.PerSash => "Per anta: la quantità è il valore di \"Quantità fissa\" per ogni anta della tipologia (es. 1 = una per anta).",
         _ => string.Empty
     };
+
+    /// <summary>
+    /// Esempio di dimensione calcolata su una finestra di riferimento 1000 × 1400 mm.
+    /// </summary>
+    public string SizeExample
+    {
+        get
+        {
+            var w = 1000m + (WidthCorrectionMm ?? 0m);
+            var h = 1400m + (HeightCorrectionMm ?? 0m);
+            var text = $"Esempio su finestra 1000 × 1400: accessorio {w:0.#} × {h:0.#} mm";
+            if (DepthMm is > 0)
+            {
+                text += $" × {DepthMm.Value:0.#} mm di profondità";
+            }
+
+            return text;
+        }
+    }
 
     /// <summary>
     /// Costruttore del ViewModel accessori.
@@ -149,6 +187,12 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
 
     partial void OnSelectedQuantityModeChanged(QuantityMode value) => OnPropertyChanged(nameof(QuantityModeHelp));
 
+    partial void OnWidthCorrectionMmChanged(decimal? value) => OnPropertyChanged(nameof(SizeExample));
+
+    partial void OnHeightCorrectionMmChanged(decimal? value) => OnPropertyChanged(nameof(SizeExample));
+
+    partial void OnDepthMmChanged(decimal? value) => OnPropertyChanged(nameof(SizeExample));
+
     partial void OnSelectedItemChanged(Accessory? value)
     {
         if (value is not null)
@@ -158,6 +202,9 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
             SelectedCategory = value.Category;
             SelectedQuantityMode = value.QuantityMode;
             FixedQuantity = value.FixedQuantity;
+            WidthCorrectionMm = value.WidthCorrectionMm;
+            HeightCorrectionMm = value.HeightCorrectionMm;
+            DepthMm = value.DepthMm;
             SelectedArticle = value.ArticleId is not null
                 ? Articles.FirstOrDefault(a => a.Id == value.ArticleId)
                 : null;
@@ -180,6 +227,9 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
         SelectedCategory = AccessoryCategory.Other;
         SelectedQuantityMode = QuantityMode.Fixed;
         FixedQuantity = 1m;
+        WidthCorrectionMm = 0m;
+        HeightCorrectionMm = 0m;
+        DepthMm = null;
         SelectedArticle = null;
         SelectedItem = null;
         IsEditingExisting = false;
@@ -204,12 +254,14 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
         try
         {
             var articleId = SelectedArticle?.Id;
+            var depth = DepthMm is > 0 ? DepthMm : null;
 
             if (IsEditingExisting && SelectedItem is not null)
             {
                 await service.UpdateAsync(
                     SelectedItem.Id, Code, Name, SelectedCategory,
                     SelectedQuantityMode, FixedQuantity ?? 0m, articleId,
+                    WidthCorrectionMm ?? 0m, HeightCorrectionMm ?? 0m, depth,
                     CancellationToken.None);
             }
             else
@@ -217,6 +269,7 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
                 await service.CreateAsync(
                     Code, Name, SelectedCategory,
                     SelectedQuantityMode, FixedQuantity ?? 0m, articleId,
+                    WidthCorrectionMm ?? 0m, HeightCorrectionMm ?? 0m, depth,
                     CancellationToken.None);
             }
 

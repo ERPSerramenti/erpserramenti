@@ -14,5 +14,7 @@ public enum QuantityMode
     /// <summary>Metri di altezza.</summary>
     HeightMeters,
     /// <summary>Metri quadrati.</summary>
-    AreaSquareMeters
+    AreaSquareMeters,
+    /// <summary>Uno per ogni anta.</summary>
+    PerSash
 }

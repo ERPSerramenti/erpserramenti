@@ -211,8 +211,8 @@ public sealed class PositionPrintDetailBuilder
                     "Accessorio",
                     accessory.Code,
                     accessory.Name,
-                    string.Format(It, "{0:0.##} pz", accessory.QuantityFor(c.WidthMm, c.HeightMm)),
-                    ""));
+                    string.Format(It, "{0:0.##}", accessory.QuantityFor(c.WidthMm, c.HeightMm, openingType?.Layout.CountSashes() ?? 0)),
+                    AccessorySizeText(accessory, c.WidthMm, c.HeightMm)));
             }
         }
 
@@ -259,4 +259,20 @@ public sealed class PositionPrintDetailBuilder
         CostUnit.PerSquareMeter => "m²",
         _ => unit.ToString()
     };
+
+    // Misura dell'accessorio (finestra + correzioni, più profondità se c'è)
+    private static string AccessorySizeText(Accessory accessory, int widthMm, int heightMm)
+    {
+        try
+        {
+            var size = accessory.SizeFor(widthMm, heightMm);
+            return size.DepthMm is decimal d
+                ? string.Format(It, "{0:0.#} × {1:0.#} × {2:0.#} mm", size.WidthMm, size.HeightMm, d)
+                : string.Format(It, "{0:0.#} × {1:0.#} mm", size.WidthMm, size.HeightMm);
+        }
+        catch (DomainException ex)
+        {
+            return ex.Message;
+        }
+    }
 }

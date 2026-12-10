@@ -211,7 +211,7 @@ public sealed class PositionCalculationService
                     }
                 }
 
-                var qty = accessory.QuantityFor(request.WidthMm, request.HeightMm);
+                var qty = accessory.QuantityFor(request.WidthMm, request.HeightMm, layout.CountSashes());
                 accessoryLines.Add(new HardwareLine(accessory.ArticleId.Value, qty));
             }
         }

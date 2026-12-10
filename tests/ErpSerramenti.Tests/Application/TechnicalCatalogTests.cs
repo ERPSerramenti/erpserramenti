@@ -87,12 +87,67 @@ public sealed class TechnicalCatalogTests : IDisposable
         var svc = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
         var created = await svc.CreateAsync("ZAN", "Zanzariera",
             AccessoryCategory.InsectScreen, QuantityMode.AreaSquareMeters,
-            1m, null, ct);
+            1m, null, 0m, 0m, null, ct);
 
         // Assert – reload
         var svc2 = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
         var reloaded = await svc2.GetAsync(created.Id, ct);
         Assert.NotNull(reloaded);
         Assert.Equal(1.5m, reloaded!.QuantityFor(1000, 1500));
+    }
+
+    [Fact]
+    public async Task Accessory_WithCorrections_SizeAndQuantityUseCorrectedSize()
+    {
+        // Arrange
+        var svc = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
+        var created = await svc.CreateAsync("DAV", "Davanzale",
+            AccessoryCategory.Sill, QuantityMode.WidthMeters,
+            1m, null, 10m, 0m, 250m, ct);
+
+        // Act – reload with a fresh service
+        var svc2 = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
+        var reloaded = await svc2.GetAsync(created.Id, ct);
+
+        // Assert
+        Assert.NotNull(reloaded);
+        var size = reloaded!.SizeFor(1000, 1400);
+        Assert.Equal(1010, size.WidthMm);
+        Assert.Equal(1400, size.HeightMm);
+        Assert.Equal(250, size.DepthMm);
+        Assert.Equal(1.01m, reloaded.QuantityFor(1000, 1400));
+    }
+
+    [Fact]
+    public void Accessory_PerSash_MultipliesBySashCount()
+    {
+        // Arrange
+        var a = new Accessory("MAN", "Maniglia extra", AccessoryCategory.Other);
+        a.SetQuantity(QuantityMode.PerSash, 2m);
+
+        // Act & Assert
+        Assert.Equal(4m, a.QuantityFor(1200, 1500, 2));
+        Assert.Equal(0m, a.QuantityFor(1200, 1500, 0));
+    }
+
+    [Fact]
+    public void Accessory_NegativeSizeAfterCorrection_Throws()
+    {
+        // Arrange
+        var a = new Accessory("X", "X", AccessoryCategory.Other);
+        a.SetDimensions(-500m, 0m, null);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => a.SizeFor(400, 1000));
+    }
+
+    [Fact]
+    public void Accessory_InvalidDepth_Throws()
+    {
+        // Arrange
+        var a = new Accessory("X", "X", AccessoryCategory.Other);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => a.SetDimensions(0m, 0m, 0m));
     }
 }
