@@ -14,6 +14,7 @@ public sealed class SalesDocumentPrintService
     private readonly IPartyRepository _parties;
     private readonly ICompanyProfileReader _company;
     private readonly ISalesDocumentPdfRenderer _renderer;
+    private readonly PositionPrintDetailBuilder _positions;
 
     /// <summary>
     /// Inizializza una nuova istanza di <see cref="SalesDocumentPrintService"/>.
@@ -22,8 +23,10 @@ public sealed class SalesDocumentPrintService
         ISalesDocumentRepository documents,
         IPartyRepository parties,
         ICompanyProfileReader company,
-        ISalesDocumentPdfRenderer renderer)
+        ISalesDocumentPdfRenderer renderer,
+        PositionPrintDetailBuilder positions)
     {
+        _positions = positions;
         _documents = documents;
         _parties = parties;
         _company = company;
@@ -50,8 +53,17 @@ public sealed class SalesDocumentPrintService
 
         var company = await _company.GetAsync(ct);
 
+        // Per ogni posizione: disegno, misure e materiali, ricalcolati dalla configurazione.
+        var positions = new Dictionary<int, PositionPrintDetail>();
+        foreach (var line in doc.Lines)
+        {
+            var detail = await _positions.BuildAsync(line, doc.Date, ct);
+            if (detail is not null)
+                positions[line.Id] = detail;
+        }
+
         return _renderer.Render(
-            new SalesDocumentPrintData(doc, customer, company),
+            new SalesDocumentPrintData(doc, customer, company, positions),
             includeCosts);
     }
 

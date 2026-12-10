@@ -10,4 +10,5 @@ namespace ErpSerramenti.Application.Sales;
 public sealed record SalesDocumentPrintData(
     SalesDocument Document,
     Party Customer,
-    CompanyProfile? Company);
+    CompanyProfile? Company,
+    IReadOnlyDictionary<int, PositionPrintDetail>? Positions = null);

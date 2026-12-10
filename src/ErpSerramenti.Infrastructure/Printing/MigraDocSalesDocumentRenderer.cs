@@ -52,6 +52,7 @@ public sealed class MigraDocSalesDocumentRenderer : ISalesDocumentPdfRenderer
         AddLinesTable(section, data, includeCosts);
         AddTotals(section, data, includeCosts);
         AddNotes(section, data);
+        AddPositionDetails(section, data, includeCosts);
 
         return doc;
     }
@@ -262,6 +263,99 @@ public sealed class MigraDocSalesDocumentRenderer : ISalesDocumentPdfRenderer
         var run = p.AddFormattedText("Note: ");
         run.Bold = true;
         p.AddText(data.Document.Notes);
+    }
+
+    /// <summary>
+    /// Per ogni posizione di serramento: disegno, dettagli delle misure e tutti i materiali.
+    /// </summary>
+    private static void AddPositionDetails(Section section, SalesDocumentPrintData data, bool includeCosts)
+    {
+        if (data.Positions is null || data.Positions.Count == 0)
+            return;
+
+        var first = true;
+        foreach (var line in data.Document.Lines)
+        {
+            if (!data.Positions.TryGetValue(line.Id, out var detail))
+                continue;
+
+            var title = section.AddParagraph();
+            if (first)
+                title.Format.PageBreakBefore = true;
+            first = false;
+            title.Format.SpaceBefore = Unit.FromMillimeter(4);
+            title.Format.SpaceAfter = Unit.FromMillimeter(3);
+            title.Format.KeepWithNext = true;
+            var tr = title.AddFormattedText($"Posizione {line.Sequence} – {line.Description} (q.tà {line.Quantity})");
+            tr.Bold = true;
+            tr.Size = 11;
+
+            // Disegno a sinistra, dettagli delle misure a destra
+            var top = section.AddTable();
+            top.Borders.Visible = false;
+            top.KeepTogether = true;
+            top.AddColumn(Unit.FromMillimeter(88));
+            top.AddColumn(Unit.FromMillimeter(92));
+            var row = top.AddRow();
+
+            var png = WindowPngRenderer.Render(detail.Geometry, detail.SashFaceMm, detail.HandleHeightMm, 880, 880);
+            var image = row.Cells[0].AddParagraph().AddImage("base64:" + Convert.ToBase64String(png));
+            image.Width = Unit.FromMillimeter(85);
+            image.LockAspectRatio = true;
+
+            var details = row.Cells[1].Elements.AddTable();
+            details.Borders.Width = 0.5;
+            details.Borders.Color = Colors.LightGray;
+            details.AddColumn(Unit.FromMillimeter(28));
+            details.AddColumn(Unit.FromMillimeter(62));
+            foreach (var d in detail.Details)
+            {
+                var dr = details.AddRow();
+                dr.Cells[0].AddParagraph().AddFormattedText(d.Label).Bold = true;
+                dr.Cells[1].AddParagraph(d.Value);
+            }
+
+            // Materiali
+            var mt = section.AddParagraph();
+            mt.Format.SpaceBefore = Unit.FromMillimeter(4);
+            mt.Format.SpaceAfter = Unit.FromMillimeter(2);
+            mt.Format.KeepWithNext = true;
+            mt.AddFormattedText("Materiali per un pezzo").Bold = true;
+
+            var mat = section.AddTable();
+            mat.Borders.Width = 0.5;
+            mat.Borders.Color = Colors.LightGray;
+            mat.Format.Font.Size = 8;
+            foreach (var w in new double[] { 20, 28, 62, 18, 52 })
+                mat.AddColumn(Unit.FromMillimeter(w));
+            var hr = mat.AddRow();
+            hr.HeadingFormat = true;
+            hr.Format.Font.Bold = true;
+            hr.Shading.Color = Colors.LightGray;
+            string[] headers = ["Tipo", "Codice", "Descrizione", "Q.tà", "Misura"];
+            for (var i = 0; i < headers.Length; i++)
+                hr.Cells[i].AddParagraph(headers[i]);
+            foreach (var m in detail.Materials)
+            {
+                var r = mat.AddRow();
+                r.Cells[0].AddParagraph(m.Kind);
+                r.Cells[1].AddParagraph(m.Code);
+                r.Cells[2].AddParagraph(m.Description);
+                r.Cells[3].AddParagraph(m.Quantity);
+                r.Cells[4].AddParagraph(m.Measure);
+            }
+
+            if (includeCosts)
+            {
+                var cp = section.AddParagraph();
+                cp.Format.SpaceBefore = Unit.FromMillimeter(2);
+                cp.Format.Alignment = ParagraphAlignment.Right;
+                cp.AddText($"Costo materiali per pezzo: {detail.MaterialCost.ToString("N2", It)}");
+            }
+
+            var sep = section.AddParagraph();
+            sep.Format.SpaceAfter = Unit.FromMillimeter(6);
+        }
     }
 
     private static void AddTotalRow(Table table, string label, string value)

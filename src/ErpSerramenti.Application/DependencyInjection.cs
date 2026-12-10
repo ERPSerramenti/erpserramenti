@@ -2,6 +2,7 @@ using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Identity;
 using ErpSerramenti.Application.Parties;
 using ErpSerramenti.Application.Positions;
+using ErpSerramenti.Application.Sales;
 using ErpSerramenti.Application.Profiles;
 using ErpSerramenti.Application.Technical;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<OptionGroupService>();
         services.AddScoped<HardwareSheetService>();
         services.AddScoped<OpeningService>();
+        services.AddScoped<PositionPrintDetailBuilder>();
         services.AddScoped<AccessoryService>();
         services.AddScoped<PositionCalculationService>();
         services.AddScoped<Sales.PriceListService>();
