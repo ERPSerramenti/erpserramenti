@@ -331,6 +331,31 @@ public sealed class SalesDocumentTests : IDisposable
     }
 
     [Fact]
+    public async Task AccessoryReport_OnlyOrders_AndNoAccessoriesExplains()
+    {
+        var (customerId, priceListId) = await SeedAsync(ct);
+
+        using var ctx = _db.CreateContext();
+        var service = CreateService(ctx);
+        var quote = await service.CreateAsync(SalesDocumentKind.Quote, customerId, priceListId, new DateOnly(2026, 4, 1), ct);
+        var order = await service.CreateAsync(SalesDocumentKind.Order, customerId, priceListId, new DateOnly(2026, 4, 1), ct);
+        await service.AddFreeLineAsync(order.Id, "Posa", 1, 100m, 50m, ct);
+
+        var report = new ErpSerramenti.Application.Production.AccessoryReportService(
+            new SalesDocumentRepository(ctx),
+            new PartyRepository(ctx),
+            new ErpSerramenti.Infrastructure.Organization.CompanyProfileReader(ctx),
+            new AccessoryRepository(ctx),
+            new OpeningTypeRepository(ctx));
+
+        var exQuote = await Assert.ThrowsAsync<DomainException>(() => report.BuildAsync(quote.Id, ct));
+        Assert.Contains("Solo gli ordini", exQuote.Message);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() => report.BuildAsync(order.Id, ct));
+        Assert.Contains("non ha accessori", ex.Message);
+    }
+
+    [Fact]
     public async Task Service_DraftQuoteBecomesOrder_OnlyOnce()
     {
         var (customerId, priceListId) = await SeedAsync(ct);

@@ -117,6 +117,18 @@
                         HorizontalAlignment="Stretch"
                         IsEnabled="{Binding HasSelection}" />
 
+                <Separator Margin="0,8" />
+
+                <TextBlock Text="Distinta accessori" FontWeight="Bold" />
+
+                <TextBlock TextWrapping="Wrap" Foreground="Gray"
+                           Text="Cassonetti, davanzali, zanzariere e altri accessori delle posizioni, con misure (finestra + correzioni), profondità e quantità." />
+
+                <Button x:Name="AccessoryPdfButton"
+                        Content="Crea PDF distinta accessori"
+                        HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding HasSelection}" />
+
                 <TextBlock Foreground="#C62828" TextWrapping="Wrap"
                            Text="{Binding ErrorMessage}"
                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

@@ -211,7 +211,7 @@ public sealed class PositionPrintDetailBuilder
                     "Accessorio",
                     accessory.Code,
                     accessory.Name,
-                    string.Format(It, "{0:0.##}", accessory.QuantityFor(c.WidthMm, c.HeightMm, openingType?.Layout.CountSashes() ?? 0)),
+                    string.Format(It, "{0:0.##} {1}", accessory.QuantityFor(c.WidthMm, c.HeightMm, openingType?.Layout.CountSashes() ?? 0), accessory.QuantityUnit),
                     AccessorySizeText(accessory, c.WidthMm, c.HeightMm)));
             }
         }

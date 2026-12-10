@@ -47,6 +47,8 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
     private readonly ICuttingReportPdfRenderer cuttingRenderer;
     private readonly GlassReportService glass;
     private readonly IGlassReportPdfRenderer glassRenderer;
+    private readonly AccessoryReportService accessoryReport;
+    private readonly IAccessoryReportPdfRenderer accessoryRenderer;
     private IReadOnlyList<SalesDocument> allDocuments = [];
 
     /// <summary>Collezione di righe ordine filtrate.</summary>
@@ -86,7 +88,9 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
         CuttingReportService cutting,
         ICuttingReportPdfRenderer cuttingRenderer,
         GlassReportService glass,
-        IGlassReportPdfRenderer glassRenderer)
+        IGlassReportPdfRenderer glassRenderer,
+        AccessoryReportService accessoryReport,
+        IAccessoryReportPdfRenderer accessoryRenderer)
     {
         this.documents = documents;
         this.parties = parties;
@@ -94,6 +98,8 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
         this.cuttingRenderer = cuttingRenderer;
         this.glass = glass;
         this.glassRenderer = glassRenderer;
+        this.accessoryReport = accessoryReport;
+        this.accessoryRenderer = accessoryRenderer;
     }
 
     [RelayCommand]
@@ -232,6 +238,47 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
 
             var safeName = SelectedOrder.Number.Replace('/', '-');
             return ($"Vetri-{safeName}.pdf", bytes);
+        }
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+            return null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            ErrorMessage = ex.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Genera il PDF della distinta accessori per l'ordine selezionato.</summary>
+    public async Task<(string FileName, byte[] Content)?> RenderAccessoryPdfAsync()
+    {
+        if (SelectedOrder is null)
+        {
+            ErrorMessage = "Seleziona un ordine.";
+            return null;
+        }
+
+        if (SelectedOrder.Windows == 0)
+        {
+            ErrorMessage = "L'ordine non ha posizioni di serramento.";
+            return null;
+        }
+
+        ErrorMessage = null;
+        try
+        {
+            var report = await accessoryReport.BuildAsync(
+                SelectedOrder.Document.Id, CancellationToken.None);
+            var bytes = accessoryRenderer.Render(report);
+
+            InfoMessage = report.Warnings.Count == 0
+                ? null
+                : string.Join("\n", report.Warnings);
+
+            var safeName = SelectedOrder.Number.Replace('/', '-');
+            return ($"Accessori-{safeName}.pdf", bytes);
         }
         catch (DomainException ex)
         {

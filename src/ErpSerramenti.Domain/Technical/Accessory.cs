@@ -153,6 +153,18 @@ public class Accessory : Entity
         IsActive = false;
     }
 
+    /// <summary>Unità della quantità: "pz" per quantità fissa e per anta, "m" per metri, "m²" per area.</summary>
+    public string QuantityUnit => QuantityMode switch
+    {
+        QuantityMode.Fixed => "pz",
+        QuantityMode.PerSash => "pz",
+        QuantityMode.PerimeterMeters => "m",
+        QuantityMode.WidthMeters => "m",
+        QuantityMode.HeightMeters => "m",
+        QuantityMode.AreaSquareMeters => "m²",
+        _ => "pz"
+    };
+
     /// <summary>
     /// Calcola la quantità di accessorio in base alle dimensioni del manufatto.
     /// </summary>
