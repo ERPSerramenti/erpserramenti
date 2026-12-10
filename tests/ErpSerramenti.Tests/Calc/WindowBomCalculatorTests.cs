@@ -34,7 +34,8 @@ public sealed class WindowBomCalculatorTests
         var layout = mullion is not null && sashes >= 2
             ? FrameZone.Split(ZoneKind.Mullions, ids.Select(id => FrameZone.Leaf(id)).ToArray())
             : FrameZone.Leaf(ids);
-        return new WindowSpec(w, h, layout, Openings, mirrored, frame, sash, bead, mullion, meeting);
+        return new WindowSpec(w, h, layout, Openings, mirrored, frame,
+            sash is null ? null : sash with { MeetingOverlapMm = meeting }, bead, mullion);
     }
 
     private static ProfileCut Cut(BomResult r, ProfileRole role, decimal net) =>

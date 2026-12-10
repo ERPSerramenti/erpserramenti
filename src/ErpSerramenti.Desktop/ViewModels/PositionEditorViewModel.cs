@@ -156,9 +156,6 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
     [ObservableProperty]
     private decimal? heightMm = 1400;
 
-    /// <summary>Sovrapposizione anta in millimetri.</summary>
-    [ObservableProperty]
-    private decimal? sashMeetingOverlapMm;
 
     /// <summary>Messaggio di errore.</summary>
     [ObservableProperty]
@@ -394,7 +391,6 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             SashProfileId = SashProfile?.Id,
             GlazingBeadProfileId = GlazingBeadProfile?.Id,
             MullionProfileId = MullionProfile?.Id,
-            SashMeetingOverlapMm = (int)(SashMeetingOverlapMm ?? 0),
             GlassId = SelectedGlass.Id,
             FinishId = SelectedFinish?.Id,
             OptionValueIds = Options.Where(o => o.IsSelected).Select(o => o.ValueId).ToList(),

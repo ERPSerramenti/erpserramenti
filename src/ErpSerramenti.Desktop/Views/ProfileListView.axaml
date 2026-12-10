@@ -57,7 +57,7 @@
                 <NumericUpDown Value="{Binding Depth, Mode=TwoWay}"
                                FormatString="N2" Minimum="0" />
 
-                <TextBlock Text="Sormonto" />
+                <TextBlock Text="Sormonto laterale mm (anta sul telaio, sul piantone o sul traverso)" TextWrapping="Wrap" />
                 <NumericUpDown Value="{Binding Overlap, Mode=TwoWay}"
                                FormatString="N2" Minimum="0" />
 
@@ -84,6 +84,10 @@
                 <TextBlock Text="Maggiorazione saldatura mm" />
                 <NumericUpDown Value="{Binding WeldAllowanceMm, Mode=TwoWay}"
                                FormatString="N2" Minimum="0" Maximum="20" />
+
+                <TextBlock Text="Sormonto centrale mm (per le ante: quando due ante si chiudono una sull'altra senza piantone)" TextWrapping="Wrap" />
+                <NumericUpDown Value="{Binding MeetingOverlapMm, Mode=TwoWay}"
+                               FormatString="N1" Minimum="0" Maximum="200" />
 
                 <TextBlock Text="Ferramenta" FontWeight="SemiBold" Margin="0,8,0,0" />
                 <TextBlock Text="Canale ferramenta mm (per le ante: distanza dall'esterno dell'anta, di solito 20)" TextWrapping="Wrap" />

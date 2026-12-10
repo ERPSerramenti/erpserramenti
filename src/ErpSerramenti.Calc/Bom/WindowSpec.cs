@@ -14,7 +14,6 @@ namespace ErpSerramenti.Calc.Bom;
 /// <param name="Sash">Profilo dell'anta (opzionale).</param>
 /// <param name="GlazingBead">Profilo fermavetro (opzionale).</param>
 /// <param name="Mullion">Profilo per montanti e traversi (opzionale).</param>
-/// <param name="SashMeetingOverlapMm">Sovrapposizione tra ante a battente in millimetri.</param>
 public sealed record WindowSpec(
     int WidthMm,
     int HeightMm,
@@ -24,5 +23,4 @@ public sealed record WindowSpec(
     ProfileSpec Frame,
     ProfileSpec? Sash,
     ProfileSpec? GlazingBead,
-    ProfileSpec? Mullion,
-    decimal SashMeetingOverlapMm);
+    ProfileSpec? Mullion);

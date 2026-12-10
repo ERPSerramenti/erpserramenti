@@ -62,7 +62,6 @@ public partial class PositionEditorViewModel
 
         WidthMm = configuration.WidthMm;
         HeightMm = configuration.HeightMm;
-        SashMeetingOverlapMm = configuration.SashMeetingOverlapMm;
         Quantity = quantity;
 
         foreach (var option in Options)

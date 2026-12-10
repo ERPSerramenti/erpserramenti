@@ -107,8 +107,7 @@ public sealed class PositionCalculationService
             frameSpec,
             sashSpec,
             beadSpec,
-            mullionSpec,
-            request.SashMeetingOverlapMm);
+            mullionSpec);
 
         var bom = new WindowBomCalculator().Calculate(spec);
 
@@ -271,6 +270,7 @@ public sealed class PositionCalculationService
             profile.Code,
             profile.Dimensions,
             profile.WeightKgPerMeter,
-            profile.WeldAllowanceMm);
+            profile.WeldAllowanceMm,
+            profile.MeetingOverlapMm ?? 0m);
     }
 }

@@ -189,7 +189,7 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
             Editor.FrameProfile?.Dimensions.FaceWidth ?? 70m,
             Editor.MullionProfile?.Dimensions.FaceWidth ?? 80m,
             Editor.SashProfile?.Dimensions.Overlap ?? 8m,
-            Editor.SashMeetingOverlapMm ?? 0m,
+            Editor.SashProfile?.MeetingOverlapMm ?? 0m,
             Editor.Mirrored);
     }
 

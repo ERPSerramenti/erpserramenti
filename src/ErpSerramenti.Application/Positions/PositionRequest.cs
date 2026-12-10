@@ -11,7 +11,6 @@ namespace ErpSerramenti.Application.Positions;
 /// <param name="SashProfileId">Identificativo del profilo anta (opzionale).</param>
 /// <param name="GlazingBeadProfileId">Identificativo del profilo battente vetro (opzionale).</param>
 /// <param name="MullionProfileId">Identificativo del profilo montante (opzionale).</param>
-/// <param name="SashMeetingOverlapMm">Sovrapposizione anta-meeting in millimetri.</param>
 /// <param name="GlassId">Identificativo del vetro.</param>
 /// <param name="FinishId">Identificativo della finitura (opzionale).</param>
 /// <param name="SelectedOptionValueIds">Identificativi dei valori opzione selezionati.</param>
@@ -27,7 +26,6 @@ public sealed record PositionRequest(
     int? SashProfileId,
     int? GlazingBeadProfileId,
     int? MullionProfileId,
-    decimal SashMeetingOverlapMm,
     int GlassId,
     int? FinishId,
     IReadOnlyList<int> SelectedOptionValueIds,

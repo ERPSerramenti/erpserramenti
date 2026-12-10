@@ -154,14 +154,6 @@
                            Minimum="1"
                            Maximum="10000" />
 
-            <!-- Sovrapposizione anta -->
-            <TextBlock Grid.Row="13" Grid.Column="0" Text="Sovrapposizione anta mm" VerticalAlignment="Center" />
-            <NumericUpDown Grid.Row="13" Grid.Column="1"
-                           Value="{Binding SashMeetingOverlapMm, Mode=TwoWay}"
-                           FormatString="N0"
-                           Minimum="0"
-                           Maximum="200" />
-
             <!-- Quantità -->
             <TextBlock Grid.Row="14" Grid.Column="0" Text="Quantità" VerticalAlignment="Center" />
             <NumericUpDown Grid.Row="14" Grid.Column="1"

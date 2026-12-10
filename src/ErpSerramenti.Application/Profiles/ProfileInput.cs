@@ -21,4 +21,5 @@ public record ProfileInput(
     int BarLengthMm,
     decimal WeldAllowanceMm,
     decimal? HardwareChannelMm = null,
-    decimal? FrameInnerRebateMm = null);
+    decimal? FrameInnerRebateMm = null,
+    decimal? MeetingOverlapMm = null);

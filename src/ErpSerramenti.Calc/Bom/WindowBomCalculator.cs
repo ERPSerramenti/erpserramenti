@@ -34,7 +34,7 @@ public sealed class WindowBomCalculator
                 frame.Dimensions.FaceWidth,
                 mullion?.Dimensions.FaceWidth ?? 0m,
                 sash?.Dimensions.Overlap ?? 0m,
-                spec.SashMeetingOverlapMm),
+                sash?.MeetingOverlapMm ?? 0m),
             spec.Openings,
             spec.Mirrored);
 

@@ -450,7 +450,6 @@ public sealed class SalesDocumentService
                 c.SashProfileId,
                 c.GlazingBeadProfileId,
                 c.MullionProfileId,
-                c.SashMeetingOverlapMm,
                 c.GlassId,
                 c.FinishId,
                 c.OptionValueIds,

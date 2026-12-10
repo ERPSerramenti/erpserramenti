@@ -173,6 +173,21 @@ public class Profile : Entity
     /// <summary>Telaio: misura in mm della battuta interna, dove vanno cerniere e incontri.</summary>
     public decimal? FrameInnerRebateMm { get; private set; }
 
+    /// <summary>Anta: sormonto centrale in mm, quando due ante si chiudono una sull'altra senza piantone.</summary>
+    public decimal? MeetingOverlapMm { get; private set; }
+
+    /// <summary>
+    /// Imposta il sormonto centrale dell'anta.
+    /// </summary>
+    /// <param name="meetingOverlapMm">Sormonto centrale in mm, null se non usato.</param>
+    /// <exception cref="DomainException">Se la misura è negativa.</exception>
+    public void SetMeetingOverlap(decimal? meetingOverlapMm)
+    {
+        if (meetingOverlapMm < 0)
+            throw new DomainException("Il sormonto centrale non può essere negativo.");
+        MeetingOverlapMm = meetingOverlapMm;
+    }
+
     /// <summary>
     /// Imposta le quote di riferimento per posizionare la ferramenta.
     /// </summary>

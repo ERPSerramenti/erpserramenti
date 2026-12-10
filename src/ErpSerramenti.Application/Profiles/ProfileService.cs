@@ -69,6 +69,7 @@ public sealed class ProfileService
         profile.SetWeight(input.WeightKgPerMeter);
         profile.SetBar(input.BarLengthMm, input.WeldAllowanceMm);
         profile.SetHardwareReferences(input.HardwareChannelMm, input.FrameInnerRebateMm);
+        profile.SetMeetingOverlap(input.MeetingOverlapMm);
 
         await profiles.AddAsync(profile, ct);
         await profiles.SaveChangesAsync(ct);
@@ -106,6 +107,7 @@ public sealed class ProfileService
         profile.SetWeight(input.WeightKgPerMeter);
         profile.SetBar(input.BarLengthMm, input.WeldAllowanceMm);
         profile.SetHardwareReferences(input.HardwareChannelMm, input.FrameInnerRebateMm);
+        profile.SetMeetingOverlap(input.MeetingOverlapMm);
 
         await profiles.SaveChangesAsync(ct);
 

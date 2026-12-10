@@ -120,6 +120,10 @@ public partial class ProfileListViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? frameInnerRebateMm;
 
+    /// <summary>Sormonto centrale dell'anta in mm.</summary>
+    [ObservableProperty]
+    private decimal? meetingOverlapMm;
+
 
     /// <summary>
     /// Nome del file di sezione allegato.
@@ -198,6 +202,7 @@ public partial class ProfileListViewModel : ViewModelBase
             WeldAllowanceMm = value.WeldAllowanceMm;
             HardwareChannelMm = value.HardwareChannelMm;
             FrameInnerRebateMm = value.FrameInnerRebateMm;
+            MeetingOverlapMm = value.MeetingOverlapMm;
             SectionFileName = value.SectionFileName;
             IsEditingExisting = true;
 
@@ -230,6 +235,7 @@ public partial class ProfileListViewModel : ViewModelBase
         WeldAllowanceMm = 0m;
         HardwareChannelMm = null;
         FrameInnerRebateMm = null;
+        MeetingOverlapMm = null;
         SectionFileName = null;
         SectionInfo = null;
         SelectedItem = null;
@@ -262,7 +268,8 @@ public partial class ProfileListViewModel : ViewModelBase
                 (int)(BarLengthMm ?? 6000m),
                 WeldAllowanceMm ?? 0m,
                 HardwareChannelMm,
-                FrameInnerRebateMm);
+                FrameInnerRebateMm,
+                MeetingOverlapMm);
 
             int savedId;
 

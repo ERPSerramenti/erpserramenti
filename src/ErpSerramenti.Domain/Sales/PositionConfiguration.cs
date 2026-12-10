@@ -35,6 +35,7 @@ public sealed record PositionConfiguration
     public int? MullionProfileId { get; init; }
 
     /// <summary>Sovrapposizione anta-telaio in millimetri.</summary>
+    [Obsolete("Il sormonto centrale ora viene dal profilo anta.")]
     public decimal SashMeetingOverlapMm { get; init; }
 
     /// <summary>Identificatore del vetro.</summary>
