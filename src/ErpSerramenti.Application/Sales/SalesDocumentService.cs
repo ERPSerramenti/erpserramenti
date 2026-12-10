@@ -442,18 +442,28 @@ public sealed class SalesDocumentService
         PositionConfiguration c,
         CancellationToken ct)
     {
-        var price = await pricing.PriceAsync(
-            doc.PriceListId,
-            c.OpeningTypeId,
-            c.SystemId,
-            c.WidthMm,
-            c.HeightMm,
-            c.FinishId,
-            c.AccessoryIds,
-            c.OptionValueIds,
-            ct);
-
-        var unitPrice = price.Total;
+        // Senza un prezzo a listino la posizione si salva lo stesso, con prezzo 0 e un avviso.
+        decimal unitPrice;
+        string? priceWarning = null;
+        try
+        {
+            var price = await pricing.PriceAsync(
+                doc.PriceListId,
+                c.OpeningTypeId,
+                c.SystemId,
+                c.WidthMm,
+                c.HeightMm,
+                c.FinishId,
+                c.AccessoryIds,
+                c.OptionValueIds,
+                ct);
+            unitPrice = price.Total;
+        }
+        catch (DomainException ex)
+        {
+            unitPrice = 0m;
+            priceWarning = $"Prezzo 0: {ex.Message.TrimEnd('.')}. Puoi scriverlo a mano nella riga.";
+        }
 
         var calc = await calculation.CalculateAsync(
             c.ToRequest(doc.Date),
@@ -461,6 +471,10 @@ public sealed class SalesDocumentService
 
         var unitCost = calc.MaterialCost;
 
-        return (unitPrice, unitCost, calc.Warnings.ToList());
+        var warnings = calc.Warnings.ToList();
+        if (priceWarning is not null)
+            warnings.Insert(0, priceWarning);
+
+        return (unitPrice, unitCost, warnings);
     }
 }
