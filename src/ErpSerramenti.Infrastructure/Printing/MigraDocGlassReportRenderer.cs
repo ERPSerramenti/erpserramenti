@@ -41,7 +41,8 @@ public sealed class MigraDocGlassReportRenderer : IGlassReportPdfRenderer
         section.PageSetup = doc.DefaultPageSetup.Clone();
         section.PageSetup.PageFormat = PageFormat.A4;
         section.PageSetup.TopMargin = "12mm";
-        section.PageSetup.BottomMargin = "12mm";
+        section.PageSetup.BottomMargin = "20mm";
+        section.PageSetup.FooterDistance = "8mm"; // il piè di pagina non copre le tabelle
         section.PageSetup.LeftMargin = "12mm";
         section.PageSetup.RightMargin = "12mm";
 

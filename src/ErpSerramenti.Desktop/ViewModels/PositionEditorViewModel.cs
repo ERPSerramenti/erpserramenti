@@ -322,7 +322,10 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             var frame = profiles.FirstOrDefault(p => p.Role == ProfileRole.Frame);
             var sash = profiles.FirstOrDefault(p => p.Role == ProfileRole.Sash);
             var bead = profiles.FirstOrDefault(p => p.Role == ProfileRole.GlazingBead);
-            var mullion = profiles.FirstOrDefault(p => p.Role == ProfileRole.Mullion);
+            // Piantoni e traversi usano profili con ruolo montante o traverso
+            var mullion = profiles.FirstOrDefault(p => p.Role == ProfileRole.Mullion)
+                ?? profiles.FirstOrDefault(p => p.Role == ProfileRole.Transom);
+            var transom = profiles.FirstOrDefault(p => p.Role == ProfileRole.Transom) ?? mullion;
 
             FrameProfiles.Clear();
             SashProfiles.Clear();
@@ -332,13 +335,13 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             foreach (var p in profiles.Where(p => p.Role == ProfileRole.Frame)) FrameProfiles.Add(p);
             foreach (var p in profiles.Where(p => p.Role == ProfileRole.Sash)) SashProfiles.Add(p);
             foreach (var p in profiles.Where(p => p.Role == ProfileRole.GlazingBead)) GlazingBeadProfiles.Add(p);
-            foreach (var p in profiles.Where(p => p.Role == ProfileRole.Mullion)) MullionProfiles.Add(p);
+            foreach (var p in profiles.Where(p => p.Role is ProfileRole.Mullion or ProfileRole.Transom)) MullionProfiles.Add(p);
 
             FrameProfile = frame;
             SashProfile = sash;
             GlazingBeadProfile = bead;
             MullionProfile = mullion;
-            SashMullionProfile = mullion;
+            SashMullionProfile = transom;
         }
         catch (DomainException ex)
         {

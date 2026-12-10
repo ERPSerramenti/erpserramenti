@@ -324,6 +324,8 @@ public class SalesDocument : Entity
         throw new DomainException(Status switch
         {
             SalesDocumentStatus.Cancelled => "Il documento è annullato e non si può modificare.",
+            SalesDocumentStatus.Accepted when Kind == SalesDocumentKind.Quote =>
+                "Il preventivo è accettato: premi \"Riapri\" per modificarlo. Se è già diventato un ordine, modifica l'ordine.",
             _ => $"Il documento è {StatusLabel(Status)}: premi \"Riapri\" per rimetterlo in bozza e modificarlo."
         });
     }
