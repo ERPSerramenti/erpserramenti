@@ -2,42 +2,49 @@ namespace ErpSerramenti.Calc.Bom;
 
 using ErpSerramenti.Domain.Technical;
 
-/// <summary>
-/// Informazioni su un'apertura (anta) di una finestra.
-/// </summary>
 public sealed record SashOpeningInfo(string Name, OpeningMovement Movement, bool HasHandle, SashSide? HandleSide, SashSide HingeSide);
 
-/// <summary>
-/// Rettangolo geometrico in millimetri con origine in alto a sinistra del telaio esterno.
-/// </summary>
 public sealed record GeoRect(decimal X, decimal Y, decimal Width, decimal Height);
 
-/// <summary>
-/// Parte anta (anta mobile) con posizione, movimento e informazioni di apertura.
-/// </summary>
-public sealed record SashPart(int Index, int OpeningId, GeoRect Rect, OpeningMovement Movement, bool HasHandle, SashSide? HandleSide, SashSide HingeSide, bool IsOverlapping, string ZonePath);
+public sealed record SashPart(int Index, int OpeningId, GeoRect Rect, OpeningMovement Movement, bool HasHandle, SashSide? HandleSide, SashSide HingeSide, bool IsOverlapping, string ZonePath)
+{
+    /// <summary>Luci dei vetri dell'anta (una sola se l'anta non è divisa). Vuoto se la faccia dell'anta non è nota.</summary>
+    public IReadOnlyList<GeoRect> Lights { get; init; } = [];
 
-/// <summary>
-/// Vetro fisso in una zona senza aperture.
-/// </summary>
+    /// <summary>Piantoni e traversi dentro l'anta.</summary>
+    public IReadOnlyList<DividerPart> Dividers { get; init; } = [];
+}
+
 public sealed record FixedGlassPart(GeoRect Rect, string ZonePath);
 
-/// <summary>
-/// Divisione strutturale: piantone verticale o traverso orizzontale.
-/// </summary>
 public sealed record DividerPart(bool IsVertical, GeoRect Rect);
 
-/// <summary>
-/// Zona dell'albero delle zone di un telaio.
-/// </summary>
 public sealed record ZonePart(string Path, ZoneKind Kind, GeoRect LightRect);
 
 /// <summary>
-/// Geometria completa di una finestra calcolata.
+/// Un piantone o traverso con la sua quota in asse, come si vede dall'interno:
+/// i piantoni dal bordo esterno sinistro, i traversi dal bordo esterno in basso
+/// (del telaio per le divisioni del telaio, dell'anta per quelle dell'anta).
 /// </summary>
-public sealed record WindowGeometry(decimal WidthMm, decimal HeightMm, decimal FrameFaceMm, IReadOnlyList<SashPart> Sashes, IReadOnlyList<FixedGlassPart> FixedGlasses, IReadOnlyList<DividerPart> Dividers, IReadOnlyList<ZonePart> Zones);
+/// <param name="Key">Chiave stabile da usare per indicare una misura.</param>
+/// <param name="Group">Gruppo di divisioni che si misurano insieme (stessa zona o stessa anta e direzione).</param>
+/// <param name="Label">Etichetta per l'utente, per esempio "Piantone 1 telaio" o "Traverso 1 anta 2".</param>
+/// <param name="IsVertical">True per i piantoni, false per i traversi.</param>
+/// <param name="IsSash">True se la divisione è dentro un'anta.</param>
+/// <param name="AxisMm">Quota in asse in mm.</param>
+/// <param name="IsCustom">True se la quota viene da una misura inserita, false se dalla ripartizione in parti uguali.</param>
+public sealed record DividerAxis(string Key, string Group, string Label, bool IsVertical, bool IsSash, decimal AxisMm, bool IsCustom);
 
-/// <summary>
-/// Dimensioni geometriche del telaio e dei sormonti.
-/// </summary>
-public sealed record GeometryDimensions(decimal FrameFaceMm, decimal DividerFaceMm, decimal SashOverlapMm, decimal MeetingOverlapMm);
+public sealed record WindowGeometry(decimal WidthMm, decimal HeightMm, decimal FrameFaceMm, IReadOnlyList<SashPart> Sashes, IReadOnlyList<FixedGlassPart> FixedGlasses, IReadOnlyList<DividerPart> Dividers, IReadOnlyList<ZonePart> Zones)
+{
+    /// <summary>Quote di tutti i piantoni e traversi (telaio e ante).</summary>
+    public IReadOnlyList<DividerAxis> Axes { get; init; } = [];
+}
+
+/// <param name="FrameFaceMm">Faccia del telaio.</param>
+/// <param name="DividerFaceMm">Faccia di piantoni e traversi del telaio.</param>
+/// <param name="SashOverlapMm">Sormonto laterale dell'anta sul telaio.</param>
+/// <param name="MeetingOverlapMm">Sormonto centrale tra due ante.</param>
+/// <param name="SashFaceMm">Faccia del profilo anta (0 se non nota: niente luci dei vetri).</param>
+/// <param name="SashDividerFaceMm">Faccia di piantoni e traversi dell'anta.</param>
+public sealed record GeometryDimensions(decimal FrameFaceMm, decimal DividerFaceMm, decimal SashOverlapMm, decimal MeetingOverlapMm, decimal SashFaceMm = 0, decimal SashDividerFaceMm = 0);

@@ -23,6 +23,16 @@ public sealed class FrameZone
     public int? OverlappingIndex { get; set; }
 
     /// <summary>
+    /// Divisioni interne di ogni anta della zona, nello stesso ordine di <see cref="OpeningIds"/>.
+    /// Se manca un elemento l'anta non ha divisioni.
+    /// </summary>
+    public List<SashGrid> SashGrids { get; set; } = new();
+
+    /// <summary>Divisioni dell'anta in posizione <paramref name="index"/> della zona (null se non divisa).</summary>
+    public SashGrid? GridAt(int index) =>
+        index >= 0 && index < SashGrids.Count && SashGrids[index].HasDividers ? SashGrids[index] : null;
+
+    /// <summary>
     /// Crea una zona foglia con le aperture specificate.
     /// </summary>
     /// <param name="openingIds">Identificativi delle aperture.</param>
@@ -107,7 +117,8 @@ public sealed class FrameZone
             Weight = Weight,
             Children = Children.Select(c => c.Clone()).ToList(),
             OpeningIds = new List<int>(OpeningIds),
-            OverlappingIndex = OverlappingIndex
+            OverlappingIndex = OverlappingIndex,
+            SashGrids = SashGrids.Select(g => g.Clone()).ToList()
         };
     }
 
@@ -163,6 +174,10 @@ public sealed class FrameZone
 
             if (OverlappingIndex.HasValue && (OverlappingIndex.Value < 0 || OverlappingIndex.Value >= OpeningIds.Count))
                 throw new DomainException("L'indice di sovrapposizione è fuori dall'intervallo delle aperture.");
+            if (SashGrids.Count > OpeningIds.Count)
+                throw new DomainException("Ci sono divisioni per ante che la zona non ha.");
+            foreach (var grid in SashGrids)
+                grid.Validate();
         }
         else
         {

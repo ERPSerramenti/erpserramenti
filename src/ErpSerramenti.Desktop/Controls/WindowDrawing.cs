@@ -189,7 +189,19 @@ public class WindowDrawing : Control
             var glassRect = sashRect.Deflate(sashFacePx);
             if (glassRect.Width > 0 && glassRect.Height > 0)
             {
-                ctx.DrawRectangle(glassFill, glassPen, glassRect);
+                if (sash.Dividers.Count > 0)
+                {
+                    // Anta divisa: un vetro per luce e i piantoni/traversi dell'anta
+                    ctx.DrawRectangle(sashFill, null, glassRect);
+                    foreach (var light in sash.Lights)
+                        ctx.DrawRectangle(glassFill, glassPen, ToPx(light));
+                    foreach (var d in sash.Dividers)
+                        ctx.DrawRectangle(sashFill, glassPen, ToPx(d.Rect));
+                }
+                else
+                {
+                    ctx.DrawRectangle(glassFill, glassPen, glassRect);
+                }
 
                 // Simbolo di apertura
                 var dashPen = new Pen(

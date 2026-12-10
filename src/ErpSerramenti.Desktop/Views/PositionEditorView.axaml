@@ -13,7 +13,7 @@
             <TextBlock TextWrapping="Wrap" Foreground="Gray"
                        Text="Da dove arrivano le scelte: aperture e tipologie si creano in Catalogo tecnico &gt; Aperture e Tipologie; le tipologie sono destre, per farle sinistre spunta Specchia. Sistema e profili si creano in Profili e sistemi: scegli il sistema e aggiungi i suoi profili, ciascuno con il suo ruolo (telaio, anta, fermavetro, montante). Qui compaiono solo i profili del sistema scelto. Vetri e finiture sono in Materiali e costi, opzioni e accessori in Catalogo tecnico." />
         </Border>
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="180,*" RowSpacing="8" Margin="16">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="180,*" RowSpacing="8" Margin="16">
 
             <!-- Tipologia di apertura -->
             <TextBlock Grid.Row="0" Grid.Column="0" Text="Tipologia apertura" VerticalAlignment="Center" />
@@ -179,9 +179,50 @@
                            Minimum="1"
                            Maximum="9999" />
 
+            <!-- Profilo traverso anta (solo se la tipologia ha ante divise) -->
+            <TextBlock Grid.Row="15" Grid.Column="0" Text="Profilo traverso anta" VerticalAlignment="Center"
+                       IsVisible="{Binding HasSashGrids}" />
+            <ComboBox HorizontalAlignment="Stretch" Grid.Row="15" Grid.Column="1"
+                      IsVisible="{Binding HasSashGrids}"
+                      ItemsSource="{Binding MullionProfiles}"
+                      SelectedItem="{Binding SashMullionProfile, Mode=TwoWay}"
+                      PlaceholderText="Profilo di piantoni e traversi dell'anta">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="prof:Profile">
+                        <TextBlock Text="{Binding Description}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <!-- Misure di piantoni e traversi -->
+            <TextBlock Grid.Row="16" Grid.Column="0" Text="Piantoni e traversi" VerticalAlignment="Top" Margin="0,6,0,0"
+                       IsVisible="{Binding HasDividers}" />
+            <StackPanel Grid.Row="16" Grid.Column="1" Spacing="4" IsVisible="{Binding HasDividers}">
+                <TextBlock Foreground="Gray" FontSize="12" TextWrapping="Wrap"
+                           Text="Quote in asse in mm. Se cambi una misura, le altre dello stesso gruppo restano dove sono; &quot;Parti uguali&quot; ripartisce di nuovo." />
+                <ItemsControl ItemsSource="{Binding DividerRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DividerRowViewModel">
+                            <Grid ColumnDefinitions="170,130,*,Auto" ColumnSpacing="8" Margin="0,2">
+                                <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center" />
+                                <NumericUpDown Grid.Column="1" Value="{Binding Value, Mode=TwoWay}"
+                                               Minimum="0" Increment="10" FormatString="0.#" />
+                                <TextBlock Grid.Column="2" Text="{Binding Hint}" Foreground="Gray" FontSize="12"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="3" Content="Parti uguali" IsVisible="{Binding IsCustom}"
+                                        Command="{Binding $parent[ItemsControl].((vm:PositionEditorViewModel)DataContext).EqualPartsCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding DividerHint}" Foreground="#E05555" TextWrapping="Wrap"
+                           IsVisible="{Binding DividerHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
             <!-- Opzioni -->
-            <TextBlock Grid.Row="15" Grid.Column="0" Text="Opzioni" VerticalAlignment="Top" />
-            <ItemsControl Grid.Row="15" Grid.Column="1"
+            <TextBlock Grid.Row="17" Grid.Column="0" Text="Opzioni" VerticalAlignment="Top" />
+            <ItemsControl Grid.Row="17" Grid.Column="1"
                           ItemsSource="{Binding Options}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:OptionChoice">
@@ -193,8 +234,8 @@
             </ItemsControl>
 
             <!-- Accessori -->
-            <TextBlock Grid.Row="16" Grid.Column="0" Text="Accessori" VerticalAlignment="Top" />
-            <ItemsControl Grid.Row="16" Grid.Column="1"
+            <TextBlock Grid.Row="18" Grid.Column="0" Text="Accessori" VerticalAlignment="Top" />
+            <ItemsControl Grid.Row="18" Grid.Column="1"
                           ItemsSource="{Binding Accessories}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:AccessoryChoice">
@@ -205,7 +246,7 @@
             </ItemsControl>
 
             <!-- Errore -->
-            <TextBlock Grid.Row="17" Grid.Column="0" Grid.ColumnSpan="2"
+            <TextBlock Grid.Row="19" Grid.Column="0" Grid.ColumnSpan="2"
                        Text="{Binding ErrorMessage}"
                        Foreground="Red"
                        TextWrapping="Wrap"

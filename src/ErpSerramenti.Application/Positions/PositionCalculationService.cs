@@ -81,6 +81,9 @@ public sealed class PositionCalculationService
 
         if (request.MullionProfileId.HasValue)
             mullionSpec = await LoadProfileSpecAsync(request.MullionProfileId.Value, ct, warnings);
+        ProfileSpec? sashMullionSpec = request.SashMullionProfileId.HasValue
+            ? await LoadProfileSpecAsync(request.SashMullionProfileId.Value, ct, warnings)
+            : null;
 
         // c) Calculate BOM
         // Le ante della tipologia, con movimento, maniglia e lati
@@ -97,6 +100,8 @@ public sealed class PositionCalculationService
             throw new DomainException("Scegli il profilo anta: questa tipologia ha delle ante.");
         if (layout.CountDividers() > 0 && mullionSpec is null)
             throw new DomainException("Scegli il profilo del montante: questa tipologia ha piantoni o traversi.");
+        if (HasSashGrids(layout) && sashMullionSpec is null)
+            throw new DomainException("Scegli il profilo del traverso anta: questa tipologia ha ante divise.");
 
         var spec = new WindowSpec(
             request.WidthMm,
@@ -107,9 +112,20 @@ public sealed class PositionCalculationService
             frameSpec,
             sashSpec,
             beadSpec,
-            mullionSpec);
+            mullionSpec,
+            sashMullionSpec,
+            request.DividerAxes);
 
-        var bom = new WindowBomCalculator().Calculate(spec);
+        BomResult bom;
+        try
+        {
+            bom = new WindowBomCalculator().Calculate(spec);
+        }
+        catch (ArgumentException ex)
+        {
+            // Misure o divisioni non valide: messaggio per l'utente
+            throw new DomainException(ex.Message);
+        }
 
         // d) Hardware resolution
         var hardware = new List<HardwareLine>();
@@ -265,6 +281,9 @@ public sealed class PositionCalculationService
         return new PositionCalculation(bom, hardware, costLines, materialCost, warnings);
     }
 
+
+    private static bool HasSashGrids(ErpSerramenti.Domain.Technical.FrameZone zone) =>
+        zone.SashGrids.Any(g => g.HasDividers) || zone.Children.Any(HasSashGrids);
     private async Task<ProfileSpec> LoadProfileSpecAsync(int profileId, CancellationToken ct, List<string> warnings)
     {
         var profile = await _profiles.GetAsync(profileId, ct)

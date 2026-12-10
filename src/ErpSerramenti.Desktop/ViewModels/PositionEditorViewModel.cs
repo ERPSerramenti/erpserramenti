@@ -180,8 +180,14 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         {
             if (e.PropertyName is nameof(SelectedOpeningType) or nameof(SelectedHardwareSheet)
                 or nameof(WidthMm) or nameof(HeightMm) or nameof(FrameProfile) or nameof(SashProfile)
-                or nameof(MullionProfile) or nameof(Mirrored))
+                or nameof(MullionProfile) or nameof(Mirrored) or nameof(SashMullionProfile))
+            {
                 RefreshHandleHeights();
+                if (e.PropertyName == nameof(SelectedOpeningType))
+                    ResetDividers();
+                else
+                    RefreshDividers();
+            }
         };
         this.hardwareSheetService = hardwareSheetService;
         this.openingTypeService = openingTypeService;
@@ -294,6 +300,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         SashProfile = null;
         GlazingBeadProfile = null;
         MullionProfile = null;
+        SashMullionProfile = null;
 
         if (value is not null)
         {
@@ -331,6 +338,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             SashProfile = sash;
             GlazingBeadProfile = bead;
             MullionProfile = mullion;
+            SashMullionProfile = mullion;
         }
         catch (DomainException ex)
         {
@@ -399,6 +407,8 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             SashProfileId = SashProfile?.Id,
             GlazingBeadProfileId = GlazingBeadProfile?.Id,
             MullionProfileId = MullionProfile?.Id,
+            SashMullionProfileId = HasSashGrids ? SashMullionProfile?.Id : null,
+            DividerAxes = CustomAxesForConfiguration,
             GlassId = SelectedGlass.Id,
             FinishId = SelectedFinish?.Id,
             OptionValueIds = Options.Where(o => o.IsSelected).Select(o => o.ValueId).ToList(),

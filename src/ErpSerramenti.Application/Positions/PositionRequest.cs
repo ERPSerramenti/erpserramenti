@@ -34,4 +34,6 @@ public sealed record PositionRequest(
     DateOnly Date,
     int? HardwareSheetId = null,
     bool Mirrored = false,
-    decimal? HandleHeightMm = null);
+    decimal? HandleHeightMm = null,
+    int? SashMullionProfileId = null,
+    IReadOnlyDictionary<string, decimal>? DividerAxes = null);

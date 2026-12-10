@@ -29,16 +29,7 @@ public partial class PositionEditorViewModel
             return;
         }
 
-        var geometry = Drawing.GeometryPreview.Build(
-            SelectedOpeningType.Layout,
-            Openings,
-            WidthMm ?? 0,
-            HeightMm ?? 0,
-            FrameProfile?.Dimensions.FaceWidth ?? 0,
-            MullionProfile?.Dimensions.FaceWidth ?? 0,
-            SashProfile?.Dimensions.Overlap ?? 0,
-            SashProfile?.MeetingOverlapMm ?? 0,
-            Mirrored);
+        var geometry = BuildPreviewGeometry(out _);
 
         if (geometry is null)
         {

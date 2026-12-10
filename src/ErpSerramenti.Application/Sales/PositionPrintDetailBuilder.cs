@@ -115,6 +115,8 @@ public sealed class PositionPrintDetailBuilder
 
         if (mullionProfile is not null)
             details.Add(new PrintDetailRow("Montante", $"{mullionProfile.Code} – {mullionProfile.Description}"));
+        if (c.SashMullionProfileId is int sashMullionId && await _profileRepo.GetAsync(sashMullionId, ct) is { } sashMullion)
+            details.Add(new PrintDetailRow("Traverso anta", $"{sashMullion.Code} – {sashMullion.Description}"));
 
         if (glass is not null)
             details.Add(new PrintDetailRow("Vetro", $"{glass.Code} – {glass.Description}"));
@@ -141,6 +143,15 @@ public sealed class PositionPrintDetailBuilder
                 value += " – con maniglia";
 
             details.Add(new PrintDetailRow($"Anta {sash.Index}", value));
+            if (sash.Lights.Count > 1)
+                details.Add(new PrintDetailRow($"Vetri anta {sash.Index}", $"{sash.Lights.Count} sezioni"));
+        }
+
+        // Quote in asse di piantoni e traversi (telaio e ante)
+        foreach (var axis in calc.Bom.Geometry.Axes)
+        {
+            var from = axis.IsVertical ? "da sinistra" : "dal basso";
+            details.Add(new PrintDetailRow(axis.Label, string.Format(It, "{0:0.#} mm in asse {1}", axis.AxisMm, from)));
         }
 
         var materials = new List<PrintMaterialRow>();

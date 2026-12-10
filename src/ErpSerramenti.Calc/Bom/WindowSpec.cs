@@ -23,4 +23,6 @@ public sealed record WindowSpec(
     ProfileSpec Frame,
     ProfileSpec? Sash,
     ProfileSpec? GlazingBead,
-    ProfileSpec? Mullion);
+    ProfileSpec? Mullion,
+    ProfileSpec? SashMullion = null,
+    IReadOnlyDictionary<string, decimal>? DividerAxes = null);

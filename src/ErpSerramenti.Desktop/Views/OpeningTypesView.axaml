@@ -105,6 +105,23 @@
                                 <Button Grid.Column="1" Content="Aggiungi anta" Command="{Binding AddOpeningCommand}" Classes="accent" />
                             </Grid>
 
+                            <!-- Divisioni dentro l'anta selezionata -->
+                            <Border IsVisible="{Binding IsZoneOpeningSelected}" Background="#10808080" CornerRadius="4" Padding="8">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Divisioni dell'anta selezionata" FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,120,*,120" ColumnSpacing="8">
+                                        <TextBlock Grid.Column="0" Text="Traversi" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Minimum="0" Maximum="4" Increment="1" FormatString="0"
+                                                       Value="{Binding SashTransoms, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" Text="Piantoni" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        <NumericUpDown Grid.Column="3" Minimum="0" Maximum="4" Increment="1" FormatString="0"
+                                                       Value="{Binding SashMullions, Mode=TwoWay}" />
+                                    </Grid>
+                                    <TextBlock Foreground="Gray" FontSize="12" TextWrapping="Wrap"
+                                               Text="Dividono l'anta in più vetri, in parti uguali. Le misure si cambiano nella posizione del preventivo. I traversi vanno da parte a parte, i piantoni stanno tra un traverso e l'altro." />
+                                </StackPanel>
+                            </Border>
+
                             <WrapPanel>
                                 <Button Content="Togli anta" Command="{Binding RemoveOpeningCommand}" Margin="0,0,8,8" />
                                 <Button Content="Vetro fisso (nessuna anta)" Command="{Binding ClearZoneCommand}" Margin="0,0,8,8" />

@@ -223,4 +223,34 @@ public sealed class WindowBomCalculatorTests
         var spec = Spec(1200, 1400, 13, Frame, Sash, Bead, null, 10m);
         Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
     }
+
+    [Fact]
+    public void SashWithTransom_AddsCutGlassAndBeads()
+    {
+        var layout = FrameZone.Leaf(MainId);
+        layout.SashGrids.Add(new SashGrid { Transoms = 1 });
+        var sashMullion = new ProfileSpec(5, "TA60", new ProfileDimensions(60, 70, 0, 0, 0, 0), 1m, 0m);
+        var spec = new WindowSpec(1000, 1400, layout, Openings, false, Frame, Sash, Bead, null, sashMullion);
+
+        var r = Calculator.Calculate(spec);
+
+        // Anta: 1000 - 2·60 + 2·8 = 896 larga; luce 896 - 2·80 = 736
+        var transom = Assert.Single(r.Cuts, c => c.ProfileId == 5);
+        Assert.Equal(ProfileRole.Transom, transom.Role);
+        Assert.Equal(736m, transom.NetLengthMm);
+        Assert.Equal(90m, transom.AngleStart);
+        Assert.Equal(2, r.Glass.Sum(g => g.Quantity));
+        // Due giri di fermavetri: 4 pezzi orizzontali da 736
+        Assert.Equal(4, r.Cuts.Where(c => c.Role == ProfileRole.GlazingBead && c.NetLengthMm == 736m).Sum(c => c.Quantity));
+    }
+
+    [Fact]
+    public void SashGrid_WithoutSashMullionProfile_Throws()
+    {
+        var layout = FrameZone.Leaf(MainId);
+        layout.SashGrids.Add(new SashGrid { Mullions = 1 });
+        var spec = new WindowSpec(1000, 1400, layout, Openings, false, Frame, Sash, Bead, null);
+
+        Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
+    }
 }

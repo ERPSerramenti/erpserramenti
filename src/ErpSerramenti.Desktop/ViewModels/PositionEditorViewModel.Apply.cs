@@ -46,6 +46,10 @@ public partial class PositionEditorViewModel
             ? MullionProfiles.FirstOrDefault(p => p.Id == mullionId)
             : null;
 
+        SashMullionProfile = configuration.SashMullionProfileId is int sashMullionId
+            ? MullionProfiles.FirstOrDefault(p => p.Id == sashMullionId)
+            : MullionProfile;
+
         SelectedGlass = configuration.GlassId is int glassId
             ? Glasses.FirstOrDefault(g => g.Id == glassId)
             : null;
@@ -71,6 +75,9 @@ public partial class PositionEditorViewModel
             accessory.IsSelected = configuration.AccessoryIds.Contains(accessory.Accessory.Id);
 
         Description = description;
+
+        // Le misure di piantoni e traversi dipendono da tipologia, misure e profili: vanno dopo.
+        ApplyDividerAxes(configuration.DividerAxes);
 
         // L'altezza maniglia va per ultima: le altezze disponibili dipendono da misure, profili e scheda.
         RefreshHandleHeights();

@@ -229,4 +229,97 @@ public sealed class WindowLayoutCalculatorTests
         Assert.Throws<ArgumentException>(() =>
             Calculator.Compute(root, 1200m, 1400m, Dims, Openings, false));
     }
+
+    [Fact]
+    public void FrameMullion_CustomAxis_MovesDivider()
+    {
+        var root = FrameZone.Split(ZoneKind.Mullions, FrameZone.Leaf(), FrameZone.Leaf());
+        var plain = Calculator.Compute(root, 1200m, 1400m, Dims, Openings, false);
+        var axis = Assert.Single(plain.Axes);
+        Assert.Equal(600m, axis.AxisMm);
+        Assert.False(axis.IsCustom);
+
+        var moved = Calculator.Compute(root, 1200m, 1400m, Dims, Openings, false,
+            new Dictionary<string, decimal> { [axis.Key] = 400m });
+
+        Assert.Equal(360m, moved.Dividers[0].Rect.X);        // 400 - 80/2
+        Assert.Equal(300m, moved.FixedGlasses[0].Rect.Width); // 360 - 60
+        Assert.Equal(400m, moved.Axes[0].AxisMm);
+        Assert.True(moved.Axes[0].IsCustom);
+    }
+
+    [Fact]
+    public void FrameMullion_CustomAxis_MirroredIsMeasuredAsSeen()
+    {
+        var root = FrameZone.Split(ZoneKind.Mullions, FrameZone.Leaf(1), FrameZone.Leaf());
+        var key = Calculator.Compute(root, 1200m, 1400m, Dims, Openings, true).Axes[0].Key;
+
+        var g = Calculator.Compute(root, 1200m, 1400m, Dims, Openings, true,
+            new Dictionary<string, decimal> { [key] = 400m });
+
+        Assert.Equal(400m, g.Axes[0].AxisMm);
+        Assert.Equal(360m, g.Dividers[0].Rect.X);
+        // Specchiata: l'anta sta a destra del piantone
+        Assert.True(g.Sashes[0].Rect.X > 400m);
+    }
+
+    [Fact]
+    public void FrameTransom_AxisMeasuredFromBottom()
+    {
+        var root = FrameZone.Split(ZoneKind.Transoms, FrameZone.Leaf(), FrameZone.Leaf());
+        var key = Calculator.Compute(root, 1000m, 2000m, Dims, Openings, false).Axes[0].Key;
+
+        var g = Calculator.Compute(root, 1000m, 2000m, Dims, Openings, false,
+            new Dictionary<string, decimal> { [key] = 1500m });
+
+        // Asse a 1500 dal basso = 500 dall'alto
+        Assert.Equal(460m, g.Dividers[0].Rect.Y);
+        Assert.Equal(1500m, g.Axes[0].AxisMm);
+    }
+
+    [Fact]
+    public void SashGrid_EqualGlasses()
+    {
+        var root = FrameZone.Leaf(2);
+        root.SashGrids.Add(new SashGrid { Transoms = 2 });
+        var dims = Dims with { SashFaceMm = 70m, SashDividerFaceMm = 60m };
+
+        var g = Calculator.Compute(root, 1000m, 1400m, dims, Openings, false);
+
+        var sash = Assert.Single(g.Sashes);
+        Assert.Equal(3, sash.Lights.Count);
+        Assert.Equal(2, sash.Dividers.Count);
+        Assert.Single(sash.Lights.Select(l => l.Height).Distinct());
+        Assert.Equal(2, g.Axes.Count(a => a.IsSash && !a.IsVertical));
+    }
+
+    [Fact]
+    public void SashGrid_TransomAndMullion_MakeFourGlasses_WithCustomTransom()
+    {
+        var root = FrameZone.Leaf(2);
+        root.SashGrids.Add(new SashGrid { Transoms = 1, Mullions = 1 });
+        var dims = Dims with { SashFaceMm = 70m, SashDividerFaceMm = 60m };
+        var first = Calculator.Compute(root, 1000m, 1400m, dims, Openings, false);
+        var transom = first.Axes.Single(a => a.IsSash && !a.IsVertical);
+
+        var g = Calculator.Compute(root, 1000m, 1400m, dims, Openings, false,
+            new Dictionary<string, decimal> { [transom.Key] = 500m });
+
+        var sash = g.Sashes[0];
+        Assert.Equal(4, sash.Lights.Count);
+        Assert.Equal(3, sash.Dividers.Count); // 1 traverso + 2 tratti di piantone
+        var t = sash.Dividers.Single(d => !d.IsVertical);
+        Assert.Equal(sash.Rect.Y + sash.Rect.Height - 500m - 30m, t.Rect.Y);
+        Assert.Equal(2, g.Axes.Count(a => a.IsSash));
+    }
+
+    [Fact]
+    public void InvalidAxis_Throws()
+    {
+        var root = FrameZone.Split(ZoneKind.Mullions, FrameZone.Leaf(), FrameZone.Leaf());
+        var key = Calculator.Compute(root, 1200m, 1400m, Dims, Openings, false).Axes[0].Key;
+
+        Assert.Throws<ArgumentException>(() => Calculator.Compute(root, 1200m, 1400m, Dims, Openings, false,
+            new Dictionary<string, decimal> { [key] = 50m }));
+    }
 }

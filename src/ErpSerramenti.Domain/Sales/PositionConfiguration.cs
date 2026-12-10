@@ -37,6 +37,15 @@ public sealed record PositionConfiguration
     /// <summary>Identificatore del profilo montante (opzionale).</summary>
     public int? MullionProfileId { get; init; }
 
+    /// <summary>Profilo di piantoni e traversi dentro le ante (null se le ante non sono divise).</summary>
+    public int? SashMullionProfileId { get; init; }
+
+    /// <summary>
+    /// Quote in asse di piantoni e traversi inserite dall'utente, per chiave della geometria.
+    /// Un gruppo senza tutte le quote si ripartisce in parti uguali.
+    /// </summary>
+    public Dictionary<string, decimal>? DividerAxes { get; init; }
+
     /// <summary>Sovrapposizione anta-telaio in millimetri.</summary>
     [Obsolete("Il sormonto centrale ora viene dal profilo anta.")]
     public decimal SashMeetingOverlapMm { get; init; }

@@ -20,8 +20,34 @@ public static class GeometryPreview
         decimal dividerFaceMm,
         decimal sashOverlapMm,
         decimal meetingOverlapMm,
-        bool mirrored)
+        bool mirrored,
+        decimal sashFaceMm = 0,
+        decimal sashDividerFaceMm = 0,
+        IReadOnlyDictionary<string, decimal>? axes = null)
     {
+        return TryBuild(layout, openings, widthMm, heightMm, frameFaceMm, dividerFaceMm, sashOverlapMm,
+            meetingOverlapMm, mirrored, sashFaceMm, sashDividerFaceMm, axes, out _);
+    }
+
+    /// <summary>
+    /// Come <see cref="Build"/>, ma restituisce anche il messaggio se le misure non sono valide.
+    /// </summary>
+    public static WindowGeometry? TryBuild(
+        FrameZone? layout,
+        IReadOnlyDictionary<int, Opening> openings,
+        decimal widthMm,
+        decimal heightMm,
+        decimal frameFaceMm,
+        decimal dividerFaceMm,
+        decimal sashOverlapMm,
+        decimal meetingOverlapMm,
+        bool mirrored,
+        decimal sashFaceMm,
+        decimal sashDividerFaceMm,
+        IReadOnlyDictionary<string, decimal>? axes,
+        out string? error)
+    {
+        error = null;
         if (layout is null || widthMm <= 0 || heightMm <= 0)
             return null;
         var infos = new Dictionary<int, SashOpeningInfo>();
@@ -35,11 +61,12 @@ public static class GeometryPreview
         {
             return new WindowLayoutCalculator().Compute(
                 layout, widthMm, heightMm,
-                new GeometryDimensions(frameFaceMm, dividerFaceMm, sashOverlapMm, meetingOverlapMm),
-                infos, mirrored);
+                new GeometryDimensions(frameFaceMm, dividerFaceMm, sashOverlapMm, meetingOverlapMm, sashFaceMm, sashDividerFaceMm),
+                infos, mirrored, axes);
         }
-        catch (ArgumentException)
+        catch (ArgumentException ex)
         {
+            error = ex.Message;
             return null;
         }
     }

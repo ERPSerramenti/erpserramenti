@@ -42,6 +42,15 @@ public sealed class TechnicalCatalogTests : IDisposable
         Assert.Equal(1, reloaded.Layout.CountDividers());
         Assert.Equal(new[] { main.Id }, reloaded.Layout.AllOpeningIds());
 
+        // Divisioni dentro l'anta: salvate e riprese
+        var withGrid = reloaded.Layout.Clone();
+        withGrid.Children[0].SashGrids.Add(new SashGrid { Transoms = 2, Mullions = 1 });
+        await TestOpenings.Service(_db.CreateContext()).SetLayoutAsync(created.Id, withGrid, ct);
+        var again = await TestOpenings.Service(_db.CreateContext()).GetAsync(created.Id, ct);
+        var grid = Assert.Single(again!.Layout.Children[0].SashGrids);
+        Assert.Equal(2, grid.Transoms);
+        Assert.Equal(1, grid.Mullions);
+
         // Duplicate code → DomainException
         await Assert.ThrowsAsync<DomainException>(() =>
             svc2.CreateWithSashesAsync("AR2", "Duplicato",

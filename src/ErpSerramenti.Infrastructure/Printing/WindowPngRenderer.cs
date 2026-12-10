@@ -114,8 +114,27 @@ public static class WindowPngRenderer
 
                 canvas.DrawRect(sashRect, sashFill);
                 canvas.DrawRect(sashRect, sashBorder);
-                canvas.DrawRect(glassRect, sashGlassFill);
-                canvas.DrawRect(glassRect, sashGlassBorder);
+                if (sash.Dividers.Count > 0)
+                {
+                    // Anta divisa: un vetro per luce e i piantoni/traversi dell'anta
+                    foreach (var light in sash.Lights)
+                    {
+                        var lr = ToPx(light);
+                        canvas.DrawRect(lr, sashGlassFill);
+                        canvas.DrawRect(lr, sashGlassBorder);
+                    }
+                    foreach (var d in sash.Dividers)
+                    {
+                        var dr = ToPx(d.Rect);
+                        canvas.DrawRect(dr, sashFill);
+                        canvas.DrawRect(dr, sashGlassBorder);
+                    }
+                }
+                else
+                {
+                    canvas.DrawRect(glassRect, sashGlassFill);
+                    canvas.DrawRect(glassRect, sashGlassBorder);
+                }
 
                 // Simbolo di apertura
                 switch (sash.Movement)

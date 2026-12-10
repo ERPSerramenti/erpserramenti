@@ -426,6 +426,8 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
         if (pos >= 0 && pos < zone.OpeningIds.Count)
         {
             zone.OpeningIds.RemoveAt(pos);
+            if (pos < zone.SashGrids.Count)
+                zone.SashGrids.RemoveAt(pos);
             if (zone.OverlappingIndex.HasValue && zone.OverlappingIndex.Value >= zone.OpeningIds.Count)
                 zone.OverlappingIndex = null;
         }
@@ -443,6 +445,7 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
         if (zone is null || zone.Kind != ZoneKind.Leaf) return;
 
         zone.OpeningIds.Clear();
+        zone.SashGrids.Clear();
         zone.OverlappingIndex = null;
         Changed();
     }
@@ -480,6 +483,66 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
     partial void OnCategoryChanged(OpeningCategory value)
     {
         RefreshAvailableOpenings();
+    }
+
+    /// <summary>Piantoni dentro l'anta selezionata della zona.</summary>
+    [ObservableProperty]
+    private decimal? sashMullions;
+
+    /// <summary>Traversi dentro l'anta selezionata della zona.</summary>
+    [ObservableProperty]
+    private decimal? sashTransoms;
+
+    /// <summary>True se è selezionata un'anta della zona (si possono scegliere le sue divisioni).</summary>
+    public bool IsZoneOpeningSelected => SelectedZoneOpening is not null;
+
+    partial void OnSelectedZoneOpeningChanged(ZoneOpeningRow? value)
+    {
+        OnPropertyChanged(nameof(IsZoneOpeningSelected));
+        var wasRefreshing = refreshing;
+        refreshing = true;
+        var grid = value is null ? null : SelectedZone?.GridAt(value.Position);
+        SashMullions = grid?.Mullions ?? 0;
+        SashTransoms = grid?.Transoms ?? 0;
+        refreshing = wasRefreshing;
+    }
+
+    partial void OnSashMullionsChanged(decimal? value) => SetSashGrid();
+
+    partial void OnSashTransomsChanged(decimal? value) => SetSashGrid();
+
+    /// <summary>Salva le divisioni dell'anta selezionata nella zona.</summary>
+    private void SetSashGrid()
+    {
+        if (refreshing || SelectedZoneOpening is null) return;
+        var zone = SelectedZone;
+        if (zone is null || zone.Kind != ZoneKind.Leaf) return;
+
+        int pos = SelectedZoneOpening.Position;
+        while (zone.SashGrids.Count <= pos)
+            zone.SashGrids.Add(new SashGrid());
+        zone.SashGrids[pos].Mullions = (int)Math.Clamp(SashMullions ?? 0, 0, 4);
+        zone.SashGrids[pos].Transoms = (int)Math.Clamp(SashTransoms ?? 0, 0, 4);
+
+        // Aggiorna l'etichetta dell'anta senza perdere la selezione
+        var oName = openingsById.TryGetValue(SelectedZoneOpening.OpeningId, out var o) ? o.Name : $"ID {SelectedZoneOpening.OpeningId}";
+        var row = new ZoneOpeningRow(pos, SelectedZoneOpening.OpeningId, $"Anta {pos + 1}: {oName}{GridLabel(zone.GridAt(pos))}");
+        refreshing = true;
+        ZoneOpenings[pos] = row;
+        SelectedZoneOpening = row;
+        refreshing = false;
+
+        LayoutSummary = BuildLayoutSummary();
+        UpdatePreview();
+    }
+
+    private static string GridLabel(SashGrid? grid)
+    {
+        if (grid is null) return "";
+        var parts = new List<string>();
+        if (grid.Transoms > 0) parts.Add(grid.Transoms == 1 ? "1 traverso" : $"{grid.Transoms} traversi");
+        if (grid.Mullions > 0) parts.Add(grid.Mullions == 1 ? "1 piantone" : $"{grid.Mullions} piantoni");
+        return " · " + string.Join(", ", parts);
     }
 
     private FrameZone? SelectedZone => layout.FindByPath(SelectedZonePath ?? "") ?? layout;
@@ -540,7 +603,7 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
                 {
                     var oId = zone.OpeningIds[i];
                     var oName = openingsById.TryGetValue(oId, out var o) ? o.Name : $"ID {oId}";
-                    ZoneOpenings.Add(new ZoneOpeningRow(i, oId, $"Anta {i + 1}: {oName}"));
+                    ZoneOpenings.Add(new ZoneOpeningRow(i, oId, $"Anta {i + 1}: {oName}{GridLabel(zone.GridAt(i))}"));
                 }
 
                 if (zone.OpeningIds.Count >= 2)
@@ -576,7 +639,7 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
         w += dividers * 600;
 
         PreviewGeometry = GeometryPreview.Build(
-            layout, openingsById, w, h, 70, 80, 8, 0, false);
+            layout, openingsById, w, h, 70, 80, 8, 0, false, 75, 60);
     }
 
     private void RefreshAvailableOpenings()

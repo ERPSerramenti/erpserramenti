@@ -456,23 +456,7 @@ public sealed class SalesDocumentService
         var unitPrice = price.Total;
 
         var calc = await calculation.CalculateAsync(
-            new PositionRequest(
-                c.OpeningTypeId,
-                c.SystemId,
-                c.WidthMm,
-                c.HeightMm,
-                c.FrameProfileId,
-                c.SashProfileId,
-                c.GlazingBeadProfileId,
-                c.MullionProfileId,
-                c.GlassId,
-                c.FinishId,
-                c.OptionValueIds,
-                c.AccessoryIds,
-                doc.Date,
-                c.HardwareSheetId,
-                c.Mirrored,
-                c.HandleHeightMm),
+            c.ToRequest(doc.Date),
             ct);
 
         var unitCost = calc.MaterialCost;

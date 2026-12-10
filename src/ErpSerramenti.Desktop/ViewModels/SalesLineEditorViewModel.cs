@@ -186,16 +186,7 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
     {
         SashFaceMm = (double)(Editor.SashProfile?.Dimensions.FaceWidth ?? 75m);
         DrawingHandleHeightMm = (double?)Editor.SelectedHandleHeight;
-        DrawingGeometry = ErpSerramenti.Desktop.Drawing.GeometryPreview.Build(
-            Editor.SelectedOpeningType?.Layout,
-            Editor.Openings,
-            Editor.WidthMm ?? 0m,
-            Editor.HeightMm ?? 0m,
-            Editor.FrameProfile?.Dimensions.FaceWidth ?? 70m,
-            Editor.MullionProfile?.Dimensions.FaceWidth ?? 80m,
-            Editor.SashProfile?.Dimensions.Overlap ?? 8m,
-            Editor.SashProfile?.MeetingOverlapMm ?? 0m,
-            Editor.Mirrored);
+        DrawingGeometry = Editor.BuildPreviewGeometry(out _);
     }
 
     private static string BuildPriceSummary(SalesDocumentLine line)
