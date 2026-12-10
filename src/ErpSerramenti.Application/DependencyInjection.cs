@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<HardwareSheetService>();
         services.AddScoped<OpeningService>();
         services.AddScoped<PositionPrintDetailBuilder>();
+        services.AddScoped<ErpSerramenti.Application.Production.CuttingReportService>();
         services.AddScoped<AccessoryService>();
         services.AddScoped<PositionCalculationService>();
         services.AddScoped<Sales.PriceListService>();

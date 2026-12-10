@@ -296,4 +296,38 @@ public sealed class SalesDocumentTests : IDisposable
     {
         public DateTimeOffset Now => new(2026, 4, 1, 10, 0, 0, TimeSpan.Zero);
     }
+
+    [Fact]
+    public async Task Cutting_OnlyOrdersGoToProduction()
+    {
+        var (customerId, priceListId) = await SeedAsync(ct);
+
+        using var ctx = _db.CreateContext();
+        var service = CreateService(ctx);
+        var quote = await service.CreateAsync(SalesDocumentKind.Quote, customerId, priceListId, new DateOnly(2026, 4, 1), ct);
+        var order = await service.CreateAsync(SalesDocumentKind.Order, customerId, priceListId, new DateOnly(2026, 4, 1), ct);
+        await service.AddFreeLineAsync(order.Id, "Posa", 1, 100m, 50m, ct);
+
+        var cutting = new ErpSerramenti.Application.Production.CuttingReportService(
+            new SalesDocumentRepository(ctx),
+            new PartyRepository(ctx),
+            new ErpSerramenti.Infrastructure.Organization.CompanyProfileReader(ctx),
+            new ProfileRepository(ctx),
+            new PositionCalculationService(
+                new OpeningTypeRepository(ctx),
+                new OpeningRepository(ctx),
+                new ProfileRepository(ctx),
+                new HardwareSheetService(new HardwareSheetRepository(ctx), new OpeningRepository(ctx)),
+                new CostRuleService(new CostRuleRepository(ctx)),
+                new FinishRepository(ctx),
+                new AccessoryRepository(ctx),
+                new ArticleRepository(ctx)));
+        var settings = new ErpSerramenti.Calc.Cutting.CuttingSettings();
+
+        await Assert.ThrowsAsync<DomainException>(() => cutting.BuildAsync(quote.Id, settings, ct));
+
+        var report = await cutting.BuildAsync(order.Id, settings, ct);
+        Assert.Empty(report.Profiles);
+        Assert.Contains(report.Warnings, w => w.Contains("non ha posizioni"));
+    }
 }

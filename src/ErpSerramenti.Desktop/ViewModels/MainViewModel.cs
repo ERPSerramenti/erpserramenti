@@ -54,6 +54,7 @@ public partial class MainViewModel : ViewModelBase
             new("catalog", "Catalogo tecnico", "Tipologie di apertura, ferramenta, kit, opzioni e accessori"),
             new("pricelists", "Listini di vendita", "Listini tabellari e maggiorazioni"),
             new("documents", "Preventivi e ordini", "Documenti a posizioni configurate"),
+            new("production", "Produzione", "Stampe e file di lavorazione degli ordini"),
             new("settings", "Impostazioni", "Azienda, utenti e numeratori"),
         };
 

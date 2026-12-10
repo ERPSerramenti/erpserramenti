@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             x:Class="ErpSerramenti.Desktop.Views.ProductionView"
+             x:DataType="vm:ProductionViewModel">
+
+    <Grid ColumnDefinitions="*,360">
+
+        <!-- Colonna 0: lista ordini -->
+        <Grid Grid.Column="0" Margin="16" RowDefinitions="Auto,Auto,Auto,*">
+
+            <TextBlock Grid.Row="0" Text="Produzione"
+                       FontSize="22" FontWeight="Bold" Margin="0,0,0,4" />
+
+            <TextBlock Grid.Row="1"
+                       Text="Qui trovi solo gli ordini: i preventivi non vanno in produzione. Scegli un ordine e genera le stampe di lavorazione."
+                       Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+            <TextBox Grid.Row="2"
+                     PlaceholderText="Cerca per numero, cliente o riferimento"
+                     Text="{Binding SearchText, Mode=TwoWay}"
+                     Margin="0,0,0,8" />
+
+            <Grid Grid.Row="3" RowDefinitions="Auto,*">
+
+                <!-- Intestazione -->
+                <Grid Grid.Row="0" ColumnDefinitions="110,100,*,140,80" Margin="0,0,0,4">
+                    <TextBlock Grid.Column="0" Text="Numero" Foreground="Gray" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="Data" Foreground="Gray" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="2" Text="Cliente" Foreground="Gray" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="3" Text="Stato" Foreground="Gray" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="4" Text="Serramenti" Foreground="Gray" FontWeight="SemiBold" />
+                </Grid>
+
+                <!-- Nessun ordine -->
+                <TextBlock Grid.Row="1" Margin="0,12" Foreground="Gray" TextWrapping="Wrap"
+                           IsVisible="{Binding !Orders.Count}"
+                           Text="Non ci sono ordini. Crea un ordine da &quot;Preventivi e ordini&quot; e lo troverai qui." />
+
+                <!-- Lista -->
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding Orders}"
+                         SelectedItem="{Binding SelectedOrder, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ProductionOrderRow">
+                            <Grid ColumnDefinitions="110,100,*,140,80">
+                                <TextBlock Grid.Column="0" Text="{Binding Number}" FontWeight="Bold" />
+                                <TextBlock Grid.Column="1" Text="{Binding Date}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Customer}" />
+                                <TextBlock Grid.Column="3" Text="{Binding StatusLabel}" />
+                                <TextBlock Grid.Column="4"
+                                           Text="{Binding Windows, StringFormat='{}{0} pz'}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Grid>
+
+        <!-- Colonna 1: pannello stampe -->
+        <Border Grid.Column="1" Background="#10808080" Padding="16">
+            <StackPanel Spacing="10">
+
+                <TextBlock Text="Stampe di lavorazione" FontSize="16" FontWeight="Bold" />
+
+                <TextBlock IsVisible="{Binding HasSelection}">
+                    <Run Text="{Binding SelectedOrder.Number, Mode=OneWay}" />
+                    <Run Text=" – " />
+                    <Run Text="{Binding SelectedOrder.Customer, Mode=OneWay}" />
+                </TextBlock>
+
+                <TextBlock Text="Seleziona un ordine." Foreground="Gray"
+                           IsVisible="{Binding !HasSelection}" />
+
+                <Separator />
+
+                <TextBlock Text="Ottimizzazione taglio profili" FontWeight="Bold" />
+
+                <TextBlock TextWrapping="Wrap" Foreground="Gray"
+                           Text="Barre di profilo ottimizzate per la troncatrice: tagli a 45° per telaio e anta, a 90° per piantoni e traversi, con l'elenco delle misure." />
+
+                <!-- Spessore lama -->
+                <Grid ColumnDefinitions="*,140">
+                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Spessore lama mm" />
+                    <NumericUpDown Grid.Column="1" Minimum="0" FormatString="0.#"
+                                   Value="{Binding BladeKerfMm, Mode=TwoWay}" />
+                </Grid>
+
+                <!-- Intestatura barra -->
+                <Grid ColumnDefinitions="*,140">
+                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Intestatura barra mm" />
+                    <NumericUpDown Grid.Column="1" Minimum="0" FormatString="0.#"
+                                   Value="{Binding HeadTrimMm, Mode=TwoWay}" />
+                </Grid>
+
+                <!-- Sfrido riutilizzabile -->
+                <Grid ColumnDefinitions="*,140">
+                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Sfrido riutilizzabile da mm" />
+                    <NumericUpDown Grid.Column="1" Minimum="0" FormatString="0.#"
+                                   Value="{Binding MinReusableOffcutMm, Mode=TwoWay}" />
+                </Grid>
+
+                <Button x:Name="CuttingPdfButton"
+                        Content="Crea PDF taglio profili"
+                        HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding HasSelection}" />
+
+                <TextBlock Foreground="#C62828" TextWrapping="Wrap"
+                           Text="{Binding ErrorMessage}"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <TextBlock Foreground="#B26A00" TextWrapping="Wrap"
+                           Text="{Binding InfoMessage}"
+                           IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

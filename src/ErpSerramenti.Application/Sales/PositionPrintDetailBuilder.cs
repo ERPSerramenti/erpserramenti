@@ -66,12 +66,7 @@ public sealed class PositionPrintDetailBuilder
         try
         {
             calc = await _calculation.CalculateAsync(
-                new PositionRequest(
-                    c.OpeningTypeId, c.SystemId, c.WidthMm, c.HeightMm,
-                    c.FrameProfileId, c.SashProfileId, c.GlazingBeadProfileId,
-                    c.MullionProfileId, c.GlassId, c.FinishId,
-                    c.OptionValueIds, c.AccessoryIds, date,
-                    c.HardwareSheetId, c.Mirrored, c.HandleHeightMm),
+                c.ToRequest(date),
                 ct);
         }
         catch (DomainException)
