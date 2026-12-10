@@ -1,5 +1,6 @@
 using Avalonia.Input;
 using Avalonia.Controls;
+using ErpSerramenti.Desktop.ViewModels;
 
 namespace ErpSerramenti.Desktop.Views;
 
@@ -27,6 +28,19 @@ public partial class SalesLineEditorWindow : Window
         if (e.Key == Key.Escape)
         {
             Close();
+        }
+    }
+
+    /// <summary>
+    /// Si iscrive all'evento CloseRequested della view model per chiudere la finestra dopo il salvataggio.
+    /// </summary>
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+
+        if (DataContext is SalesLineEditorViewModel vm)
+        {
+            vm.CloseRequested += (_, _) => Close();
         }
     }
 }

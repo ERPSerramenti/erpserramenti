@@ -204,4 +204,21 @@ public partial class SalesDocumentsViewModel
     /// Ricarica il documento selezionato dopo la modifica di una riga.
     /// </summary>
     public Task ReloadAfterLineEditAsync() => ReloadSelectedAsync();
+
+    /// <summary>
+    /// Crea un editor per una nuova riga nel documento selezionato.
+    /// </summary>
+    /// <param name="configured">True se la riga è configurata (finestra), false se riga libera.</param>
+    /// <param name="presetDescription">Descrizione predefinita per righe libere.</param>
+    /// <returns>Un'istanza di <see cref="SalesLineEditorViewModel"/> oppure null se nessun documento è selezionato.</returns>
+    public SalesLineEditorViewModel? CreateNewLineEditor(bool configured, string? presetDescription = null)
+    {
+        if (SelectedDocument is null)
+        {
+            ErrorMessage = "Prima crea un preventivo con \"Nuovo preventivo\" oppure selezionane uno nell'elenco.";
+            return null;
+        }
+
+        return new SalesLineEditorViewModel(service, SelectedDocument.Id, configured, editorFactory(), presetDescription);
+    }
 }

@@ -20,6 +20,12 @@ public partial class SalesDocumentsView : UserControl
         PrintCostsButton.Click += OnPrintCostsButtonClickAsync;
         OpenLineButton.Click += (_, _) => OpenLine();
         LinesGrid.DoubleTapped += (_, _) => OpenLine();
+        AddPositionButton.Click += (_, _) => AddLine(configured: true, preset: null);
+        FreeLineItem.Click += (_, _) => AddLine(false, null);
+        InstallItem.Click += (_, _) => AddLine(false, "Posa in opera");
+        DisposalItem.Click += (_, _) => AddLine(false, "Smaltimento vecchi serramenti");
+        TransportItem.Click += (_, _) => AddLine(false, "Trasporto");
+        SurveyItem.Click += (_, _) => AddLine(false, "Rilievo misure");
     }
 
     /// <summary>
@@ -37,12 +43,7 @@ public partial class SalesDocumentsView : UserControl
 
         try
         {
-            await editor.LoadAsync();
-            var window = new SalesLineEditorWindow { DataContext = editor };
-            if (TopLevel.GetTopLevel(this) is Window owner)
-                await window.ShowDialog(owner);
-            else
-                window.Show();
+            await ShowEditorAsync(editor);
             if (editor.Saved) await vm.ReloadAfterLineEditAsync();
         }
         catch (Exception ex)
@@ -51,6 +52,43 @@ public partial class SalesDocumentsView : UserControl
         }
     }
 
+    /// <summary>
+    /// Aggiunge una nuova riga al documento selezionato.
+    /// </summary>
+    private async void AddLine(bool configured, string? preset)
+    {
+        if (DataContext is not SalesDocumentsViewModel vm) return;
+        var editor = vm.CreateNewLineEditor(configured, preset);
+        if (editor is null) return;
+
+        try
+        {
+            await ShowEditorAsync(editor);
+            if (editor.Saved)
+            {
+                await vm.ReloadAfterLineEditAsync();
+                vm.Warnings = editor.LastWarnings.Count > 0 ? string.Join("\n", editor.LastWarnings) : null;
+                vm.ErrorMessage = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            vm.ErrorMessage = ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// Carica e mostra la finestra dell'editor di riga.
+    /// </summary>
+    private async Task ShowEditorAsync(SalesLineEditorViewModel editor)
+    {
+        await editor.LoadAsync();
+        var window = new SalesLineEditorWindow { DataContext = editor };
+        if (TopLevel.GetTopLevel(this) is Window owner)
+            await window.ShowDialog(owner);
+        else
+            window.Show();
+    }
 
     private async void OnPrintButtonClickAsync(object? sender, RoutedEventArgs e)
     {

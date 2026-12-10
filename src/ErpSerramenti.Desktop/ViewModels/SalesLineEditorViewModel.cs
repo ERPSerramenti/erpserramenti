@@ -14,10 +14,10 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
 {
     private readonly SalesDocumentService service;
     private readonly int documentId;
-    private readonly SalesDocumentLine line;
+    private SalesDocumentLine? line;
 
     /// <summary>
-    /// Inizializza la view model con i dati della riga e il riferimento all'editor di posizione.
+    /// Inizializza la view model per la modifica di una riga esistente.
     /// </summary>
     public SalesLineEditorViewModel(
         SalesDocumentService service,
@@ -43,6 +43,35 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
         Editor.PropertyChanged += (_, _) => UpdateDrawing();
     }
 
+    /// <summary>
+    /// Inizializza la view model per la creazione di una nuova riga.
+    /// </summary>
+    public SalesLineEditorViewModel(
+        SalesDocumentService service,
+        int documentId,
+        bool configured,
+        PositionEditorViewModel editor,
+        string? presetDescription = null)
+    {
+        this.service = service;
+        this.documentId = documentId;
+        line = null;
+        IsNew = true;
+        IsConfigured = configured;
+        Editor = editor;
+
+        Title = configured ? "Nuova posizione" : "Nuova riga: " + (presetDescription ?? "riga libera");
+
+        description = presetDescription ?? "";
+        quantity = 1;
+        unitPrice = 0;
+        unitCost = 0;
+        discountPercent = 0;
+        priceSummary = "";
+
+        Editor.PropertyChanged += (_, _) => UpdateDrawing();
+    }
+
     /// <summary>Titolo della finestra di modifica.</summary>
     public string Title { get; }
 
@@ -52,8 +81,20 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
     /// <summary>True se la riga è libera (nessuna configurazione).</summary>
     public bool IsFreeLine => !IsConfigured;
 
+    /// <summary>True se si sta creando una nuova riga.</summary>
+    public bool IsNew { get; private set; }
+
     /// <summary>Editor di posizione per la configurazione geometrica.</summary>
     public PositionEditorViewModel Editor { get; }
+
+    /// <summary>True se la riga è stata salvata con successo.</summary>
+    public bool Saved { get; private set; }
+
+    /// <summary>Avvisi restituiti dall'ultima operazione di salvataggio.</summary>
+    public IReadOnlyList<string> LastWarnings { get; private set; } = [];
+
+    /// <summary>Evento sollevato quando la riga è stata salvata e la finestra può chiudersi.</summary>
+    public event EventHandler? CloseRequested;
 
     [ObservableProperty]
     private string description;
@@ -93,9 +134,6 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
     [ObservableProperty]
     private string? statusMessage;
 
-    /// <summary>True se la riga è stata salvata con successo.</summary>
-    public bool Saved { get; private set; }
-
     /// <summary>
     /// Carica i dati della riga: applica la configurazione all'editor e aggiorna il disegno.
     /// </summary>
@@ -103,10 +141,14 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
     {
         try
         {
-            if (IsConfigured && line.Configuration is not null)
+            if (IsConfigured)
             {
                 await Editor.LoadDataAsync(CancellationToken.None);
-                await Editor.ApplyAsync(line.Configuration, line.Description, line.Quantity);
+
+                if (line?.Configuration is not null)
+                {
+                    await Editor.ApplyAsync(line.Configuration, line.Description, line.Quantity);
+                }
 
                 if (Editor.ErrorMessage is not null)
                 {
@@ -135,6 +177,53 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
         {
             var ct = CancellationToken.None;
 
+            if (IsNew)
+            {
+                IReadOnlyList<string> newWarnings;
+
+                if (IsConfigured)
+                {
+                    var config = Editor.Build();
+                    if (config is null)
+                    {
+                        ErrorMessage = Editor.ErrorMessage ?? "La configurazione non è completa.";
+                        return;
+                    }
+
+                    newWarnings = await service.AddConfiguredLineAsync(
+                        documentId, Editor.Description, Editor.QuantityValue, config, ct);
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(Description))
+                    {
+                        ErrorMessage = "Scrivi una descrizione.";
+                        return;
+                    }
+
+                    await service.AddFreeLineAsync(
+                        documentId, Description.Trim(),
+                        (int)(Quantity ?? 1m), UnitPrice ?? 0m, UnitCost ?? 0m, ct);
+
+                    newWarnings = [];
+                }
+
+                var created = await service.GetAsync(documentId, ct);
+                var newLine = created?.Lines.OrderByDescending(l => l.Sequence).FirstOrDefault();
+
+                if ((DiscountPercent ?? 0m) > 0m && newLine is not null)
+                {
+                    await service.UpdateLineAsync(
+                        documentId, newLine.Id, newLine.Description, newLine.Quantity,
+                        newLine.Configuration, DiscountPercent!.Value, ct);
+                }
+
+                LastWarnings = newWarnings;
+                Saved = true;
+                CloseRequested?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
             if (IsConfigured)
             {
                 var config = Editor.Build();
@@ -145,7 +234,7 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
                 }
 
                 var w = await service.UpdateLineAsync(
-                    documentId, line.Id, Editor.Description, Editor.QuantityValue,
+                    documentId, line!.Id, Editor.Description, Editor.QuantityValue,
                     config, DiscountPercent ?? 0m, ct);
 
                 Warnings = w.Count > 0 ? string.Join("\n", w) : null;
@@ -159,15 +248,15 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
                 }
 
                 await service.UpdateLineAsync(
-                    documentId, line.Id, Description.Trim(),
+                    documentId, line!.Id, Description.Trim(),
                     (int)(Quantity ?? 1m), null, DiscountPercent ?? 0m, ct);
 
                 await service.SetLinePriceAsync(
-                    documentId, line.Id, UnitPrice ?? 0m, UnitCost ?? 0m, ct);
+                    documentId, line!.Id, UnitPrice ?? 0m, UnitCost ?? 0m, ct);
             }
 
             var doc = await service.GetAsync(documentId, ct);
-            var updatedLine = doc?.Lines.FirstOrDefault(l => l.Id == line.Id);
+            var updatedLine = doc?.Lines.FirstOrDefault(l => l.Id == line!.Id);
             if (updatedLine is not null)
             {
                 PriceSummary = BuildPriceSummary(updatedLine);

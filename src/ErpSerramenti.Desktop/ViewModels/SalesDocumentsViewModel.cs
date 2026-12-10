@@ -22,11 +22,6 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     private readonly PartyService parties;
     private readonly PriceListService priceLists;
 
-    /// <summary>
-    /// Editor di posizioni per finestre configurate.
-    /// </summary>
-    public PositionEditorViewModel Editor { get; }
-
     private readonly Func<PositionEditorViewModel> editorFactory;
 
     /// <summary>
@@ -121,30 +116,6 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     private decimal? lineDiscount;
 
     /// <summary>
-    /// Descrizione per la riga libera.
-    /// </summary>
-    [ObservableProperty]
-    private string freeLineDescription = string.Empty;
-
-    /// <summary>
-    /// Quantità per la riga libera.
-    /// </summary>
-    [ObservableProperty]
-    private int freeLineQuantity = 1;
-
-    /// <summary>
-    /// Prezzo unitario per la riga libera.
-    /// </summary>
-    [ObservableProperty]
-    private decimal freeLinePrice;
-
-    /// <summary>
-    /// Costo unitario per la riga libera.
-    /// </summary>
-    [ObservableProperty]
-    private decimal freeLineCost;
-
-    /// <summary>
     /// Messaggio di errore da mostrare all'utente.
     /// </summary>
     [ObservableProperty]
@@ -162,12 +133,10 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     /// <param name="service">Servizio applicativo documenti di vendita.</param>
     /// <param name="parties">Servizio applicativo controparti.</param>
     /// <param name="priceLists">Servizio applicativo listini prezzi.</param>
-    /// <param name="editor">Editor di posizioni per finestre configurate.</param>
     public SalesDocumentsViewModel(
         SalesDocumentService service,
         PartyService parties,
         PriceListService priceLists,
-        PositionEditorViewModel editor,
         SalesDocumentPrintService printService,
         Func<PositionEditorViewModel> editorFactory)
     {
@@ -177,7 +146,6 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
         this.printService = printService;
         this.parties = parties;
         this.priceLists = priceLists;
-        Editor = editor;
     }
 
     /// <summary>
@@ -215,7 +183,6 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
             PriceListList.Add(pl);
         }
 
-        await Editor.LoadDataAsync(ct);
         RebuildRows();
     }
 
@@ -437,79 +404,6 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
                 LineDiscount ?? 0m,
                 CancellationToken.None);
 
-            await ReloadSelectedAsync();
-            ErrorMessage = null;
-        }
-        catch (DomainException ex)
-        {
-            ErrorMessage = ex.Message;
-        }
-    }
-
-    /// <summary>
-    /// Aggiunge una riga libera al documento.
-    /// </summary>
-    [RelayCommand]
-    private async Task AddFreeLineAsync()
-    {
-        if (SelectedDocument is null)
-        {
-            ErrorMessage = "Prima crea un preventivo con \"Nuovo preventivo\" oppure selezionane uno nell'elenco a sinistra.";
-            return;
-        }
-
-        try
-        {
-            await service.AddFreeLineAsync(
-                SelectedDocument.Id,
-                FreeLineDescription,
-                FreeLineQuantity,
-                FreeLinePrice,
-                FreeLineCost,
-                CancellationToken.None);
-
-            FreeLineDescription = string.Empty;
-            FreeLineQuantity = 1;
-            FreeLinePrice = 0m;
-            FreeLineCost = 0m;
-            await ReloadSelectedAsync();
-            ErrorMessage = null;
-        }
-        catch (DomainException ex)
-        {
-            ErrorMessage = ex.Message;
-        }
-    }
-
-    /// <summary>
-    /// Aggiunge una finestra configurata al documento.
-    /// </summary>
-    [RelayCommand]
-    private async Task AddConfiguredLineAsync()
-    {
-        if (SelectedDocument is null)
-        {
-            ErrorMessage = "Prima crea un preventivo con \"Nuovo preventivo\" oppure selezionane uno nell'elenco a sinistra.";
-            return;
-        }
-
-        try
-        {
-            var config = Editor.Build();
-            if (config is null)
-            {
-                ErrorMessage = "La finestra non è completa: " + (Editor.ErrorMessage ?? "controlla i dati della configurazione.");
-                return;
-            }
-
-            var msgs = await service.AddConfiguredLineAsync(
-                SelectedDocument.Id,
-                Editor.Description,
-                Editor.QuantityValue,
-                config,
-                CancellationToken.None);
-
-            Warnings = msgs.Count > 0 ? string.Join("\n", msgs) : null;
             await ReloadSelectedAsync();
             ErrorMessage = null;
         }

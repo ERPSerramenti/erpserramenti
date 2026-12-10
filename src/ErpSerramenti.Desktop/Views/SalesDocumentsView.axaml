@@ -199,24 +199,30 @@
                                        FontSize="18"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1"
-                                        Orientation="Horizontal"
-                                        Spacing="6">
-                                <Button x:Name="OpenLineButton"
-                                        Content="Apri riga" />
-                                <Button Content="Su"
-                                        Command="{Binding MoveLineUpCommand}" />
-                                <Button Content="Giù"
-                                        Command="{Binding MoveLineDownCommand}" />
-                                <Button Content="Elimina riga"
-                                        Command="{Binding RemoveLineCommand}" />
-                                <Button Content="Ricalcola prezzi"
-                                        Command="{Binding RecalculateCommand}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                <Button x:Name="AddPositionButton" Content="Aggiungi posizione" Classes="accent"
+                                        ToolTip.Tip="Apre la finestra della posizione per inserire una nuova finestra o portafinestra" />
+                                <Button x:Name="MoreLinesButton" Content="Altre righe ▾">
+                                    <Button.Flyout>
+                                        <MenuFlyout>
+                                            <MenuItem x:Name="FreeLineItem" Header="Riga libera" />
+                                            <MenuItem x:Name="InstallItem" Header="Posa in opera" />
+                                            <MenuItem x:Name="DisposalItem" Header="Smaltimento vecchi serramenti" />
+                                            <MenuItem x:Name="TransportItem" Header="Trasporto" />
+                                            <MenuItem x:Name="SurveyItem" Header="Rilievo misure" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                                <Button x:Name="OpenLineButton" Content="Apri riga" />
+                                <Button Content="Su" Command="{Binding MoveLineUpCommand}" />
+                                <Button Content="Giù" Command="{Binding MoveLineDownCommand}" />
+                                <Button Content="Elimina riga" Command="{Binding RemoveLineCommand}" />
+                                <Button Content="Ricalcola prezzi" Command="{Binding RecalculateCommand}" />
                             </StackPanel>
                         </Grid>
 
                         <TextBlock Classes="Hint"
-                                   Text="Doppio clic su una riga per vederla disegnata e modificarla." />
+                                   Text="Doppio clic su una riga per vederla disegnata e modificarla. Per una nuova finestra usa &quot;Aggiungi posizione&quot;, per posa, trasporto e altro &quot;Altre righe&quot;." />
 
                         <!-- Griglia righe -->
                         <DataGrid x:Name="LinesGrid"
@@ -243,70 +249,6 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <!-- Espander affiancati -->
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,0,0">
-
-                            <!-- Aggiungi finestra configurata -->
-                            <Expander Grid.Column="0"
-                                      Header="Aggiungi finestra"
-                                      IsExpanded="True">
-                                <StackPanel Spacing="8" Margin="0,8,0,0">
-                                    <ContentControl Content="{Binding Editor}" />
-                                    <Button Content="Aggiungi al documento"
-                                            Command="{Binding AddConfiguredLineCommand}"
-                                            Classes="accent"
-                                            HorizontalAlignment="Stretch" />
-                                </StackPanel>
-                            </Expander>
-
-                            <!-- Aggiungi riga libera -->
-                            <Expander Grid.Column="1"
-                                      Header="Aggiungi riga libera"
-                                      IsExpanded="True">
-                                <StackPanel Spacing="8" Margin="0,8,0,0">
-                                    <Grid RowDefinitions="Auto,Auto,Auto,Auto"
-                                          ColumnDefinitions="100,*"
-                                          ColumnSpacing="8"
-                                          RowSpacing="4">
-
-                                        <TextBlock Grid.Row="0" Grid.Column="0"
-                                                   Text="Descrizione"
-                                                   VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="0" Grid.Column="1"
-                                                 Text="{Binding FreeLineDescription, Mode=TwoWay}"
-                                                 PlaceholderText="Descrizione" />
-
-                                        <TextBlock Grid.Row="1" Grid.Column="0"
-                                                   Text="Quantità"
-                                                   VerticalAlignment="Center" />
-                                        <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                                       Value="{Binding FreeLineQuantity, Mode=TwoWay}"
-                                                       FormatString="N0"
-                                                       Minimum="1"
-                                                       Maximum="9999" />
-
-                                        <TextBlock Grid.Row="2" Grid.Column="0"
-                                                   Text="Prezzo"
-                                                   VerticalAlignment="Center" />
-                                        <NumericUpDown Grid.Row="2" Grid.Column="1"
-                                                       Value="{Binding FreeLinePrice, Mode=TwoWay}"
-                                                       FormatString="N2"
-                                                       Minimum="0" />
-
-                                        <TextBlock Grid.Row="3" Grid.Column="0"
-                                                   Text="Costo"
-                                                   VerticalAlignment="Center" />
-                                        <NumericUpDown Grid.Row="3" Grid.Column="1"
-                                                       Value="{Binding FreeLineCost, Mode=TwoWay}"
-                                                       FormatString="N2"
-                                                       Minimum="0" />
-                                    </Grid>
-                                    <Button Content="Aggiungi riga libera"
-                                            Command="{Binding AddFreeLineCommand}"
-                                            HorizontalAlignment="Stretch" />
-                                </StackPanel>
-                            </Expander>
-                        </Grid>
                     </StackPanel>
                 </Border>
 
