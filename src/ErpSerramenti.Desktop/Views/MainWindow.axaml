@@ -4,6 +4,7 @@
         x:Class="ErpSerramenti.Desktop.Views.MainWindow"
         x:DataType="vm:ShellViewModel"
         Title="ErpSerramenti"
+        Icon="/Assets/erpserramenti.ico"
         Width="1200"
         Height="800"
         WindowStartupLocation="CenterScreen">
