@@ -4,7 +4,7 @@
              x:DataType="vm:TechnicalCatalogViewModel"
              x:Class="ErpSerramenti.Desktop.Views.TechnicalCatalogView">
 
-    <TabControl Margin="8">
+    <TabControl Margin="8" SelectedIndex="{Binding SelectedTabIndex}">
         <TabItem Header="Aperture">
             <ContentControl Content="{Binding Openings}" />
         </TabItem>

@@ -32,6 +32,16 @@ public partial class TechnicalCatalogViewModel : ViewModelBase, ILoadablePage
     /// <summary>
     /// Comando per caricare tutti i sotto-ViewModel in sequenza.
     /// </summary>
+    /// <summary>Scheda aperta: tornando su Tipologie si ricaricano le aperture appena create.</summary>
+    [ObservableProperty]
+    private int selectedTabIndex;
+
+    partial void OnSelectedTabIndexChanged(int value)
+    {
+        if (value == 1)
+            _ = OpeningTypes.RefreshOpeningsAsync();
+    }
+
     [RelayCommand]
     private async Task LoadAsync()
     {

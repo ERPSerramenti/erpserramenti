@@ -154,6 +154,25 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
         }
     }
 
+    /// <summary>
+    /// Ricarica solo le aperture (es. dopo averne creata una nella scheda Aperture),
+    /// senza perdere la tipologia che si sta disegnando.
+    /// </summary>
+    public async Task RefreshOpeningsAsync()
+    {
+        try
+        {
+            var openings = await openingService.ListAsync(true, CancellationToken.None);
+            openingsById = openings.ToDictionary(o => o.Id);
+            RefreshAvailableOpenings();
+            RefreshZone();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Errore nel caricamento delle aperture: {ex.Message}";
+        }
+    }
+
     partial void OnSelectedItemChanged(OpeningType? value)
     {
         if (value is null) return;
@@ -606,6 +625,9 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
                     ZoneOpenings.Add(new ZoneOpeningRow(i, oId, $"Anta {i + 1}: {oName}{GridLabel(zone.GridAt(i))}"));
                 }
 
+                // La prima anta già selezionata: si vedono subito le sue divisioni
+                SelectedZoneOpening = ZoneOpenings.FirstOrDefault();
+
                 if (zone.OpeningIds.Count >= 2)
                 {
                     OverlapChoices.Add(new OverlapChoice(null, "Automatico: sormonta l'anta con la maniglia"));
@@ -650,7 +672,16 @@ public partial class OpeningTypesViewModel : ViewModelBase, ILoadablePage
 
         if (OpeningToAdd is not null && !AvailableOpenings.Contains(OpeningToAdd))
             OpeningToAdd = null;
+
+        var kind = Category == OpeningCategory.FrenchDoor ? "portafinestra" : "finestra";
+        OpeningPlaceholder = AvailableOpenings.Count > 0
+            ? "Scegli un'apertura"
+            : $"Nessuna apertura per {kind}: cambia \"Usata per\" o creane una in Aperture";
     }
+
+    /// <summary>Testo della scelta apertura: dice perché la lista è vuota.</summary>
+    [ObservableProperty]
+    private string openingPlaceholder = "Scegli un'apertura";
 
     private string BuildLayoutSummary()
     {

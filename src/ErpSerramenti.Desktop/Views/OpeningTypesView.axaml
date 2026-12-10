@@ -92,7 +92,7 @@
                                           ItemsSource="{Binding AvailableOpenings}"
                                           SelectedItem="{Binding OpeningToAdd}"
                                           HorizontalAlignment="Stretch"
-                                          PlaceholderText="Scegli un'apertura">
+                                          PlaceholderText="{Binding OpeningPlaceholder}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="dom:Opening">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
