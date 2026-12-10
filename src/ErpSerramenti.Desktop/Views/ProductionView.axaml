@@ -105,6 +105,18 @@
                         HorizontalAlignment="Stretch"
                         IsEnabled="{Binding HasSelection}" />
 
+                <Separator Margin="0,8" />
+
+                <TextBlock Text="Distinta vetri" FontWeight="Bold" />
+
+                <TextBlock TextWrapping="Wrap" Foreground="Gray"
+                           Text="Elenco dei vetri da ordinare al vetraio, raggruppati per tipo, con misure, quantità e metri quadri." />
+
+                <Button x:Name="GlassPdfButton"
+                        Content="Crea PDF distinta vetri"
+                        HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding HasSelection}" />
+
                 <TextBlock Foreground="#C62828" TextWrapping="Wrap"
                            Text="{Binding ErrorMessage}"
                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

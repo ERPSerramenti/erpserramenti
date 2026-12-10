@@ -12,6 +12,7 @@ public partial class ProductionView : UserControl
     {
         InitializeComponent();
         CuttingPdfButton.Click += OnCuttingPdfClickAsync;
+        GlassPdfButton.Click += OnGlassPdfClickAsync;
     }
 
     private async void OnCuttingPdfClickAsync(object? sender, RoutedEventArgs e)
@@ -20,6 +21,20 @@ public partial class ProductionView : UserControl
             return;
 
         var result = await vm.RenderCuttingPdfAsync();
+        await SavePdfAsync(result, "Salva PDF taglio profili");
+    }
+
+    private async void OnGlassPdfClickAsync(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ViewModels.ProductionViewModel vm)
+            return;
+
+        var result = await vm.RenderGlassPdfAsync();
+        await SavePdfAsync(result, "Salva PDF distinta vetri");
+    }
+
+    private async Task SavePdfAsync((string FileName, byte[] Content)? result, string title)
+    {
         if (result is null)
             return;
 
@@ -29,7 +44,7 @@ public partial class ProductionView : UserControl
 
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Salva PDF taglio profili",
+            Title = title,
             SuggestedFileName = result.Value.FileName,
             DefaultExtension = "pdf",
             FileTypeChoices =

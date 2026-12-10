@@ -45,6 +45,8 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
     private readonly PartyService parties;
     private readonly CuttingReportService cutting;
     private readonly ICuttingReportPdfRenderer cuttingRenderer;
+    private readonly GlassReportService glass;
+    private readonly IGlassReportPdfRenderer glassRenderer;
     private IReadOnlyList<SalesDocument> allDocuments = [];
 
     /// <summary>Collezione di righe ordine filtrate.</summary>
@@ -82,12 +84,16 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
         SalesDocumentService documents,
         PartyService parties,
         CuttingReportService cutting,
-        ICuttingReportPdfRenderer cuttingRenderer)
+        ICuttingReportPdfRenderer cuttingRenderer,
+        GlassReportService glass,
+        IGlassReportPdfRenderer glassRenderer)
     {
         this.documents = documents;
         this.parties = parties;
         this.cutting = cutting;
         this.cuttingRenderer = cuttingRenderer;
+        this.glass = glass;
+        this.glassRenderer = glassRenderer;
     }
 
     [RelayCommand]
@@ -185,6 +191,47 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
 
             var safeName = SelectedOrder.Number.Replace('/', '-');
             return ($"Taglio-{safeName}.pdf", bytes);
+        }
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+            return null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            ErrorMessage = ex.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Genera il PDF della distinta vetri per l'ordine selezionato.</summary>
+    public async Task<(string FileName, byte[] Content)?> RenderGlassPdfAsync()
+    {
+        if (SelectedOrder is null)
+        {
+            ErrorMessage = "Seleziona un ordine.";
+            return null;
+        }
+
+        if (SelectedOrder.Windows == 0)
+        {
+            ErrorMessage = "L'ordine non ha posizioni di serramento.";
+            return null;
+        }
+
+        ErrorMessage = null;
+        try
+        {
+            var report = await glass.BuildAsync(
+                SelectedOrder.Document.Id, CancellationToken.None);
+            var bytes = glassRenderer.Render(report);
+
+            InfoMessage = report.Warnings.Count == 0
+                ? null
+                : string.Join("\n", report.Warnings);
+
+            var safeName = SelectedOrder.Number.Replace('/', '-');
+            return ($"Vetri-{safeName}.pdf", bytes);
         }
         catch (DomainException ex)
         {
