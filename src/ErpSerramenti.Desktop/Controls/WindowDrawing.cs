@@ -330,6 +330,15 @@ public class WindowDrawing : Control
 
     private static void DrawOpeningTriangle(DrawingContext ctx, Rect glass, SashSide hinge, Pen pen)
     {
+        // Le linee partono dagli angoli del lato cerniere e si chiudono a punta
+        // sul lato opposto (quello della maniglia).
+        hinge = hinge switch
+        {
+            SashSide.Left => SashSide.Right,
+            SashSide.Right => SashSide.Left,
+            SashSide.Top => SashSide.Bottom,
+            _ => SashSide.Top
+        };
         Point apex;
         Point corner1;
         Point corner2;
