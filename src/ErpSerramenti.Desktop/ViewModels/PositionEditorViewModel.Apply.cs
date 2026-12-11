@@ -66,6 +66,8 @@ public partial class PositionEditorViewModel
 
         WidthMm = configuration.WidthMm;
         HeightMm = configuration.HeightMm;
+        HeightRightMm = configuration.HeightRightMm;
+        SelectedShape = configuration.Shape;
         Quantity = quantity;
 
         foreach (var option in Options)

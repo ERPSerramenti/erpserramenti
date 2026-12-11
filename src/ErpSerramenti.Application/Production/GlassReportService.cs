@@ -50,7 +50,7 @@ public sealed class GlassReportService
         var company = await _company.GetAsync(ct);
 
         var warnings = new List<string>();
-        var collected = new List<(int GlassId, string Position, decimal WidthMm, decimal HeightMm, int Quantity)>();
+        var collected = new List<(int GlassId, string Position, decimal WidthMm, decimal HeightMm, int Quantity, decimal? HeightRightMm)>();
         var hasConfiguration = false;
 
         foreach (var line in document.Lines)
@@ -71,7 +71,8 @@ public sealed class GlassReportService
                         $"Pos. {line.Sequence}",
                         pane.WidthMm,
                         pane.HeightMm,
-                        pane.Quantity * line.Quantity));
+                        pane.Quantity * line.Quantity,
+                        pane.HeightRightMm));
             }
             catch (DomainException ex)
             {
@@ -99,16 +100,16 @@ public sealed class GlassReportService
                 warnings.Add($"Il vetro {glassId} non è più in anagrafica.");
 
             var merged = group
-                .GroupBy(c => (c.Position, c.WidthMm, c.HeightMm))
+                .GroupBy(c => (c.Position, c.WidthMm, c.HeightMm, c.HeightRightMm))
                 .Select(g =>
                 {
                     var quantity = g.Sum(x => x.Quantity);
                     var area = Math.Round(
-                        g.First().WidthMm * g.First().HeightMm / 1_000_000m * quantity,
+                        g.First().WidthMm * Math.Max(g.First().HeightMm, g.First().HeightRightMm ?? 0m) / 1_000_000m * quantity,
                         3,
                         MidpointRounding.AwayFromZero);
 
-                    return new GlassListRow(g.Key.Position, g.Key.WidthMm, g.Key.HeightMm, quantity, area);
+                    return new GlassListRow(g.Key.Position, g.Key.WidthMm, g.Key.HeightMm, quantity, area, g.Key.HeightRightMm);
                 })
                 .OrderByDescending(r => r.HeightMm)
                 .ThenByDescending(r => r.WidthMm)

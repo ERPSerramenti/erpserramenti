@@ -4,8 +4,62 @@ namespace ErpSerramenti.Calc.Bom;
 using ErpSerramenti.Domain.Technical;
 
 public sealed record SashOpeningInfo(string Name, OpeningMovement Movement, bool HasHandle, SashSide? HandleSide, SashSide HingeSide);
+/// <summary>
+/// Rettangolo geometrico con supporto per il lato alto inclinato.
+/// Quando <see cref="TopLeftY"/> e <see cref="TopRightY"/> sono valorizzati,
+/// il lato superiore del rettangolo è una linea inclinata anziché orizzontale.
+/// </summary>
+/// <param name="X">Coordinata X del bordo sinistro (mm).</param>
+/// <param name="Y">Coordinata Y del bordo superiore (mm); origine in alto a sinistra.</param>
+/// <param name="Width">Larghezza del rettangolo (mm).</param>
+/// <param name="Height">Altezza del rettangolo (mm).</param>
+public sealed record GeoRect(decimal X, decimal Y, decimal Width, decimal Height)
+{
+    /// <summary>
+    /// Coordinata Y del lato alto sul bordo sinistro; <c>null</c> se il rettangolo non è inclinato.
+    /// </summary>
+    public decimal? TopLeftY { get; init; }
 
-public sealed record GeoRect(decimal X, decimal Y, decimal Width, decimal Height);
+    /// <summary>
+    /// Coordinata Y del lato alto sul bordo destro; <c>null</c> se il rettangolo non è inclinato.
+    /// </summary>
+    public decimal? TopRightY { get; init; }
+
+    /// <summary>
+    /// Indica se il rettangolo ha il lato alto inclinato (entrambi i valori Y sono presenti).
+    /// </summary>
+    public bool IsSlanted => TopLeftY.HasValue && TopRightY.HasValue;
+
+    /// <summary>
+    /// Coordinata Y del bordo inferiore (Y + Height).
+    /// </summary>
+    public decimal Bottom => Y + Height;
+
+    /// <summary>
+    /// Altezza del lato sinistro: distanza dal lato alto inclinato (o da Y) al bordo inferiore.
+    /// </summary>
+    public decimal HeightLeft => IsSlanted ? Bottom - TopLeftY!.Value : Height;
+
+    /// <summary>
+    /// Altezza del lato destro: distanza dal lato alto inclinato (o da Y) al bordo inferiore.
+    /// </summary>
+    public decimal HeightRight => IsSlanted ? Bottom - TopRightY!.Value : Height;
+
+    /// <summary>
+    /// Lunghezza del lato alto inclinato, calcolata come
+    /// <c>sqrt(Width² + (HeightLeft − HeightRight)²)</c>, arrotondata a 1 decimale.
+    /// </summary>
+    public decimal SlantLength
+    {
+        get
+        {
+            double w = (double)Width;
+            double dh = (double)(HeightLeft - HeightRight);
+            double len = Math.Sqrt(w * w + dh * dh);
+            return Math.Round((decimal)len, 1, MidpointRounding.AwayFromZero);
+        }
+    }
+}
 
 public sealed record SashPart(int Index, int OpeningId, GeoRect Rect, OpeningMovement Movement, bool HasHandle, SashSide? HandleSide, SashSide HingeSide, bool IsOverlapping, string ZonePath)
 {
@@ -46,6 +100,9 @@ public sealed record WindowGeometry(decimal WidthMm, decimal HeightMm, decimal F
 
     /// <summary>Giunzione degli angoli delle ante, per il disegno.</summary>
     public CornerJoint SashCornerJoint { get; init; } = CornerJoint.Miter45;
+
+    /// <summary>Lato alto inclinato della finestra; null se il telaio è rettangolare.</summary>
+    public SlantedTop? Top { get; init; }
 }
 
 /// <param name="FrameFaceMm">Faccia del telaio.</param>

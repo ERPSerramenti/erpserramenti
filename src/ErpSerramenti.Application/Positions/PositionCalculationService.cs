@@ -61,7 +61,7 @@ public sealed class PositionCalculationService
         var openingType = await _openingTypes.GetAsync(request.OpeningTypeId, ct)
             ?? throw new DomainException("Tipologia non trovata.");
 
-        if (!openingType.AcceptsSize(request.WidthMm, request.HeightMm))
+        if (!openingType.AcceptsSize(request.WidthMm, request.MaxHeightMm))
         {
             throw new DomainException(
                 $"Misure fuori dai limiti della tipologia ({openingType.MinWidthMm}-{openingType.MaxWidthMm} × {openingType.MinHeightMm}-{openingType.MaxHeightMm} mm).");
@@ -114,7 +114,8 @@ public sealed class PositionCalculationService
             beadSpec,
             mullionSpec,
             sashMullionSpec,
-            request.DividerAxes);
+            request.DividerAxes,
+            request.HeightRightMm);
 
         BomResult bom;
         try
@@ -198,11 +199,11 @@ public sealed class PositionCalculationService
             var accessory = await _accessories.GetAsync(accId, ct);
             if (accessory is null) continue;
 
-            var qty = accessory.QuantityFor(request.WidthMm, request.HeightMm, layout.CountSashes());
+            var qty = accessory.QuantityFor(request.WidthMm, request.MaxHeightMm, layout.CountSashes());
 
             if (accessory.CostAmount > 0)
             {
-                var (costQty, costTotal) = accessory.CostFor(request.WidthMm, request.HeightMm, layout.CountSashes());
+                var (costQty, costTotal) = accessory.CostFor(request.WidthMm, request.MaxHeightMm, layout.CountSashes());
                 accessoryCostLines.Add(new CostLine(
                     "Accessorio",
                     accessory.Id,

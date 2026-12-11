@@ -202,7 +202,7 @@ public sealed class MigraDocCuttingReportRenderer : ICuttingReportPdfRenderer
         var cutTexts = bar.Pieces.Select((pp, i) =>
         {
             var pc = pp.Piece;
-            return $"{i + 1}) {pc.LengthMm.ToString("0.#", It)} ({pc.AngleStart.ToString("0", It)}°/{pc.AngleEnd.ToString("0", It)}°) {pc.Label}";
+            return $"{i + 1}) {pc.LengthMm.ToString("0.#", It)} ({pc.AngleStart.ToString("0.#", It)}°/{pc.AngleEnd.ToString("0.#", It)}°) {pc.Label}";
         });
         cutsP.AddText(string.Join("  ·  ", cutTexts));
     }
@@ -247,7 +247,7 @@ public sealed class MigraDocCuttingReportRenderer : ICuttingReportPdfRenderer
             var lenP = row.Cells[2].AddParagraph(cut.LengthMm.ToString("0.#", It));
             lenP.Format.Alignment = ParagraphAlignment.Right;
 
-            row.Cells[3].AddParagraph($"{cut.AngleStart.ToString("0", It)}° / {cut.AngleEnd.ToString("0", It)}°");
+            row.Cells[3].AddParagraph($"{cut.AngleStart.ToString("0.#", It)}° / {cut.AngleEnd.ToString("0.#", It)}°");
 
             var qtyP = row.Cells[4].AddParagraph(cut.Quantity.ToString(It));
             qtyP.Format.Alignment = ParagraphAlignment.Right;

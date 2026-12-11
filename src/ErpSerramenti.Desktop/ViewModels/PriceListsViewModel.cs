@@ -35,6 +35,44 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
     public IReadOnlyList<SurchargeKind> SurchargeKinds { get; } = Enum.GetValues<SurchargeKind>();
 
     /// <summary>
+    /// Elenco delle forme finestra disponibili per la maggiorazione.
+    /// </summary>
+    public static IReadOnlyList<WindowShape> SurchargeShapes { get; } = [WindowShape.Slanted];
+
+    /// <summary>Forma scelta per la maggiorazione.</summary>
+    [ObservableProperty]
+    private WindowShape selectedSurchargeShape = WindowShape.Slanted;
+
+    /// <summary>
+    /// Indica se il tipo di maggiorazione selezionato è "Forma".
+    /// </summary>
+    public bool IsShapeSurcharge => SelectedSurchargeKind == SurchargeKind.Shape;
+
+    /// <summary>
+    /// Indica se il campo "Id elemento" deve essere visibile (nascosto per la forma).
+    /// </summary>
+    public bool IsItemIdVisible => !IsShapeSurcharge;
+
+    partial void OnSelectedSurchargeKindChanged(SurchargeKind value)
+    {
+        OnPropertyChanged(nameof(IsShapeSurcharge));
+        OnPropertyChanged(nameof(IsItemIdVisible));
+
+        if (value == SurchargeKind.Shape)
+        {
+            SurchargeItemId = (int)SelectedSurchargeShape;
+        }
+    }
+
+    partial void OnSelectedSurchargeShapeChanged(WindowShape value)
+    {
+        if (IsShapeSurcharge)
+        {
+            SurchargeItemId = (int)value;
+        }
+    }
+
+    /// <summary>
     /// Opzioni per la modalità di maggiorazione.
     /// </summary>
     public IReadOnlyList<SurchargeMode> SurchargeModes { get; } = Enum.GetValues<SurchargeMode>();

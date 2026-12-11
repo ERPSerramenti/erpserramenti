@@ -1,3 +1,4 @@
+using ErpSerramenti.Domain.Technical;
 using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Technical;
 using ErpSerramenti.Domain.Common;
@@ -53,6 +54,7 @@ public sealed class PositionPricingService
         int? finishId,
         IReadOnlyList<int> accessoryIds,
         IReadOnlyList<int> optionValueIds,
+        WindowShape shape,
         CancellationToken ct)
     {
         var priceList = await priceListRepository.GetAsync(priceListId, ct)
@@ -105,6 +107,14 @@ public sealed class PositionPricingService
                 var description = "Opzione " + optionValueId;
                 lines.Add(new PositionPriceLine(description, surcharge.AmountFor(basePrice, widthMm, heightMm)));
             }
+        }
+
+        // Sovrapprezzo per la forma della finestra (es. inclinata)
+        if (shape != WindowShape.Rectangle)
+        {
+            var surcharge = priceList.FindSurcharge(SurchargeKind.Shape, (int)shape);
+            if (surcharge is not null)
+                lines.Add(new PositionPriceLine("Forma inclinata", surcharge.AmountFor(basePrice, widthMm, heightMm)));
         }
 
         var total = basePrice + lines.Sum(l => l.Amount);

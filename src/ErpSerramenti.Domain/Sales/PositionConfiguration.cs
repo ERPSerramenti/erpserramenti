@@ -25,6 +25,21 @@ public sealed record PositionConfiguration
     /// <summary>Altezza in millimetri.</summary>
     public int HeightMm { get; init; }
 
+    /// <summary>Forma della finestra.</summary>
+    public ErpSerramenti.Domain.Technical.WindowShape Shape { get; init; }
+
+    /// <summary>Altezza a destra in mm per la forma inclinata (HeightMm è l'altezza a sinistra).</summary>
+    public int? HeightRightMm { get; init; }
+
+    /// <summary>Altezza a destra se la finestra è inclinata, altrimenti null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? SlantedHeightRightMm =>
+        Shape == ErpSerramenti.Domain.Technical.WindowShape.Slanted && HeightRightMm is int hr && hr != HeightMm ? hr : null;
+
+    /// <summary>Altezza massima della finestra: per l'inclinata il lato più alto.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int MaxHeightMm => Math.Max(HeightMm, SlantedHeightRightMm ?? HeightMm);
+
     /// <summary>Identificatore del profilo telaio.</summary>
     public int FrameProfileId { get; init; }
 
@@ -75,5 +90,7 @@ public sealed record PositionConfiguration
             throw new DomainException("La larghezza deve essere maggiore di zero.");
         if (HeightMm <= 0)
             throw new DomainException("L'altezza deve essere maggiore di zero.");
+        if (Shape == ErpSerramenti.Domain.Technical.WindowShape.Slanted && HeightRightMm is not > 0)
+            throw new DomainException("Per la finestra inclinata scrivi l'altezza a destra.");
     }
 }

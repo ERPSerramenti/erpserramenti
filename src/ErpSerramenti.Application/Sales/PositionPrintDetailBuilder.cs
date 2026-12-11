@@ -99,7 +99,9 @@ public sealed class PositionPrintDetailBuilder
             details.Add(new PrintDetailRow("Tipologia", $"{openingType.Code} – {openingType.Name}"));
 
         details.Add(new PrintDetailRow("Mano", c.Mirrored ? "Sinistra (specchiata)" : "Destra"));
-        details.Add(new PrintDetailRow("Misure", $"{c.WidthMm} × {c.HeightMm} mm"));
+        details.Add(new PrintDetailRow("Misure", c.SlantedHeightRightMm is int hr
+            ? $"{c.WidthMm} × {c.HeightMm} / {hr} mm (inclinata: altezza sinistra / destra)"
+            : $"{c.WidthMm} × {c.HeightMm} mm"));
 
         if (system is not null)
             details.Add(new PrintDetailRow("Sistema", system.Name));
@@ -131,7 +133,9 @@ public sealed class PositionPrintDetailBuilder
 
         foreach (var sash in calc.Bom.Geometry.Sashes.OrderBy(s => s.Index))
         {
-            var value = string.Format(It, "{0:0} × {1:0} mm", sash.Rect.Width, sash.Rect.Height);
+            var value = sash.Rect.IsSlanted
+                ? string.Format(It, "{0:0} × {1:0} / {2:0} mm", sash.Rect.Width, sash.Rect.HeightLeft, sash.Rect.HeightRight)
+                : string.Format(It, "{0:0} × {1:0} mm", sash.Rect.Width, sash.Rect.Height);
 
             if (!openingCache.ContainsKey(sash.OpeningId))
                 openingCache[sash.OpeningId] = await _openingRepo.GetAsync(sash.OpeningId, ct);
@@ -173,7 +177,7 @@ public sealed class PositionPrintDetailBuilder
                 cut.Code,
                 description,
                 $"{cut.Quantity} pz",
-                string.Format(It, "taglio {0:0.#} mm ({1:0}°/{2:0}°)", cut.CutLengthMm, cut.AngleStart, cut.AngleEnd)));
+                string.Format(It, "taglio {0:0.#} mm ({1:0.#}°/{2:0.#}°)", cut.CutLengthMm, cut.AngleStart, cut.AngleEnd)));
         }
 
         if (glass is not null)
@@ -185,7 +189,9 @@ public sealed class PositionPrintDetailBuilder
                     glass.Code,
                     glass.Description,
                     $"{pane.Quantity} pz",
-                    string.Format(It, "{0:0.#} × {1:0.#} mm", pane.WidthMm, pane.HeightMm)));
+                    pane.IsShaped
+                        ? string.Format(It, "{0:0.#} × {1:0.#} / {2:0.#} mm (sagomato)", pane.WidthMm, pane.HeightMm, pane.HeightRightMm)
+                        : string.Format(It, "{0:0.#} × {1:0.#} mm", pane.WidthMm, pane.HeightMm)));
             }
         }
 

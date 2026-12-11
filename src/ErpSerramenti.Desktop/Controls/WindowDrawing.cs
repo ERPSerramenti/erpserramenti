@@ -15,7 +15,7 @@ namespace ErpSerramenti.Desktop.Controls;
 /// </summary>
 public class WindowDrawing : Control
 {
-    private const double MarginLeft = 10;
+    private const double MarginLeft = 50;
     private const double MarginTop = 10;
     private const double MarginRight = 50;
     private const double MarginBottom = 50;
@@ -118,7 +118,7 @@ public class WindowDrawing : Control
         {
             DrawPlaceholder(ctx);
             return;
-;       }
+        }
 
         double areaW = Bounds.Width - MarginLeft - MarginRight;
         double areaH = Bounds.Height - MarginTop - MarginBottom;
@@ -138,17 +138,15 @@ public class WindowDrawing : Control
         // Telaio esterno
         var frameFill = new SolidColorBrush(Color.Parse("#D9D9D9"));
         var frameBorderPen = new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")), 1.2);
-        ctx.DrawRectangle(frameFill, frameBorderPen, outerRect);
+        var outerMm = geo.Top?.Slant(new GeoRect(0, 0, geo.WidthMm, geo.HeightMm)) ?? new GeoRect(0, 0, geo.WidthMm, geo.HeightMm);
+        var innerMm = Inner(outerMm, geo.FrameFaceMm, geo.Top);
+        ctx.DrawGeometry(frameFill, frameBorderPen, ToShape(outerMm));
 
         // Luce interna (deflate del telaio)
-        double faceMm = (double)geo.FrameFaceMm;
-        double deflate = faceMm * scale;
-        var innerRect = outerRect.Deflate(deflate);
-        if (innerRect.Width > 0 && innerRect.Height > 0)
         {
             var innerPen = new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")), 0.8);
-            ctx.DrawRectangle(null, innerPen, innerRect);
-            DrawCornerJoints(ctx, innerPen, outerRect, innerRect, geo.FrameCornerJoint);
+            ctx.DrawGeometry(null, innerPen, ToShape(innerMm));
+            DrawCornerJointsPoly(ctx, innerPen, ToPxPoints(outerMm), ToPxPoints(innerMm), geo.FrameCornerJoint, geo.Top is not null);
         }
 
         // Piantoni / traversi
@@ -156,8 +154,7 @@ public class WindowDrawing : Control
         var dividerPen = new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")), 1.0);
         foreach (var div in geo.Dividers)
         {
-            var r = ToPx(div.Rect);
-            ctx.DrawRectangle(dividerFill, dividerPen, r);
+            ctx.DrawGeometry(dividerFill, dividerPen, ToShape(div.Rect));
         }
 
         // Vetri fissi
@@ -166,7 +163,7 @@ public class WindowDrawing : Control
         foreach (var fg in geo.FixedGlasses)
         {
             var r = ToPx(fg.Rect);
-            ctx.DrawRectangle(glassFill, glassPen, r);
+            ctx.DrawGeometry(glassFill, glassPen, ToShape(fg.Rect));
             if (r.Width > 40 && r.Height > 40)
             {
                 DrawCenteredText(ctx, "F", r, 14, Color.Parse("#9A9A9A"));
@@ -176,7 +173,6 @@ public class WindowDrawing : Control
         // Ante: prima non sovrapposte, poi sovrapposte
         var sashFill = new SolidColorBrush(Color.Parse("#E6E6E6"));
         var sashBorderPen = new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")), 1.2);
-        double sashFacePx = SashFaceMm * scale;
 
         var orderedSashes = geo.Sashes
             .OrderBy(s => s.IsOverlapping ? 1 : 0)
@@ -184,26 +180,28 @@ public class WindowDrawing : Control
 
         foreach (var sash in orderedSashes)
         {
-            var sashRect = ToPx(sash.Rect);
-            ctx.DrawRectangle(sashFill, sashBorderPen, sashRect);
-            DrawCornerJoints(ctx, new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")), 0.8), sashRect, sashRect.Deflate(sashFacePx), geo.SashCornerJoint);
+            var sashMm = sash.Rect;
+            var sashInnerMm = Inner(sashMm, (decimal)SashFaceMm, geo.Top);
+            var sashRect = ToPx(sashMm);
+            ctx.DrawGeometry(sashFill, sashBorderPen, ToShape(sashMm));
+            DrawCornerJointsPoly(ctx, new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")), 0.8), ToPxPoints(sashMm), ToPxPoints(sashInnerMm), geo.SashCornerJoint, sashMm.IsSlanted);
 
             // Vetro dell'anta (deflate di SashFaceMm)
-            var glassRect = sashRect.Deflate(sashFacePx);
+            var glassRect = sashRect.Deflate(SashFaceMm * scale);
             if (glassRect.Width > 0 && glassRect.Height > 0)
             {
                 if (sash.Dividers.Count > 0)
                 {
                     // Anta divisa: un vetro per luce e i piantoni/traversi dell'anta
-                    ctx.DrawRectangle(sashFill, null, glassRect);
+                    ctx.DrawGeometry(sashFill, null, ToShape(sashInnerMm));
                     foreach (var light in sash.Lights)
-                        ctx.DrawRectangle(glassFill, glassPen, ToPx(light));
+                        ctx.DrawGeometry(glassFill, glassPen, ToShape(light));
                     foreach (var d in sash.Dividers)
-                        ctx.DrawRectangle(sashFill, glassPen, ToPx(d.Rect));
+                        ctx.DrawGeometry(sashFill, glassPen, ToShape(d.Rect));
                 }
                 else
                 {
-                    ctx.DrawRectangle(glassFill, glassPen, glassRect);
+                    ctx.DrawGeometry(glassFill, glassPen, ToShape(sashInnerMm));
                 }
 
                 // Simbolo di apertura
@@ -212,7 +210,10 @@ public class WindowDrawing : Control
                 {
                     DashStyle = DashStyle.Dash
                 };
-                DrawOpeningSymbol(ctx, sash, glassRect, dashPen);
+                using (ctx.PushGeometryClip(ToShape(sashInnerMm)))
+                {
+                    DrawOpeningSymbol(ctx, sash, glassRect, dashPen);
+                }
 
                 // Maniglia
                 if (sash.HasHandle && sash.HandleSide.HasValue)
@@ -221,7 +222,9 @@ public class WindowDrawing : Control
                 }
 
                 // Numero anta
-                DrawSashIndex(ctx, glassRect, sash.Index);
+                // Con l'anta inclinata il numero va sotto il lato alto, a sinistra
+            var labelTop = sashInnerMm.IsSlanted ? ToPxPoints(sashInnerMm)[3].Y : glassRect.Top;
+            DrawSashIndex(ctx, new Rect(glassRect.Left, labelTop, glassRect.Width, Math.Max(0, glassRect.Bottom - labelTop)), sash.Index);
             }
         }
 
@@ -232,13 +235,13 @@ public class WindowDrawing : Control
             if (zone is not null)
             {
                 var zoneRect = ToPx(zone.LightRect);
-                var zoneFill = new SolidColorBrush(Color.FromArgb(30, 0x3C, 0x78, 0xD8)); // ~0.12 opacity
+                var zoneFill = new SolidColorBrush(Color.FromArgb(30, 0x3C, 0x78, 0xD8));
                 var zonePen = new Pen(
                     new SolidColorBrush(Color.Parse("#3C78D8")), 2.5)
                 {
                     DashStyle = DashStyle.Dash
                 };
-                ctx.DrawRectangle(zoneFill, zonePen, zoneRect);
+                ctx.DrawGeometry(zoneFill, zonePen, ToShape(zone.LightRect));
             }
         }
 
@@ -472,16 +475,43 @@ public class WindowDrawing : Control
         double wtx = outerRect.Left + (outerRect.Width - widthText.Width) / 2.0;
         ctx.DrawText(widthText, new Point(wtx, dimY + 6));
 
-        // Quote verticali (altezza) a destra del telaio
-        double dimX = outerRect.Right + 20;
-        ctx.DrawLine(pen, new Point(dimX, outerRect.Top), new Point(dimX, outerRect.Bottom));
-        // Trattini orizzontali alle estremità
-        ctx.DrawLine(pen, new Point(dimX - 4, outerRect.Top), new Point(dimX + 4, outerRect.Top));
-        ctx.DrawLine(pen, new Point(dimX - 4, outerRect.Bottom), new Point(dimX + 4, outerRect.Bottom));
+        if (geo.Top is null)
+        {
+            // Quote verticale (altezza) a destra del telaio
+            double dimX = outerRect.Right + 20;
+            ctx.DrawLine(pen, new Point(dimX, outerRect.Top), new Point(dimX, outerRect.Bottom));
+            // Trattini orizzontali alle estremità
+            ctx.DrawLine(pen, new Point(dimX - 4, outerRect.Top), new Point(dimX + 4, outerRect.Top));
+            ctx.DrawLine(pen, new Point(dimX - 4, outerRect.Bottom), new Point(dimX + 4, outerRect.Bottom));
 
-        var heightText = MakeText(((int)geo.HeightMm).ToString("0", CultureInfo.CurrentCulture), 13, textColor);
-        double hty = outerRect.Top + (outerRect.Height - heightText.Height) / 2.0;
-        ctx.DrawText(heightText, new Point(dimX + 6, hty));
+            var heightText = MakeText(((int)geo.HeightMm).ToString("0", CultureInfo.CurrentCulture), 13, textColor);
+            double hty = outerRect.Top + (outerRect.Height - heightText.Height) / 2.0;
+            ctx.DrawText(heightText, new Point(dimX + 6, hty));
+        }
+        else
+        {
+            // Quota destra: dal punto alto destro al fondo
+            double topRightY = outerRect.Top + (double)(geo.HeightMm - geo.Top.HeightRightMm) * _lastScale;
+            double dimX = outerRect.Right + 20;
+            ctx.DrawLine(pen, new Point(dimX, topRightY), new Point(dimX, outerRect.Bottom));
+            ctx.DrawLine(pen, new Point(dimX - 4, topRightY), new Point(dimX + 4, topRightY));
+            ctx.DrawLine(pen, new Point(dimX - 4, outerRect.Bottom), new Point(dimX + 4, outerRect.Bottom));
+
+            var heightRightText = MakeText(((int)geo.Top.HeightRightMm).ToString("0", CultureInfo.CurrentCulture), 13, textColor);
+            double htyR = topRightY + (outerRect.Bottom - topRightY - heightRightText.Height) / 2.0;
+            ctx.DrawText(heightRightText, new Point(dimX + 6, htyR));
+
+            // Quota sinistra: dal punto alto sinistro al fondo
+            double topLeftY = outerRect.Top + (double)(geo.HeightMm - geo.Top.HeightLeftMm) * _lastScale;
+            double dimXL = outerRect.Left - 20;
+            ctx.DrawLine(pen, new Point(dimXL, topLeftY), new Point(dimXL, outerRect.Bottom));
+            ctx.DrawLine(pen, new Point(dimXL - 4, topLeftY), new Point(dimXL + 4, topLeftY));
+            ctx.DrawLine(pen, new Point(dimXL - 4, outerRect.Bottom), new Point(dimXL + 4, outerRect.Bottom));
+
+            var heightLeftText = MakeText(((int)geo.Top.HeightLeftMm).ToString("0", CultureInfo.CurrentCulture), 13, textColor);
+            double htyL = topLeftY + (outerRect.Bottom - topLeftY - heightLeftText.Height) / 2.0;
+            ctx.DrawText(heightLeftText, new Point(dimXL - 6 - heightLeftText.Width, htyL));
+        }
     }
 
     private static void DrawCenteredText(DrawingContext ctx, string text, Rect rect, double size, Color color)
@@ -503,36 +533,74 @@ public class WindowDrawing : Control
             new SolidColorBrush(color));
     }
 
-    /// <summary>
-    /// Disegna le linee di giunzione degli angoli del telaio o dell'anta.
-    /// </summary>
-    private static void DrawCornerJoints(DrawingContext ctx, Pen pen, Rect outer, Rect inner, CornerJoint joint)
+
+    private Point[] ToPxPoints(GeoRect r)
     {
-        if (inner.Width <= 0 || inner.Height <= 0)
-            return;
+        return
+        [
+            new Point(_lastOriginX + (double)r.X * _lastScale, _lastOriginY + (double)r.Bottom * _lastScale),
+            new Point(_lastOriginX + (double)(r.X + r.Width) * _lastScale, _lastOriginY + (double)r.Bottom * _lastScale),
+            new Point(_lastOriginX + (double)(r.X + r.Width) * _lastScale, _lastOriginY + (double)(r.TopRightY ?? r.Y) * _lastScale),
+            new Point(_lastOriginX + (double)r.X * _lastScale, _lastOriginY + (double)(r.TopLeftY ?? r.Y) * _lastScale),
+        ];
+    }
 
-        switch (joint)
+    private Geometry ToShape(GeoRect r)
+    {
+        if (!r.IsSlanted)
+            return new RectangleGeometry(ToPx(r));
+
+        var pts = ToPxPoints(r);
+        var sg = new StreamGeometry();
+        using (var c = sg.Open())
         {
-            case CornerJoint.Miter45:
-                ctx.DrawLine(pen, new Point(outer.Left, outer.Top), new Point(inner.Left, inner.Top));
-                ctx.DrawLine(pen, new Point(outer.Right, outer.Top), new Point(inner.Right, inner.Top));
-                ctx.DrawLine(pen, new Point(outer.Left, outer.Bottom), new Point(inner.Left, inner.Bottom));
-                ctx.DrawLine(pen, new Point(outer.Right, outer.Bottom), new Point(inner.Right, inner.Bottom));
-                break;
+            c.BeginFigure(pts[0], true);
+            c.LineTo(pts[1]);
+            c.LineTo(pts[2]);
+            c.LineTo(pts[3]);
+            c.EndFigure(true);
+        }
+        return sg;
+    }
 
-            case CornerJoint.Butt90VerticalThrough:
-                ctx.DrawLine(pen, new Point(inner.Left, outer.Top), new Point(inner.Left, inner.Top));
-                ctx.DrawLine(pen, new Point(inner.Right, outer.Top), new Point(inner.Right, inner.Top));
-                ctx.DrawLine(pen, new Point(inner.Left, inner.Bottom), new Point(inner.Left, outer.Bottom));
-                ctx.DrawLine(pen, new Point(inner.Right, inner.Bottom), new Point(inner.Right, outer.Bottom));
-                break;
+    private static GeoRect Inner(GeoRect r, decimal face, SlantedTop? top)
+    {
+        var inner = new GeoRect(r.X + face, r.Y + face, r.Width - 2 * face, r.Height - 2 * face);
+        if (top is not null && r.IsSlanted)
+            return top.Slant(inner);
+        return inner;
+    }
 
-            case CornerJoint.Butt90HorizontalThrough:
-                ctx.DrawLine(pen, new Point(outer.Left, inner.Top), new Point(inner.Left, inner.Top));
-                ctx.DrawLine(pen, new Point(inner.Right, inner.Top), new Point(outer.Right, inner.Top));
-                ctx.DrawLine(pen, new Point(outer.Left, inner.Bottom), new Point(inner.Left, inner.Bottom));
-                ctx.DrawLine(pen, new Point(inner.Right, inner.Bottom), new Point(outer.Right, inner.Bottom));
-                break;
+    private static void DrawCornerJointsPoly(DrawingContext ctx, Pen pen, Point[] outer, Point[] inner, CornerJoint joint, bool slanted)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            if (i >= 2 && slanted)
+            {
+                ctx.DrawLine(pen, outer[i], inner[i]);
+                continue;
+            }
+
+            switch (joint)
+            {
+                case CornerJoint.Miter45:
+                    ctx.DrawLine(pen, outer[i], inner[i]);
+                    break;
+
+                case CornerJoint.Butt90VerticalThrough:
+                    if (i < 2)
+                        ctx.DrawLine(pen, new Point(inner[i].X, outer[i].Y), inner[i]);
+                    else
+                        ctx.DrawLine(pen, new Point(inner[i].X, outer[i].Y), inner[i]);
+                    break;
+
+                case CornerJoint.Butt90HorizontalThrough:
+                    if (i < 2)
+                        ctx.DrawLine(pen, new Point(outer[i].X, inner[i].Y), inner[i]);
+                    else
+                        ctx.DrawLine(pen, new Point(outer[i].X, inner[i].Y), inner[i]);
+                    break;
+            }
         }
     }
 }

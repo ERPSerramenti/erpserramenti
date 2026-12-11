@@ -125,7 +125,7 @@ public sealed class PriceListTests : IDisposable
             new AccessoryRepository(ctx));
 
         var result = await pricing.PriceAsync(
-            pl.Id, ot.Id, 99, 1100, 1300, null, [], [9], ct);
+            pl.Id, ot.Id, 99, 1100, 1300, null, [], [9], ErpSerramenti.Domain.Technical.WindowShape.Rectangle, ct);
 
         // Assert
         Assert.Equal(370m, result.BasePrice);
@@ -160,6 +160,62 @@ public sealed class PriceListTests : IDisposable
             new AccessoryRepository(ctx));
 
         await Assert.ThrowsAsync<DomainException>(() =>
-            pricing.PriceAsync(pl.Id, ot.Id, 99, 1500, 1300, null, [], [], ct));
+            pricing.PriceAsync(pl.Id, ot.Id, 99, 1500, 1300, null, [], [], ErpSerramenti.Domain.Technical.WindowShape.Rectangle, ct));
+    }
+
+    [Fact]
+    public async Task Price_SlantedShape_AddsShapeSurcharge()
+    {
+        // Arrange – opening type
+        var otSvc = TestOpenings.Service(_db.CreateContext());
+        var ot = await otSvc.CreateWithSashesAsync("F1", "Finestra 1 anta", 1, 400, 2000, 400, 2400, ct);
+
+        // Arrange – price list with grid table and shape surcharge
+        var plSvc = new PriceListService(new PriceListRepository(_db.CreateContext()));
+        var pl = await plSvc.CreateAsync("L1", "Listino 2026",
+            new DateOnly(2026, 1, 1), null, ct);
+
+        await plSvc.EditAsync(pl.Id, p =>
+        {
+            var t = p.AddTable(ot.Id, null, PriceTableMode.Grid);
+            t.SetCell(1000, 1200, 300m);
+            t.SetCell(1200, 1400, 370m);
+            p.SetSurcharge(SurchargeKind.Shape, (int)ErpSerramenti.Domain.Technical.WindowShape.Slanted,
+                SurchargeMode.PercentOfBase, 10m);
+        }, ct);
+
+        // Act – fresh context
+        var ctx = _db.CreateContext();
+        var pricing = new PositionPricingService(
+            new PriceListRepository(ctx),
+            new FinishRepository(ctx),
+            new AccessoryRepository(ctx));
+
+        // Act – Slanted shape triggers the surcharge
+        var result = await pricing.PriceAsync(
+            pl.Id, ot.Id, 99, 1100, 1300, null, [], [],
+            ErpSerramenti.Domain.Technical.WindowShape.Slanted, ct);
+
+        // Assert – surcharge applied
+        Assert.Equal(370m, result.BasePrice);
+        Assert.Single(result.Surcharges);
+        Assert.Equal(37m, result.Surcharges[0].Amount);
+        Assert.Equal("Forma inclinata", result.Surcharges[0].Description);
+        Assert.Equal(407m, result.Total);
+
+        // Act – Rectangle shape does NOT trigger the surcharge
+        var ctx2 = _db.CreateContext();
+        var pricing2 = new PositionPricingService(
+            new PriceListRepository(ctx2),
+            new FinishRepository(ctx2),
+            new AccessoryRepository(ctx2));
+
+        var resultRect = await pricing2.PriceAsync(
+            pl.Id, ot.Id, 99, 1100, 1300, null, [], [],
+            ErpSerramenti.Domain.Technical.WindowShape.Rectangle, ct);
+
+        // Assert – no surcharge for rectangle
+        Assert.Empty(resultRect.Surcharges);
+        Assert.Equal(370m, resultRect.Total);
     }
 }

@@ -155,7 +155,7 @@ public sealed class MigraDocGlassReportRenderer : IGlassReportPdfRenderer
             var wP = r.Cells[1].AddParagraph(row.WidthMm.ToString("0.#", It));
             wP.Format.Alignment = ParagraphAlignment.Right;
 
-            var hP = r.Cells[2].AddParagraph(row.HeightMm.ToString("0.#", It));
+            var hP = r.Cells[2].AddParagraph(row.HeightText);
             hP.Format.Alignment = ParagraphAlignment.Right;
 
             var qP = r.Cells[3].AddParagraph(row.Quantity.ToString(It));

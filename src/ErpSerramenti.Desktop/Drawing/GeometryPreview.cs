@@ -45,7 +45,8 @@ public static class GeometryPreview
         decimal sashFaceMm,
         decimal sashDividerFaceMm,
         IReadOnlyDictionary<string, decimal>? axes,
-        out string? error)
+        out string? error,
+        decimal? heightRightMm = null)
     {
         error = null;
         if (layout is null || widthMm <= 0 || heightMm <= 0)
@@ -59,10 +60,15 @@ public static class GeometryPreview
         }
         try
         {
-            return new WindowLayoutCalculator().Compute(
-                layout, widthMm, heightMm,
+            // Finestra inclinata: si calcola il rettangolo che la contiene e poi si inclina il lato alto.
+            SlantedTop? top = heightRightMm is decimal hr && hr > 0 && hr != heightMm
+                ? new SlantedTop(widthMm, heightMm, hr)
+                : null;
+            var geometry = new WindowLayoutCalculator().Compute(
+                layout, widthMm, top?.BoxHeightMm ?? heightMm,
                 new GeometryDimensions(frameFaceMm, dividerFaceMm, sashOverlapMm, meetingOverlapMm, sashFaceMm, sashDividerFaceMm),
                 infos, mirrored, axes);
+            return top is null ? geometry : top.Apply(geometry, sashFaceMm);
         }
         catch (ArgumentException ex)
         {

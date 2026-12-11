@@ -148,6 +148,62 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
     public ObservableCollection<OptionChoice> Options { get; } = [];
 
     /// <summary>
+    /// Forme disponibili per la finestra.
+    /// </summary>
+    public static IReadOnlyList<WindowShape> Shapes { get; } = [WindowShape.Rectangle, WindowShape.Slanted];
+
+    /// <summary>Forma della finestra scelta.</summary>
+    [ObservableProperty]
+    private WindowShape selectedShape = WindowShape.Rectangle;
+
+    /// <summary>Altezza a destra per la finestra inclinata.</summary>
+    [ObservableProperty]
+    private decimal? heightRightMm;
+
+    /// <summary>
+    /// Indica se la forma selezionata è inclinata.
+    /// </summary>
+    public bool IsSlanted => SelectedShape == WindowShape.Slanted;
+
+    /// <summary>
+    /// Etichetta dinamica per il campo altezza.
+    /// </summary>
+    public string HeightLabel => IsSlanted ? "Altezza sinistra mm" : "Altezza mm";
+
+    partial void OnSelectedShapeChanged(WindowShape value)
+    {
+        OnPropertyChanged(nameof(IsSlanted));
+        OnPropertyChanged(nameof(HeightLabel));
+
+        if (value == WindowShape.Slanted && HeightRightMm is null)
+        {
+            HeightRightMm = HeightMm;
+        }
+    }
+
+    private decimal? HeightRightForGeometry => IsSlanted ? HeightRightMm : null;
+
+    private string? ValidateShape()
+    {
+        if (!IsSlanted)
+        {
+            return null;
+        }
+
+        if (HeightRightMm is null or <= 0)
+        {
+            return "Per la finestra inclinata scrivi l'altezza a destra.";
+        }
+
+        if (HeightRightMm == HeightMm)
+        {
+            return "Le due altezze sono uguali: scegli la forma Rettangolare.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Elenco completo degli accessori di catalogo disponibili per l'aggiunta alla posizione.
     /// </summary>
     public ObservableCollection<Accessory> AvailableAccessories { get; } = [];
@@ -315,7 +371,8 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
         {
             if (e.PropertyName is nameof(SelectedOpeningType) or nameof(SelectedHardwareSheet)
                 or nameof(WidthMm) or nameof(HeightMm) or nameof(FrameProfile) or nameof(SashProfile)
-                or nameof(MullionProfile) or nameof(Mirrored) or nameof(SashMullionProfile))
+                or nameof(MullionProfile) or nameof(Mirrored) or nameof(SashMullionProfile)
+                or nameof(SelectedShape) or nameof(HeightRightMm))
             {
                 RefreshHandleHeights();
                 RefreshAccessoryLines();
@@ -528,6 +585,12 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             return null;
         }
 
+        if (ValidateShape() is { } shapeError)
+        {
+            ErrorMessage = shapeError;
+            return null;
+        }
+
         if (SelectedOpeningType.SashCount > 0 && SashProfile is null)
         {
             ErrorMessage = "Seleziona un profilo anta per questa tipologia.";
@@ -542,6 +605,8 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             SystemId = SelectedSystem.Id,
             WidthMm = (int)WidthMm,
             HeightMm = (int)HeightMm,
+            Shape = SelectedShape,
+            HeightRightMm = IsSlanted ? (int?)HeightRightMm : null,
             FrameProfileId = FrameProfile.Id,
             SashProfileId = SashProfile?.Id,
             GlazingBeadProfileId = GlazingBeadProfile?.Id,

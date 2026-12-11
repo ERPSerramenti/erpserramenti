@@ -301,4 +301,38 @@ public sealed class WindowBomCalculatorTests
             var spec = Spec(100, 1400, 0, frame90, null, null, null, 0m);
             Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
         }
+
+        [Fact]
+        public void Slanted_FixedWindow_FrameCutsAndShapedGlass()
+        {
+            var spec = new WindowSpec(1000, 1000, FrameZone.Leaf(), Openings, false, Frame, null, Bead, null, HeightRightMm: 1500);
+            var r = Calculator.Calculate(spec);
+
+            var top = r.Cuts.Single(c => c.Role == ProfileRole.Frame && c.NetLengthMm == 1118.0m && c.AngleEnd == 31.7m);
+            Assert.Equal(1124.0m, top.CutLengthMm);
+            Assert.Equal(58.3m, top.AngleStart);
+
+            var bottom = r.Cuts.Single(c => c.Role == ProfileRole.Frame && c.NetLengthMm == 1000 && c.AngleStart == 45 && c.AngleEnd == 45);
+            Assert.Equal(1006, bottom.CutLengthMm);
+
+            var left = r.Cuts.Single(c => c.Role == ProfileRole.Frame && c.NetLengthMm == 1000 && c.AngleStart == 45 && c.AngleEnd == 58.3m);
+            Assert.Equal(1006, left.CutLengthMm);
+
+            var right = r.Cuts.Single(c => c.Role == ProfileRole.Frame && c.NetLengthMm == 1500 && c.AngleStart == 45 && c.AngleEnd == 31.7m);
+            Assert.Equal(1506, right.CutLengthMm);
+
+            var g = Assert.Single(r.Glass);
+            Assert.Equal(916m, g.WidthMm);
+            Assert.Equal(938.9m, g.HeightMm);
+            Assert.Equal(1378.9m, g.HeightRightMm);
+            Assert.True(g.IsShaped);
+        }
+
+        [Fact]
+        public void Slanted_TransomAboveLowestPoint_Throws()
+        {
+            var layout = FrameZone.Split(ZoneKind.Transoms, FrameZone.Leaf(), FrameZone.Leaf());
+            var spec = new WindowSpec(1000, 600, layout, Openings, false, Frame, null, Bead, Mullion, HeightRightMm: 2000);
+            Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
+        }
 }

@@ -214,11 +214,26 @@
                                       SelectedItem="{Binding SelectedSurchargeKind, Mode=TwoWay}"
                                       PlaceholderText="Tipo maggiorazione" />
 
-                            <TextBlock Text="Id elemento" />
-                            <NumericUpDown Value="{Binding SurchargeItemId, Mode=TwoWay}"
-                                           FormatString="N0"
-                                           Minimum="0"
-                                           Maximum="999999" />
+                            <StackPanel Spacing="4" IsVisible="{Binding IsItemIdVisible}">
+                                <TextBlock Text="Id elemento" />
+                                <NumericUpDown Value="{Binding SurchargeItemId, Mode=TwoWay}"
+                                               FormatString="N0"
+                                               Minimum="0"
+                                               Maximum="999999" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="4" IsVisible="{Binding IsShapeSurcharge}">
+                                <TextBlock Text="Forma" />
+                                <ComboBox HorizontalAlignment="Stretch"
+                                          ItemsSource="{x:Static vm:PriceListsViewModel.SurchargeShapes}"
+                                          SelectedItem="{Binding SelectedSurchargeShape, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="tech:WindowShape">
+                                            <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
 
                             <ComboBox ItemsSource="{Binding SurchargeModes}"
                                       SelectedItem="{Binding SelectedSurchargeMode, Mode=TwoWay}"

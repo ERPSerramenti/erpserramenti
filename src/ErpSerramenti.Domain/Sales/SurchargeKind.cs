@@ -12,5 +12,8 @@ public enum SurchargeKind
     Accessory,
 
     /// <summary>Valore di opzione.</summary>
-    OptionValue
+    OptionValue,
+
+    /// <summary>Forma della finestra (es. inclinata): l'id elemento è il valore della forma.</summary>
+    Shape
 }

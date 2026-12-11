@@ -60,6 +60,10 @@ public sealed class EnumDisplayConverter : IValueConverter
             (HardwareConnectionKind.Api, "Servizio web (API)"),
             (HardwareConnectionKind.Dll, "Libreria DLL"));
 
+        Add<WindowShape>(
+            (WindowShape.Rectangle, "Rettangolare"),
+            (WindowShape.Slanted, "Inclinata (traverso alto inclinato)"));
+
         Add<CostUnit>(
             (CostUnit.PerPiece, "Al pezzo"),
             (CostUnit.PerMeter, "Al metro"),
@@ -108,7 +112,8 @@ public sealed class EnumDisplayConverter : IValueConverter
         Add<SurchargeKind>(
             (SurchargeKind.Finish, "Colore"),
             (SurchargeKind.Accessory, "Accessorio"),
-            (SurchargeKind.OptionValue, "Opzione"));
+            (SurchargeKind.OptionValue, "Opzione"),
+            (SurchargeKind.Shape, "Forma della finestra"));
 
         Add<SurchargeMode>(
             (SurchargeMode.FixedPerPiece, "Importo a pezzo"),

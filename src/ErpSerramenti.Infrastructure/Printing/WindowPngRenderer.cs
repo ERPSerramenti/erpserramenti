@@ -10,8 +10,10 @@ namespace ErpSerramenti.Infrastructure.Printing;
 /// </summary>
 public static class WindowPngRenderer
 {
+
+
     /// <summary>
-    /// Disegna il prospetto interno del serramento e restituisce un PNG.
+    /// Renderizza la finestra in un'immagine PNG.
     /// </summary>
     /// <param name="geo">Geometria della finestra in millimetri.</param>
     /// <param name="sashFaceMm">Larghezza del profilo anta in mm.</param>
@@ -32,32 +34,55 @@ public static class WindowPngRenderer
 
         const float margin = 10f;
         const float quoteMargin = 115f;
-        float areaW = widthPx - margin - quoteMargin;
+        // Finestra inclinata: a sinistra serve spazio per la quota dell'altezza sinistra
+        float left = geo.Top is null ? margin : 110f;
+        float areaW = widthPx - left - quoteMargin;
         float areaH = heightPx - margin - quoteMargin;
         float scale = Math.Min(areaW / (float)geo.WidthMm, areaH / (float)geo.HeightMm);
 
         SKRect ToPx(GeoRect r) => new(
-            margin + (float)r.X * scale,
+            left + (float)r.X * scale,
             margin + (float)r.Y * scale,
-            margin + (float)(r.X + r.Width) * scale,
+            left + (float)(r.X + r.Width) * scale,
             margin + (float)(r.Y + r.Height) * scale);
+
+        SKPoint[] ToPts(GeoRect r) =>
+        [
+            new(left + (float)r.X * scale, margin + (float)(r.Y + r.Height) * scale),
+            new(left + (float)(r.X + r.Width) * scale, margin + (float)(r.Y + r.Height) * scale),
+            new(left + (float)(r.X + r.Width) * scale, margin + (float)(r.IsSlanted ? r.TopRightY!.Value : r.Y) * scale),
+            new(left + (float)r.X * scale, margin + (float)(r.IsSlanted ? r.TopLeftY!.Value : r.Y) * scale)
+        ];
+
+        SKPath ToPath(GeoRect r)
+        {
+            var pts = ToPts(r);
+            var path = new SKPath();
+            path.MoveTo(pts[0]);
+            for (int i = 1; i < pts.Length; i++)
+                path.LineTo(pts[i]);
+            path.Close();
+            return path;
+        }
 
         var paint = new SKPaint { IsAntialias = true };
 
         // ── Telaio ──────────────────────────────────────────────────────────────
-        var frameOuter = new SKRect(margin, margin, margin + (float)geo.WidthMm * scale, margin + (float)geo.HeightMm * scale);
-        float frameFacePx = (float)geo.FrameFaceMm * scale;
-        var frameInner = new SKRect(
-            frameOuter.Left + frameFacePx, frameOuter.Top + frameFacePx,
-            frameOuter.Right - frameFacePx, frameOuter.Bottom - frameFacePx);
+        var outerMm = geo.Top?.Slant(new GeoRect(0, 0, geo.WidthMm, geo.HeightMm))
+                      ?? new GeoRect(0, 0, geo.WidthMm, geo.HeightMm);
+        var innerMm = Inner(outerMm, geo.FrameFaceMm, geo.Top);
+        var frameOuter = ToPx(outerMm);
+        var frameInner = ToPx(innerMm);
 
         using (var fillPaint = new SKPaint { IsAntialias = true, Color = new SKColor(0xD9, 0xD9, 0xD9), Style = SKPaintStyle.Fill })
         using (var borderPaint = new SKPaint { IsAntialias = true, Color = new SKColor(0x3A, 0x3A, 0x3A), Style = SKPaintStyle.Stroke, StrokeWidth = 3f })
         {
-            canvas.DrawRect(frameOuter, fillPaint);
-            canvas.DrawRect(frameOuter, borderPaint);
-            canvas.DrawRect(frameInner, borderPaint);
-            DrawCornerJoints(canvas, borderPaint, frameOuter, frameInner, geo.FrameCornerJoint);
+            using var outerPath = ToPath(outerMm);
+            using var innerPath = ToPath(innerMm);
+            canvas.DrawPath(outerPath, fillPaint);
+            canvas.DrawPath(outerPath, borderPaint);
+            canvas.DrawPath(innerPath, borderPaint);
+            DrawCornerJointsPoly(canvas, borderPaint, ToPts(outerMm), ToPts(innerMm), geo.FrameCornerJoint, geo.Top != null);
         }
 
         // ── Piantoni / traversi ──────────────────────────────────────────────────
@@ -66,9 +91,9 @@ public static class WindowPngRenderer
         {
             foreach (var div in geo.Dividers)
             {
-                var r = ToPx(div.Rect);
-                canvas.DrawRect(r, divFill);
-                canvas.DrawRect(r, divBorder);
+                using var path = ToPath(div.Rect);
+                canvas.DrawPath(path, divFill);
+                canvas.DrawPath(path, divBorder);
             }
         }
 
@@ -81,8 +106,9 @@ public static class WindowPngRenderer
             foreach (var fg in geo.FixedGlasses)
             {
                 var r = ToPx(fg.Rect);
-                canvas.DrawRect(r, glassFill);
-                canvas.DrawRect(r, glassBorder);
+                using var path = ToPath(fg.Rect);
+                canvas.DrawPath(path, glassFill);
+                canvas.DrawPath(path, glassBorder);
                 if (r.Width > 40f)
                     canvas.DrawText("F", r.MidX, r.MidY, SKTextAlign.Center, fixedFont, fixedTextPaint);
             }
@@ -90,7 +116,6 @@ public static class WindowPngRenderer
 
         // ── Ante ─────────────────────────────────────────────────────────────────
         var orderedSashes = geo.Sashes.OrderBy(s => s.IsOverlapping).ToList();
-        float sashFacePx = (float)sashFaceMm * scale;
 
         using (var sashFill = new SKPaint { IsAntialias = true, Color = new SKColor(0xED, 0xED, 0xED), Style = SKPaintStyle.Fill })
         using (var sashBorder = new SKPaint { IsAntialias = true, Color = new SKColor(0x3A, 0x3A, 0x3A), Style = SKPaintStyle.Stroke, StrokeWidth = 3f })
@@ -110,36 +135,40 @@ public static class WindowPngRenderer
             foreach (var sash in orderedSashes)
             {
                 var sashRect = ToPx(sash.Rect);
-                var glassRect = new SKRect(
-                    sashRect.Left + sashFacePx, sashRect.Top + sashFacePx,
-                    sashRect.Right - sashFacePx, sashRect.Bottom - sashFacePx);
+                var sashInnerMm = Inner(sash.Rect, sashFaceMm, geo.Top);
+                var glassRect = ToPx(sashInnerMm);
 
-                canvas.DrawRect(sashRect, sashFill);
-                canvas.DrawRect(sashRect, sashBorder);
-                DrawCornerJoints(canvas, sashBorder, sashRect, glassRect, geo.SashCornerJoint);
+                using var sashPath = ToPath(sash.Rect);
+                using var sashInnerPath = ToPath(sashInnerMm);
+                canvas.DrawPath(sashPath, sashFill);
+                canvas.DrawPath(sashPath, sashBorder);
+                DrawCornerJointsPoly(canvas, sashBorder, ToPts(sash.Rect), ToPts(sashInnerMm), geo.SashCornerJoint, sash.Rect.IsSlanted);
+
                 if (sash.Dividers.Count > 0)
                 {
                     // Anta divisa: un vetro per luce e i piantoni/traversi dell'anta
                     foreach (var light in sash.Lights)
                     {
-                        var lr = ToPx(light);
-                        canvas.DrawRect(lr, sashGlassFill);
-                        canvas.DrawRect(lr, sashGlassBorder);
+                        using var path = ToPath(light);
+                        canvas.DrawPath(path, sashGlassFill);
+                        canvas.DrawPath(path, sashGlassBorder);
                     }
                     foreach (var d in sash.Dividers)
                     {
-                        var dr = ToPx(d.Rect);
-                        canvas.DrawRect(dr, sashFill);
-                        canvas.DrawRect(dr, sashGlassBorder);
+                        using var path = ToPath(d.Rect);
+                        canvas.DrawPath(path, sashFill);
+                        canvas.DrawPath(path, sashGlassBorder);
                     }
                 }
                 else
                 {
-                    canvas.DrawRect(glassRect, sashGlassFill);
-                    canvas.DrawRect(glassRect, sashGlassBorder);
+                    canvas.DrawPath(sashInnerPath, sashGlassFill);
+                    canvas.DrawPath(sashInnerPath, sashGlassBorder);
                 }
 
                 // Simbolo di apertura
+                canvas.Save();
+                canvas.ClipPath(sashInnerPath, antialias: true);
                 switch (sash.Movement)
                 {
                     case OpeningMovement.Casement:
@@ -166,13 +195,15 @@ public static class WindowPngRenderer
                                 canvas.DrawText("F", glassRect.MidX, glassRect.MidY, SKTextAlign.Center, fixedSashFont, fixedSashPaint);
                         break;
                 }
+                canvas.Restore();
 
                 // Maniglia
                 if (sash.HasHandle && sash.HandleSide.HasValue)
                     DrawHandle(canvas, sashRect, glassRect, sash.HandleSide.Value, handleHeightMm, scale, dashPaint);
 
                 // Numero anta
-                canvas.DrawText(sash.Index.ToString(), glassRect.Left + 4f, glassRect.Top + 14f, SKTextAlign.Left, indexFont, indexPaint);
+                float labelTop = sashInnerMm.IsSlanted ? ToPts(sashInnerMm)[3].Y : glassRect.Top;
+                canvas.DrawText(sash.Index.ToString(), glassRect.Left + 4f, labelTop + 14f + (sashInnerMm.IsSlanted ? 12f : 0f), SKTextAlign.Left, indexFont, indexPaint);
             }
         }
 
@@ -182,6 +213,51 @@ public static class WindowPngRenderer
         using var image = SKImage.FromBitmap(bitmap);
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
+    }
+
+    /// <summary>
+    /// Calcola il rettangolo interno ad un dato rettangolo, applicando l'inclinazione superiore se presente.
+    /// </summary>
+    private static GeoRect Inner(GeoRect r, decimal face, SlantedTop? top)
+    {
+        var inner = new GeoRect(r.X + face, r.Y + face, r.Width - 2 * face, r.Height - 2 * face);
+        if (top != null && r.IsSlanted)
+            inner = top.Slant(inner);
+        return inner;
+    }
+
+    /// <summary>
+    /// Disegna le giunzioni d'angolo per un telaio o anta poligonale.
+    /// </summary>
+    private static void DrawCornerJointsPoly(SKCanvas canvas, SKPaint paint, SKPoint[] outer, SKPoint[] inner, CornerJoint joint, bool slanted)
+    {
+        // Indici: 0=BL, 1=BR, 2=TR, 3=TL
+        for (int i = 0; i < 4; i++)
+        {
+            if (slanted && (i == 2 || i == 3))
+            {
+                canvas.DrawLine(outer[i], inner[i], paint);
+            }
+            else
+            {
+                switch (joint)
+                {
+                    case CornerJoint.Miter45:
+                        canvas.DrawLine(outer[i], inner[i], paint);
+                        break;
+                    case CornerJoint.Butt90VerticalThrough:
+                        canvas.DrawLine(
+                            new SKPoint(inner[i].X, outer[i].Y),
+                            inner[i], paint);
+                        break;
+                    case CornerJoint.Butt90HorizontalThrough:
+                        canvas.DrawLine(
+                            new SKPoint(outer[i].X, inner[i].Y),
+                            inner[i], paint);
+                        break;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -200,13 +276,39 @@ public static class WindowPngRenderer
         canvas.DrawLine(frameOuter.Right, dimY - 8f, frameOuter.Right, dimY + 8f, linePaint);
         canvas.DrawText(((int)geo.WidthMm).ToString("0"), frameOuter.MidX, dimY + 36f, SKTextAlign.Center, font, textPaint);
 
-        // Altezza
-        float dimX = frameOuter.Right + 25f;
-        canvas.DrawLine(dimX, frameOuter.Top, dimX, frameOuter.Bottom, linePaint);
-        canvas.DrawLine(dimX - 8f, frameOuter.Top, dimX + 8f, frameOuter.Top, linePaint);
-        canvas.DrawLine(dimX - 8f, frameOuter.Bottom, dimX + 8f, frameOuter.Bottom, linePaint);
-        canvas.DrawText(((int)geo.HeightMm).ToString("0"), dimX + 12f, frameOuter.MidY + 10f, SKTextAlign.Left, font, textPaint);
+        if (geo.Top == null)
+        {
+            // Altezza (rettangolare)
+            float dimX = frameOuter.Right + 25f;
+            canvas.DrawLine(dimX, frameOuter.Top, dimX, frameOuter.Bottom, linePaint);
+            canvas.DrawLine(dimX - 8f, frameOuter.Top, dimX + 8f, frameOuter.Top, linePaint);
+            canvas.DrawLine(dimX - 8f, frameOuter.Bottom, dimX + 8f, frameOuter.Bottom, linePaint);
+            canvas.DrawText(((int)geo.HeightMm).ToString("0"), dimX + 12f, frameOuter.MidY + 10f, SKTextAlign.Left, font, textPaint);
+        }
+        else
+        {
+            // Altezza destra (dal punto alto destro al fondo)
+            float topRightY = frameOuter.Top + (float)(geo.HeightMm - geo.Top.HeightRightMm) * scale;
+            float dimXRight = frameOuter.Right + 25f;
+            canvas.DrawLine(dimXRight, topRightY, dimXRight, frameOuter.Bottom, linePaint);
+            canvas.DrawLine(dimXRight - 8f, topRightY, dimXRight + 8f, topRightY, linePaint);
+            canvas.DrawLine(dimXRight - 8f, frameOuter.Bottom, dimXRight + 8f, frameOuter.Bottom, linePaint);
+            float midYRight = (topRightY + frameOuter.Bottom) / 2f;
+            canvas.DrawText(((int)geo.Top.HeightRightMm).ToString("0"), dimXRight + 12f, midYRight + 10f, SKTextAlign.Left, font, textPaint);
+
+            // Altezza sinistra (dal punto alto sinistro al fondo)
+            float topLeftY = frameOuter.Top + (float)(geo.HeightMm - geo.Top.HeightLeftMm) * scale;
+            float dimXLeft = frameOuter.Left - 25f;
+            canvas.DrawLine(dimXLeft, topLeftY, dimXLeft, frameOuter.Bottom, linePaint);
+            canvas.DrawLine(dimXLeft - 8f, topLeftY, dimXLeft + 8f, topLeftY, linePaint);
+            canvas.DrawLine(dimXLeft - 8f, frameOuter.Bottom, dimXLeft + 8f, frameOuter.Bottom, linePaint);
+            float midYLeft = (topLeftY + frameOuter.Bottom) / 2f;
+            canvas.DrawText(((int)geo.Top.HeightLeftMm).ToString("0"), dimXLeft - 12f, midYLeft + 10f, SKTextAlign.Right, font, textPaint);
+        }
     }
+
+
+
 
     /// <summary>
     /// Disegna un triangolo tratteggiato con vertice nel lato opposto alle cerniere.
@@ -344,36 +446,4 @@ public static class WindowPngRenderer
         return sashRect.MidY;
     }
 
-    /// <summary>
-    /// Disegna le linee di giunzione degli angoli del telaio o dell'anta.
-    /// </summary>
-    private static void DrawCornerJoints(SKCanvas canvas, SKPaint paint, SKRect outer, SKRect inner, CornerJoint joint)
-    {
-        if (inner.Width <= 0 || inner.Height <= 0)
-            return;
-
-        switch (joint)
-        {
-            case CornerJoint.Miter45:
-                canvas.DrawLine(outer.Left, outer.Top, inner.Left, inner.Top, paint);
-                canvas.DrawLine(outer.Right, outer.Top, inner.Right, inner.Top, paint);
-                canvas.DrawLine(outer.Left, outer.Bottom, inner.Left, inner.Bottom, paint);
-                canvas.DrawLine(outer.Right, outer.Bottom, inner.Right, inner.Bottom, paint);
-                break;
-
-            case CornerJoint.Butt90VerticalThrough:
-                canvas.DrawLine(inner.Left, outer.Top, inner.Left, inner.Top, paint);
-                canvas.DrawLine(inner.Right, outer.Top, inner.Right, inner.Top, paint);
-                canvas.DrawLine(inner.Left, inner.Bottom, inner.Left, outer.Bottom, paint);
-                canvas.DrawLine(inner.Right, inner.Bottom, inner.Right, outer.Bottom, paint);
-                break;
-
-            case CornerJoint.Butt90HorizontalThrough:
-                canvas.DrawLine(outer.Left, inner.Top, inner.Left, inner.Top, paint);
-                canvas.DrawLine(inner.Right, inner.Top, outer.Right, inner.Top, paint);
-                canvas.DrawLine(outer.Left, inner.Bottom, inner.Left, inner.Bottom, paint);
-                canvas.DrawLine(inner.Right, inner.Bottom, outer.Right, inner.Bottom, paint);
-                break;
-        }
-    }
 }
