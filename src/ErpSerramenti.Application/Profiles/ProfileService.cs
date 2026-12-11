@@ -70,6 +70,7 @@ public sealed class ProfileService
         profile.SetBar(input.BarLengthMm, input.WeldAllowanceMm);
         profile.SetHardwareReferences(input.HardwareChannelMm, input.FrameInnerRebateMm);
         profile.SetMeetingOverlap(input.MeetingOverlapMm);
+        profile.SetCornerJoint(input.CornerJoint);
 
         await profiles.AddAsync(profile, ct);
         await profiles.SaveChangesAsync(ct);
@@ -108,6 +109,7 @@ public sealed class ProfileService
         profile.SetBar(input.BarLengthMm, input.WeldAllowanceMm);
         profile.SetHardwareReferences(input.HardwareChannelMm, input.FrameInnerRebateMm);
         profile.SetMeetingOverlap(input.MeetingOverlapMm);
+        profile.SetCornerJoint(input.CornerJoint);
 
         await profiles.SaveChangesAsync(ct);
 

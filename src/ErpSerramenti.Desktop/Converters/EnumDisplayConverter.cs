@@ -91,6 +91,11 @@ public sealed class EnumDisplayConverter : IValueConverter
             (ProfileRole.Threshold, "Soglia"),
             (ProfileRole.Other, "Altro"));
 
+        Add<CornerJoint>(
+            (CornerJoint.Miter45, "45° (a cartella)"),
+            (CornerJoint.Butt90VerticalThrough, "90°, montanti passanti"),
+            (CornerJoint.Butt90HorizontalThrough, "90°, traversi passanti"));
+
         Add<AddressKind>(
             (AddressKind.Registered, "Sede legale"),
             (AddressKind.Shipping, "Destinazione merce"),

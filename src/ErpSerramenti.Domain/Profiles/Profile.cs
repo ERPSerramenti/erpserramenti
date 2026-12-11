@@ -62,6 +62,22 @@ public class Profile : Entity
     /// <summary>Maggiorazione di saldatura per estremità in millimetri.</summary>
     public decimal WeldAllowanceMm { get; private set; }
 
+    /// <summary>Giunzione degli angoli quando il profilo fa da telaio o da anta (45° o 90°).</summary>
+    public CornerJoint CornerJoint { get; private set; } = CornerJoint.Miter45;
+
+    /// <summary>Imposta la giunzione degli angoli del profilo.</summary>
+    /// <param name="cornerJoint">La giunzione da applicare.</param>
+    /// <exception cref="DomainException">Se la giunzione non è un valore definito dell'enum.</exception>
+    public void SetCornerJoint(CornerJoint cornerJoint)
+    {
+        if (!Enum.IsDefined(cornerJoint))
+        {
+            throw new DomainException("Giunzione degli angoli non valida.");
+        }
+
+        CornerJoint = cornerJoint;
+    }
+
     /// <summary>Nome del file della sezione.</summary>
     public string? SectionFileName { get; private set; }
 

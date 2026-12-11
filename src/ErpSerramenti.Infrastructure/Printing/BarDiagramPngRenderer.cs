@@ -83,21 +83,24 @@ public static class BarDiagramPngRenderer
             };
 
             using var path = new SKPath();
+            // Estremità a 90°: lato dritto
+            float dStart = placed.Piece.AngleStart >= 90m ? 0f : d;
+            float dEnd = placed.Piece.AngleEnd >= 90m ? 0f : d;
 
             if (even)
             {
                 // Base lunga in basso: trapezio con estremità oblique a 45°
                 path.MoveTo(x0, barBottom);
-                path.LineTo(x0 + d, barY);
-                path.LineTo(x1 - d, barY);
+                path.LineTo(x0 + dStart, barY);
+                path.LineTo(x1 - dEnd, barY);
                 path.LineTo(x1, barBottom);
             }
             else
             {
                 // Base lunga in alto: trapezio invertito
                 path.MoveTo(x0, barY);
-                path.LineTo(x0 + d, barBottom);
-                path.LineTo(x1 - d, barBottom);
+                path.LineTo(x0 + dStart, barBottom);
+                path.LineTo(x1 - dEnd, barBottom);
                 path.LineTo(x1, barY);
             }
 

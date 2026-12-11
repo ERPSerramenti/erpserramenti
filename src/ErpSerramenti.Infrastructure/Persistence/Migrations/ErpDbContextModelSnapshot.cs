@@ -575,6 +575,11 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("CornerJoint")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(200)

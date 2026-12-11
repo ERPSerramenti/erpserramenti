@@ -124,6 +124,14 @@ public partial class ProfileListViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? meetingOverlapMm;
 
+    /// <summary>
+    /// Elenco delle giunzioni angoli disponibili per il profilo.
+    /// </summary>
+    public static IReadOnlyList<CornerJoint> CornerJoints { get; } = Enum.GetValues<CornerJoint>();
+
+    [ObservableProperty]
+    private CornerJoint cornerJoint;
+
 
     /// <summary>
     /// Nome del file di sezione allegato.
@@ -203,6 +211,7 @@ public partial class ProfileListViewModel : ViewModelBase
             HardwareChannelMm = value.HardwareChannelMm;
             FrameInnerRebateMm = value.FrameInnerRebateMm;
             MeetingOverlapMm = value.MeetingOverlapMm;
+            CornerJoint = value.CornerJoint;
             SectionFileName = value.SectionFileName;
             IsEditingExisting = true;
 
@@ -236,6 +245,7 @@ public partial class ProfileListViewModel : ViewModelBase
         HardwareChannelMm = null;
         FrameInnerRebateMm = null;
         MeetingOverlapMm = null;
+        CornerJoint = CornerJoint.Miter45;
         SectionFileName = null;
         SectionInfo = null;
         SelectedItem = null;
@@ -269,7 +279,8 @@ public partial class ProfileListViewModel : ViewModelBase
                 WeldAllowanceMm ?? 0m,
                 HardwareChannelMm,
                 FrameInnerRebateMm,
-                MeetingOverlapMm);
+                MeetingOverlapMm,
+                CornerJoint);
 
             int savedId;
 

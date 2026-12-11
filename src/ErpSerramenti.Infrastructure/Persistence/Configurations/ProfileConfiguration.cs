@@ -41,6 +41,10 @@ public sealed class ProfileConfiguration : IEntityTypeConfiguration<Profile>
         builder.Property(p => p.WeightKgPerMeter)
             .HasPrecision(18, 4);
 
+        builder.Property(p => p.CornerJoint)
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
         builder.Property(p => p.WeldAllowanceMm)
             .HasPrecision(9, 2);
 

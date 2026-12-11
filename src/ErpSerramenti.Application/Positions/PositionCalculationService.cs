@@ -296,6 +296,7 @@ public sealed class PositionCalculationService
             profile.Dimensions,
             profile.WeightKgPerMeter,
             profile.WeldAllowanceMm,
-            profile.MeetingOverlapMm ?? 0m);
+            profile.MeetingOverlapMm ?? 0m,
+            profile.CornerJoint);
     }
 }

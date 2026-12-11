@@ -89,6 +89,21 @@
                 <NumericUpDown Value="{Binding MeetingOverlapMm, Mode=TwoWay}"
                                FormatString="N1" Minimum="0" Maximum="200" />
 
+                <TextBlock Text="Giunzione angoli (telaio e anta)" />
+                <ComboBox ItemsSource="{x:Static vm:ProfileListViewModel.CornerJoints}"
+                          SelectedItem="{Binding CornerJoint, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="dom:CornerJoint">
+                            <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="Gray"
+                           Text="A 45° i pezzi hanno la maggiorazione di saldatura. A 90° i pezzi passanti restano interi e gli altri si accorciano di due larghezze in vista." />
+
                 <TextBlock Text="Ferramenta" FontWeight="SemiBold" Margin="0,8,0,0" />
                 <TextBlock Text="Canale ferramenta mm (per le ante: distanza dall'esterno dell'anta, di solito 20)" TextWrapping="Wrap" />
                 <NumericUpDown Value="{Binding HardwareChannelMm, Mode=TwoWay}"

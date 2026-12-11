@@ -253,4 +253,52 @@ public sealed class WindowBomCalculatorTests
 
         Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
     }
+
+        [Fact]
+        public void Frame90VerticalThrough_VerticalsFull_HorizontalsBetween()
+        {
+            var frame90 = Frame with { CornerJoint = CornerJoint.Butt90VerticalThrough };
+            var spec = Spec(1200, 1400, 0, frame90, null, null, null, 0m);
+            var result = Calculator.Calculate(spec);
+
+            var verticals = Cut(result, ProfileRole.Frame, 1400m);
+            Assert.Equal(2, verticals.Quantity);
+            Assert.Equal(1400m, verticals.CutLengthMm);
+            Assert.Equal(90m, verticals.AngleStart);
+            Assert.Equal(90m, verticals.AngleEnd);
+
+            var horizontals = Cut(result, ProfileRole.Frame, 1080m);
+            Assert.Equal(2, horizontals.Quantity);
+            Assert.Equal(1080m, horizontals.CutLengthMm);
+            Assert.Equal(90m, horizontals.AngleStart);
+            Assert.Equal(90m, horizontals.AngleEnd);
+        }
+
+        [Fact]
+        public void Frame90HorizontalThrough_HorizontalsFull_VerticalsBetween()
+        {
+            var frame90 = Frame with { CornerJoint = CornerJoint.Butt90HorizontalThrough };
+            var spec = Spec(1200, 1400, 0, frame90, null, null, null, 0m);
+            var result = Calculator.Calculate(spec);
+
+            var horizontals = Cut(result, ProfileRole.Frame, 1200m);
+            Assert.Equal(2, horizontals.Quantity);
+            Assert.Equal(1200m, horizontals.CutLengthMm);
+            Assert.Equal(90m, horizontals.AngleStart);
+            Assert.Equal(90m, horizontals.AngleEnd);
+
+            var verticals = Cut(result, ProfileRole.Frame, 1280m);
+            Assert.Equal(2, verticals.Quantity);
+            Assert.Equal(1280m, verticals.CutLengthMm);
+            Assert.Equal(90m, verticals.AngleStart);
+            Assert.Equal(90m, verticals.AngleEnd);
+        }
+
+        [Fact]
+        public void Frame90_TooNarrow_Throws()
+        {
+            var frame90 = Frame with { CornerJoint = CornerJoint.Butt90VerticalThrough };
+            var spec = Spec(100, 1400, 0, frame90, null, null, null, 0m);
+            Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
+        }
 }

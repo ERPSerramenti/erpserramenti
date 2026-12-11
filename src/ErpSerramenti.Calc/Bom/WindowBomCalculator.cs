@@ -42,10 +42,7 @@ public sealed class WindowBomCalculator
             spec.DividerAxes);
 
         // Frame cuts: 2 horizontal (width) + 2 vertical (height)
-        decimal frameCutLengthW = spec.WidthMm + 2 * frame.WeldAllowanceMm;
-        cuts.Add(new ProfileCut(frame.ProfileId, frame.Code, ProfileRole.Frame, 2, spec.WidthMm, frameCutLengthW, 45m, 45m));
-        decimal frameCutLengthH = spec.HeightMm + 2 * frame.WeldAllowanceMm;
-        cuts.Add(new ProfileCut(frame.ProfileId, frame.Code, ProfileRole.Frame, 2, spec.HeightMm, frameCutLengthH, 45m, 45m));
+        AddRectangleCuts(cuts, frame, ProfileRole.Frame, spec.WidthMm, spec.HeightMm);
 
         // Mullion / transom cuts from dividers
         foreach (var divider in geometry.Dividers)
@@ -73,10 +70,7 @@ public sealed class WindowBomCalculator
             decimal h = sashPart.Rect.Height;
 
             // Sash frame cuts: 2 vertical + 2 horizontal
-            decimal sashCutLengthW = w + 2 * sash.WeldAllowanceMm;
-            cuts.Add(new ProfileCut(sash.ProfileId, sash.Code, ProfileRole.Sash, 2, w, sashCutLengthW, 45m, 45m));
-            decimal sashCutLengthH = h + 2 * sash.WeldAllowanceMm;
-            cuts.Add(new ProfileCut(sash.ProfileId, sash.Code, ProfileRole.Sash, 2, h, sashCutLengthH, 45m, 45m));
+            AddRectangleCuts(cuts, sash, ProfileRole.Sash, w, h);
 
             sashes.Add(new SashSize(sashPart.Index, w, h));
 
@@ -132,6 +126,40 @@ public sealed class WindowBomCalculator
         var aggregatedGlass = AggregateGlass(glass);
 
         return new BomResult(aggregatedCuts, aggregatedGlass, sashes, geometry);
+    }
+
+    /// <summary>Aggiunge i quattro lati di un telaio o di un'anta rettangolare, tagliati secondo la giunzione del profilo.</summary>
+    private static void AddRectangleCuts(List<ProfileCut> cuts, ProfileSpec profile, ProfileRole role, decimal widthMm, decimal heightMm)
+    {
+        var faceWidth = profile.Dimensions.FaceWidth;
+        var weld = profile.WeldAllowanceMm;
+
+        switch (profile.CornerJoint)
+        {
+            case CornerJoint.Miter45:
+                cuts.Add(new ProfileCut(profile.ProfileId, profile.Code, role, 2, widthMm, widthMm + 2 * weld, 45m, 45m));
+                cuts.Add(new ProfileCut(profile.ProfileId, profile.Code, role, 2, heightMm, heightMm + 2 * weld, 45m, 45m));
+                break;
+
+            case CornerJoint.Butt90VerticalThrough:
+                var shortV = widthMm - 2 * faceWidth;
+                if (shortV <= 0)
+                    throw new ArgumentException("Il profilo è troppo largo per queste misure.");
+                cuts.Add(new ProfileCut(profile.ProfileId, profile.Code, role, 2, shortV, shortV, 90m, 90m));
+                cuts.Add(new ProfileCut(profile.ProfileId, profile.Code, role, 2, heightMm, heightMm, 90m, 90m));
+                break;
+
+            case CornerJoint.Butt90HorizontalThrough:
+                var shortH = heightMm - 2 * faceWidth;
+                if (shortH <= 0)
+                    throw new ArgumentException("Il profilo è troppo largo per queste misure.");
+                cuts.Add(new ProfileCut(profile.ProfileId, profile.Code, role, 2, widthMm, widthMm, 90m, 90m));
+                cuts.Add(new ProfileCut(profile.ProfileId, profile.Code, role, 2, shortH, shortH, 90m, 90m));
+                break;
+
+            default:
+                throw new ArgumentException("Giunzione degli angoli non riconosciuta.");
+        }
     }
 
     private static bool HasSashGrids(ErpSerramenti.Domain.Technical.FrameZone zone) =>

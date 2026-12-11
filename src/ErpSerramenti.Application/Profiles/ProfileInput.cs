@@ -22,4 +22,5 @@ public record ProfileInput(
     decimal WeldAllowanceMm,
     decimal? HardwareChannelMm = null,
     decimal? FrameInnerRebateMm = null,
-    decimal? MeetingOverlapMm = null);
+    decimal? MeetingOverlapMm = null,
+    CornerJoint CornerJoint = CornerJoint.Miter45);
