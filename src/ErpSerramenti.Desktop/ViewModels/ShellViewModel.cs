@@ -82,6 +82,7 @@ public partial class ShellViewModel : ViewModelBase
             "documents" => CreatePage<SalesDocumentsViewModel>(),
             "production" => CreatePage<ProductionViewModel>(),
             "catalog" => CreatePage<TechnicalCatalogViewModel>(),
+            "settings" => CreatePage<UsersViewModel>(),
             _ => null,
         };
     }

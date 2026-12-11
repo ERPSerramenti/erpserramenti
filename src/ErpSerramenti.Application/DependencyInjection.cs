@@ -23,6 +23,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<ICurrentUser, CurrentUser>();
         services.AddScoped<AuthService>();
+        services.AddScoped<UserAdminService>();
         services.AddScoped<ArticleService>();
         services.AddScoped<CostRuleService>();
         services.AddScoped<FinishService>();

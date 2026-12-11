@@ -16,11 +16,26 @@ public interface IUserRepository
     Task<User?> FindByUsernameAsync(string username, CancellationToken ct);
 
     /// <summary>
+    /// Cerca un utente per identificativo.
+    /// </summary>
+    /// <param name="id">L'identificativo dell'utente.</param>
+    /// <param name="ct">Token di annullamento.</param>
+    /// <returns>L'utente trovato oppure null.</returns>
+    Task<User?> GetAsync(int id, CancellationToken ct);
+
+    /// <summary>
     /// Verifica se esiste almeno un utente nel sistema.
     /// </summary>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>true se esiste almeno un utente.</returns>
     Task<bool> AnyAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Elenca tutti gli utenti ordinati per nome utente.
+    /// </summary>
+    /// <param name="ct">Token di annullamento.</param>
+    /// <returns>La lista degli utenti.</returns>
+    Task<IReadOnlyList<User>> ListAsync(CancellationToken ct);
 
     /// <summary>
     /// Aggiunge un nuovo utente al repository.

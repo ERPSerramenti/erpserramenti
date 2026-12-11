@@ -34,6 +34,18 @@ public sealed class UserRepository : IUserRepository
     }
 
     /// <summary>
+    /// Cerca un utente per identificativo.
+    /// </summary>
+    /// <param name="id">L'identificativo dell'utente.</param>
+    /// <param name="ct">Token di annullamento.</param>
+    /// <returns>L'utente trovato oppure null.</returns>
+    public async Task<User?> GetAsync(int id, CancellationToken ct)
+    {
+        return await _db.Users
+            .FirstOrDefaultAsync(u => u.Id == id, ct);
+    }
+
+    /// <summary>
     /// Verifica se esiste almeno un utente nel sistema.
     /// </summary>
     /// <param name="ct">Token di annullamento.</param>
@@ -41,6 +53,18 @@ public sealed class UserRepository : IUserRepository
     public async Task<bool> AnyAsync(CancellationToken ct)
     {
         return await _db.Users.AnyAsync(ct);
+    }
+
+    /// <summary>
+    /// Elenca tutti gli utenti ordinati per nome utente.
+    /// </summary>
+    /// <param name="ct">Token di annullamento.</param>
+    /// <returns>La lista degli utenti.</returns>
+    public async Task<IReadOnlyList<User>> ListAsync(CancellationToken ct)
+    {
+        return await _db.Users
+            .OrderBy(u => u.Username)
+            .ToListAsync(ct);
     }
 
     /// <summary>
@@ -57,8 +81,8 @@ public sealed class UserRepository : IUserRepository
     /// Salva le modifiche pendenti.
     /// </summary>
     /// <param name="ct">Token di annullamento.</param>
-    public async Task SaveChangesAsync(CancellationToken ct)
+    public Task SaveChangesAsync(CancellationToken ct)
     {
-        await _db.SaveChangesAsync(ct);
+        return _db.SaveChangesAsync(ct);
     }
 }

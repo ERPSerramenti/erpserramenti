@@ -65,6 +65,7 @@ public partial class App : Avalonia.Application
             builder.Services.AddTransient<Func<PositionEditorViewModel>>(sp => () => sp.GetRequiredService<PositionEditorViewModel>());
             builder.Services.AddTransient<SalesDocumentsViewModel>();
             builder.Services.AddTransient<ProductionViewModel>();
+            builder.Services.AddTransient<UsersViewModel>();
             builder.Services.AddTransient<TechnicalCatalogViewModel>();
             builder.Services.AddTransient<OpeningTypesViewModel>();
             builder.Services.AddTransient<OpeningsViewModel>();

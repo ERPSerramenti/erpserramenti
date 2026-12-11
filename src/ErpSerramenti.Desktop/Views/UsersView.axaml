@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Identity"
+             xmlns:conv="using:ErpSerramenti.Desktop.Converters"
+             x:DataType="vm:UsersViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.UsersView">
+
+    <Grid ColumnDefinitions="*,400">
+
+        <!-- Left column: list -->
+        <StackPanel Grid.Column="0" Margin="16" Spacing="8">
+            <TextBlock Text="Utenti" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="Solo l'amministratore può creare utenti, cambiare password e ruoli o disattivarli. Un utente disattivato non può più entrare."
+                       Foreground="Gray"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,8" />
+
+            <Button Content="Nuovo utente" Command="{Binding NewCommand}" HorizontalAlignment="Left" />
+
+            <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dom:User">
+                        <Grid ColumnDefinitions="160,*,140,100">
+                            <TextBlock Grid.Column="0" Text="{Binding Username}" />
+                            <TextBlock Grid.Column="1" Text="{Binding DisplayName}" Margin="8,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Role, Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                            <TextBlock Grid.Column="3"
+                                       Text="Disattivato"
+                                       Foreground="Gray"
+                                       HorizontalAlignment="Right"
+                                       IsVisible="{Binding !IsActive}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <!-- Right column: detail / edit -->
+        <ScrollViewer Grid.Column="1" Background="{DynamicResource PanelBackgroundBrush}">
+            <Border Padding="16" Background="{DynamicResource PanelBackgroundBrush}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Nome utente" />
+                    <TextBox Text="{Binding Username, Mode=TwoWay}"
+                             IsEnabled="{Binding !IsEditingExisting}" />
+
+                    <TextBlock Text="Nome e cognome" />
+                    <TextBox Text="{Binding DisplayName, Mode=TwoWay}" />
+
+                    <TextBlock Text="Email" />
+                    <TextBox Text="{Binding Email, Mode=TwoWay}" />
+
+                    <TextBlock Text="Ruolo" />
+                    <ComboBox ItemsSource="{x:Static vm:UsersViewModel.Roles}"
+                              SelectedItem="{Binding SelectedRole, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="dom:UserRole">
+                                <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Text="{Binding PasswordTitle}" />
+                    <TextBox Text="{Binding Password, Mode=TwoWay}"
+                             PasswordChar="●" />
+
+                    <TextBlock Text="Ripeti la password" />
+                    <TextBox Text="{Binding ConfirmPassword, Mode=TwoWay}"
+                             PasswordChar="●" />
+
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="Red"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <TextBlock Text="{Binding InfoMessage}"
+                               Foreground="Green"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <Button Content="Salva" Command="{Binding SaveCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <Button Content="Attiva/disattiva" Command="{Binding ToggleActiveCommand}"
+                            IsEnabled="{Binding IsEditingExisting}"
+                            HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>
