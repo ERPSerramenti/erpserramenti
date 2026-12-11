@@ -1,3 +1,4 @@
+using ErpSerramenti.Domain.Catalog;
 using ErpSerramenti.Domain.Common;
 using ErpSerramenti.Domain.Technical;
 
@@ -51,10 +52,12 @@ public sealed class AccessoryService
     /// <param name="heightSource">Origine dell'altezza.</param>
     /// <param name="heightValueMm">Valore altezza in millimetri.</param>
     /// <param name="depthMm">Profondità in millimetri (opzionale).</param>
+    /// <param name="costUnit">Modo di calcolo del prezzo: al metro lineare, al metro quadro o al pezzo.</param>
+    /// <param name="costAmount">Costo per unità (€ al pezzo, al metro o al m², secondo la quantità).</param>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>L'accessorio creato.</returns>
     /// <exception cref="DomainException">Se il codice è già in uso.</exception>
-    public async Task<Accessory> CreateAsync(string code, string name, AccessoryCategory category, QuantityMode mode, decimal fixedQuantity, int? articleId, AccessoryDimensionSource widthSource, decimal widthValueMm, AccessoryDimensionSource heightSource, decimal heightValueMm, decimal? depthMm, CancellationToken ct)
+    public async Task<Accessory> CreateAsync(string code, string name, AccessoryCategory category, QuantityMode mode, decimal fixedQuantity, int? articleId, AccessoryDimensionSource widthSource, decimal widthValueMm, AccessoryDimensionSource heightSource, decimal heightValueMm, decimal? depthMm, CostUnit costUnit, decimal costAmount, CancellationToken ct)
     {
         var normalizedCode = code.Trim().ToUpperInvariant();
 
@@ -67,6 +70,7 @@ public sealed class AccessoryService
         accessory.SetQuantity(mode, fixedQuantity);
         accessory.SetArticle(articleId);
         accessory.SetDimensions(widthSource, widthValueMm, heightSource, heightValueMm, depthMm);
+        accessory.SetCost(costUnit, costAmount);
 
         await repository.AddAsync(accessory, ct);
         await repository.SaveChangesAsync(ct);
@@ -89,10 +93,12 @@ public sealed class AccessoryService
     /// <param name="heightSource">Origine dell'altezza.</param>
     /// <param name="heightValueMm">Valore altezza in millimetri.</param>
     /// <param name="depthMm">Profondità in millimetri (opzionale).</param>
+    /// <param name="costUnit">Modo di calcolo del prezzo: al metro lineare, al metro quadro o al pezzo.</param>
+    /// <param name="costAmount">Costo per unità (€ al pezzo, al metro o al m², secondo la quantità).</param>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>L'accessorio aggiornato.</returns>
     /// <exception cref="DomainException">Se l'accessorio non esiste o il codice è duplicato.</exception>
-    public async Task<Accessory> UpdateAsync(int id, string code, string name, AccessoryCategory category, QuantityMode mode, decimal fixedQuantity, int? articleId, AccessoryDimensionSource widthSource, decimal widthValueMm, AccessoryDimensionSource heightSource, decimal heightValueMm, decimal? depthMm, CancellationToken ct)
+    public async Task<Accessory> UpdateAsync(int id, string code, string name, AccessoryCategory category, QuantityMode mode, decimal fixedQuantity, int? articleId, AccessoryDimensionSource widthSource, decimal widthValueMm, AccessoryDimensionSource heightSource, decimal heightValueMm, decimal? depthMm, CostUnit costUnit, decimal costAmount, CancellationToken ct)
     {
         var accessory = await repository.GetAsync(id, ct)
             ?? throw new DomainException("Accessorio non trovato.");
@@ -108,6 +114,7 @@ public sealed class AccessoryService
         accessory.SetQuantity(mode, fixedQuantity);
         accessory.SetArticle(articleId);
         accessory.SetDimensions(widthSource, widthValueMm, heightSource, heightValueMm, depthMm);
+        accessory.SetCost(costUnit, costAmount);
 
         await repository.SaveChangesAsync(ct);
 

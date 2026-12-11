@@ -87,7 +87,7 @@ public sealed class TechnicalCatalogTests : IDisposable
         var svc = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
         var created = await svc.CreateAsync("ZAN", "Zanzariera",
             AccessoryCategory.InsectScreen, QuantityMode.AreaSquareMeters,
-            1m, null, AccessoryDimensionSource.WindowWidth, 0m, AccessoryDimensionSource.WindowHeight, 0m, null, ct);
+            1m, null, AccessoryDimensionSource.WindowWidth, 0m, AccessoryDimensionSource.WindowHeight, 0m, null, ErpSerramenti.Domain.Catalog.CostUnit.PerPiece, 0m, ct);
 
         // Assert – reload
         var svc2 = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
@@ -103,7 +103,7 @@ public sealed class TechnicalCatalogTests : IDisposable
         var svc = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
         var created = await svc.CreateAsync("DAV", "Davanzale",
             AccessoryCategory.Sill, QuantityMode.WidthMeters,
-            1m, null, AccessoryDimensionSource.WindowWidth, 10m, AccessoryDimensionSource.WindowHeight, 0m, 250m, ct);
+            1m, null, AccessoryDimensionSource.WindowWidth, 10m, AccessoryDimensionSource.WindowHeight, 0m, 250m, ErpSerramenti.Domain.Catalog.CostUnit.PerPiece, 0m, ct);
 
         // Act – reload with a fresh service
         var svc2 = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
@@ -125,7 +125,7 @@ public sealed class TechnicalCatalogTests : IDisposable
         var svc = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
         var created = await svc.CreateAsync("DAV50", "Davanzale 50",
             AccessoryCategory.Sill, QuantityMode.WidthMeters,
-            1m, null, AccessoryDimensionSource.WindowWidth, 40m, AccessoryDimensionSource.Fixed, 50m, 250m, ct);
+            1m, null, AccessoryDimensionSource.WindowWidth, 40m, AccessoryDimensionSource.Fixed, 50m, 250m, ErpSerramenti.Domain.Catalog.CostUnit.PerPiece, 0m, ct);
 
         // Act – reload with a fresh service
         var svc2 = new AccessoryService(new AccessoryRepository(_db.CreateContext()));

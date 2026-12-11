@@ -1,3 +1,4 @@
+using ErpSerramenti.Domain.Catalog;
 using ErpSerramenti.Domain.Common;
 namespace ErpSerramenti.Domain.Technical;
 
@@ -174,6 +175,63 @@ public class Accessory : Entity
         QuantityMode.AreaSquareMeters => "m²",
         _ => "pz"
     };
+
+    /// <summary>
+    /// Costo per unità dell'accessorio (€ al pezzo, al metro lineare o al metro quadro).
+    /// </summary>
+    public decimal CostAmount { get; private set; }
+
+    /// <summary>
+    /// Unità di misura del costo dell'accessorio, indipendente dalla modalità di quantità.
+    /// </summary>
+    public CostUnit CostUnit { get; private set; } = CostUnit.PerPiece;
+
+    /// <summary>
+    /// Imposta l'unità di costo e il costo per unità dell'accessorio.
+    /// </summary>
+    /// <param name="costUnit">L'unità di misura del costo (deve essere <see cref="CostUnit.PerPiece"/>, <see cref="CostUnit.PerMeter"/> o <see cref="CostUnit.PerSquareMeter"/>).</param>
+    /// <param name="costAmount">Il costo per unità in euro (da 0 a 1.000.000).</param>
+    /// <exception cref="DomainException">Se l'unità non è ammessa o il costo è fuori intervallo.</exception>
+    public void SetCost(CostUnit costUnit, decimal costAmount)
+    {
+        if (costUnit is not (CostUnit.PerPiece or CostUnit.PerMeter or CostUnit.PerSquareMeter))
+            throw new DomainException("Il prezzo dell'accessorio si calcola al metro lineare, al metro quadro o al pezzo.");
+
+        if (costAmount < 0 || costAmount > 1_000_000m)
+            throw new DomainException("Il costo dell'accessorio deve essere tra 0 e 1.000.000 €.");
+
+        CostUnit = costUnit;
+        CostAmount = costAmount;
+    }
+
+    /// <summary>
+    /// Calcola la quantità pagabile e il totale per un accessorio su una finestra data.
+    /// </summary>
+    /// <param name="widthMm">Larghezza della finestra in millimetri.</param>
+    /// <param name="heightMm">Altezza della finestra in millimetri.</param>
+    /// <param name="sashCount">Numero di ante della finestra.</param>
+    /// <returns>Una tupla con la quantità pagabile e il totale in euro.</returns>
+    public (decimal Quantity, decimal Total) CostFor(int widthMm, int heightMm, int sashCount)
+    {
+        var size = SizeFor(widthMm, heightMm);
+
+        decimal pieces = QuantityMode is QuantityMode.Fixed or QuantityMode.PerSash
+            ? QuantityFor(widthMm, heightMm, sashCount)
+            : 1;
+
+        decimal quantity = CostUnit switch
+        {
+            CostUnit.PerPiece => pieces,
+            CostUnit.PerMeter => pieces * size.WidthMm / 1000m,
+            CostUnit.PerSquareMeter => pieces * size.WidthMm * size.HeightMm / 1_000_000m,
+            _ => pieces
+        };
+
+        quantity = Math.Round(quantity, 4, MidpointRounding.AwayFromZero);
+        decimal total = Math.Round(quantity * CostAmount, 2, MidpointRounding.AwayFromZero);
+
+        return (quantity, total);
+    }
 
     /// <summary>
     /// Calcola la quantità di accessorio in base alle dimensioni del manufatto.

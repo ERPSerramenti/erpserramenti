@@ -312,4 +312,47 @@ public async Task Calculate_WithHandleHeight_KeepsOnlyMatchingArticles()
     Assert.DoesNotContain(calcResult.Warnings,
         w => w.Contains("Ferramenta non calcolata", StringComparison.OrdinalIgnoreCase));
 }
+
+        [Fact]
+        public async Task Calculate_AccessoryWithOwnCost_AddsCostPerMeter()
+        {
+            var seed = await SeedAsync();
+            var service = CreateService();
+
+            int accId;
+            using (var ctx = _db.CreateContext())
+            {
+                var acc = new Accessory("DAV", "Davanzale", AccessoryCategory.Sill);
+                acc.SetQuantity(QuantityMode.WidthMeters, 1m);
+                acc.SetDimensions(AccessoryDimensionSource.WindowWidth, 40m, AccessoryDimensionSource.Fixed, 50m, 250m);
+                acc.SetCost(CostUnit.PerMeter, 30m);
+                ctx.Set<ErpSerramenti.Domain.Technical.Accessory>().Add(acc);
+                await ctx.SaveChangesAsync();
+                accId = acc.Id;
+            }
+
+            var request = new PositionRequest(
+                OpeningTypeId: seed.OpeningTypeId,
+                SystemId: seed.SystemId,
+                WidthMm: 1000,
+                HeightMm: 1400,
+                FrameProfileId: seed.FrameProfileId,
+                SashProfileId: seed.SashProfileId,
+                GlazingBeadProfileId: seed.BeadProfileId,
+                MullionProfileId: null,
+                GlassId: seed.GlassId,
+                FinishId: null,
+                SelectedOptionValueIds: [],
+                AccessoryIds: [accId],
+                Date: new DateOnly(2026, 6, 1));
+
+            var result = await service.CalculateAsync(request, CancellationToken.None);
+
+            var line = Assert.Single(result.CostLines, l => l.Kind == "Accessorio");
+            var expectedQuantity = (1000 + 40) / 1000m;
+            Assert.Equal(expectedQuantity, line.Quantity);
+            Assert.Equal(30m, line.UnitAmount);
+            Assert.Equal(CostUnit.PerMeter, line.Unit);
+            Assert.Equal(Math.Round(expectedQuantity * 30m, 2), line.Total);
+        }
 }

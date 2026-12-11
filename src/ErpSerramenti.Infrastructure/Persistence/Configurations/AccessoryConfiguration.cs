@@ -42,6 +42,13 @@ public sealed class AccessoryConfiguration : IEntityTypeConfiguration<Accessory>
         builder.Property(a => a.FixedQuantity)
             .HasPrecision(18, 4);
 
+        builder.Property(a => a.CostAmount)
+            .HasPrecision(18, 4);
+
+        builder.Property(a => a.CostUnit)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
         builder.Property(a => a.WidthSource)
             .HasConversion<string>()
             .HasMaxLength(20);

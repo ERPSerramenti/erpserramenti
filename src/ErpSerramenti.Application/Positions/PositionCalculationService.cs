@@ -191,12 +191,28 @@ public sealed class PositionCalculationService
 
         // Accessory costs
         var accessoryLines = new List<HardwareLine>();
+        var accessoryCostLines = new List<CostLine>();
+
         foreach (var accId in request.AccessoryIds)
         {
             var accessory = await _accessories.GetAsync(accId, ct);
             if (accessory is null) continue;
 
-            if (accessory.ArticleId.HasValue)
+            var qty = accessory.QuantityFor(request.WidthMm, request.HeightMm, layout.CountSashes());
+
+            if (accessory.CostAmount > 0)
+            {
+                var (costQty, costTotal) = accessory.CostFor(request.WidthMm, request.HeightMm, layout.CountSashes());
+                accessoryCostLines.Add(new CostLine(
+                    "Accessorio",
+                    accessory.Id,
+                    $"{accessory.Code} {accessory.Name}",
+                    costQty,
+                    accessory.CostUnit,
+                    accessory.CostAmount,
+                    costTotal));
+            }
+            else if (accessory.ArticleId.HasValue)
             {
                 var accKey = $"Ferramenta:{accessory.ArticleId.Value}";
                 if (!costLookup.ContainsKey(accKey))
@@ -211,8 +227,11 @@ public sealed class PositionCalculationService
                     }
                 }
 
-                var qty = accessory.QuantityFor(request.WidthMm, request.HeightMm, layout.CountSashes());
                 accessoryLines.Add(new HardwareLine(accessory.ArticleId.Value, qty));
+            }
+            else
+            {
+                warnings.Add($"Costo mancante: accessorio {accessory.Code}. Scrivilo nella maschera Accessori.");
             }
         }
 
@@ -235,6 +254,9 @@ public sealed class PositionCalculationService
             request.GlassId,
             profileWeights,
             (kind, id) => costLookup.TryGetValue($"{kind}:{id}", out var uc) ? uc : null).ToList();
+
+        // Costo proprio degli accessori (al pezzo, al metro o al m²)
+        costLines.AddRange(accessoryCostLines);
 
         // Costo della ferramenta della scheda
         foreach (var item in hardwareItems)

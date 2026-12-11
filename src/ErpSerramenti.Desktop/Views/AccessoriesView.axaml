@@ -63,6 +63,31 @@
                                Minimum="0"
                                Maximum="9999" />
 
+                <TextBlock Text="Calcolo del prezzo" FontWeight="Bold" Margin="0,8,0,0" />
+
+                <ComboBox ItemsSource="{x:Static vm:AccessoriesViewModel.CostUnits}"
+                          SelectedItem="{Binding SelectedCostUnit, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="cat:CostUnit">
+                            <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Text="{Binding CostLabel}" />
+
+                <NumericUpDown Value="{Binding CostAmount, Mode=TwoWay}"
+                               FormatString="N2"
+                               Minimum="0"
+                               Maximum="1000000"
+                               Increment="1" />
+
+                <TextBlock Text="{Binding CostHelp}"
+                           Foreground="Gray"
+                           FontSize="12"
+                           TextWrapping="Wrap" />
+
                 <TextBlock Text="Misure" FontWeight="Bold" Margin="0,8,0,0" />
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
                     <!-- Row 0, Col 0: Larghezza -->

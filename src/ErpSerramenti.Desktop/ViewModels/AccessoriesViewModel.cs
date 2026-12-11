@@ -136,6 +136,52 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
     [ObservableProperty]
     private decimal? depthMm;
 
+    /// <summary>Costo per unità dell'accessorio.</summary>
+    [ObservableProperty]
+    private decimal? costAmount;
+
+    /// <summary>
+    /// Elenco delle unità di costo disponibili per il calcolo del prezzo dell'accessorio.
+    /// </summary>
+    public static IReadOnlyList<CostUnit> CostUnits { get; } =
+        [CostUnit.PerMeter, CostUnit.PerSquareMeter, CostUnit.PerPiece];
+
+    /// <summary>
+    /// Unità di costo selezionata per il calcolo del prezzo dell'accessorio.
+    /// </summary>
+    [ObservableProperty]
+    private CostUnit selectedCostUnit = CostUnit.PerPiece;
+
+    /// <summary>
+    /// Etichetta descrittiva del metodo di calcolo del prezzo in base all'unità selezionata.
+    /// </summary>
+    public string CostLabel => SelectedCostUnit switch
+    {
+        CostUnit.PerMeter => "Prezzo € al metro lineare",
+        CostUnit.PerSquareMeter => "Prezzo € al metro quadro",
+        _ => "Prezzo € al pezzo"
+    };
+
+    /// <summary>
+    /// Testo di aiuto che descrive come viene calcolato il prezzo in base all'unità selezionata.
+    /// </summary>
+    public string CostHelp => SelectedCostUnit switch
+    {
+        CostUnit.PerMeter => "Si moltiplica per la larghezza dell'accessorio in metri (finestra + correzione) e per i pezzi.",
+        CostUnit.PerSquareMeter => "Si moltiplica per larghezza × altezza dell'accessorio in m² e per i pezzi.",
+        _ => "Si moltiplica per il numero di pezzi (quantità fissa o per anta)."
+    };
+
+    /// <summary>
+    /// Notifica il cambiamento di <see cref="CostLabel"/> e <see cref="CostHelp"/> quando l'unità di costo selezionata cambia.
+    /// </summary>
+    partial void OnSelectedCostUnitChanged(CostUnit value)
+    {
+        OnPropertyChanged(nameof(CostLabel));
+        OnPropertyChanged(nameof(CostHelp));
+    }
+
+
     /// <summary>
     /// Testo di aiuto relativo alla modalità di quantità selezionata.
     /// </summary>
@@ -254,6 +300,8 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
             WidthCorrectionMm = value.WidthCorrectionMm;
             HeightCorrectionMm = value.HeightCorrectionMm;
             DepthMm = value.DepthMm;
+            CostAmount = value.CostAmount;
+            SelectedCostUnit = value.CostUnit;
             SelectedArticle = value.ArticleId is not null
                 ? Articles.FirstOrDefault(a => a.Id == value.ArticleId)
                 : null;
@@ -281,6 +329,8 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
         WidthCorrectionMm = 0m;
         HeightCorrectionMm = 0m;
         DepthMm = null;
+        CostAmount = 0m;
+        SelectedCostUnit = CostUnit.PerPiece;
         SelectedArticle = null;
         SelectedItem = null;
         IsEditingExisting = false;
@@ -314,7 +364,7 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
                     SelectedQuantityMode, FixedQuantity ?? 0m, articleId,
                     WidthSource, WidthCorrectionMm ?? 0m,
                     HeightSource, HeightCorrectionMm ?? 0m, depth,
-                    CancellationToken.None);
+                    SelectedCostUnit, CostAmount ?? 0m, CancellationToken.None);
             }
             else
             {
@@ -323,7 +373,7 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
                     SelectedQuantityMode, FixedQuantity ?? 0m, articleId,
                     WidthSource, WidthCorrectionMm ?? 0m,
                     HeightSource, HeightCorrectionMm ?? 0m, depth,
-                    CancellationToken.None);
+                    SelectedCostUnit, CostAmount ?? 0m, CancellationToken.None);
             }
 
             await LoadAsync();
