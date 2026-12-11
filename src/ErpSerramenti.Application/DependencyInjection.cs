@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<ErpSerramenti.Application.Production.CuttingReportService>();
         services.AddScoped<ErpSerramenti.Application.Production.GlassReportService>();
         services.AddScoped<ErpSerramenti.Application.Production.AccessoryReportService>();
+        services.AddScoped<ErpSerramenti.Application.Production.ArcReportService>();
         services.AddScoped<AccessoryService>();
         services.AddScoped<PositionCalculationService>();
         services.AddScoped<Sales.PriceListService>();

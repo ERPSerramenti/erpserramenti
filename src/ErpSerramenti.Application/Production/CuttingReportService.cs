@@ -137,7 +137,7 @@ public sealed class CuttingReportService
         return new CuttingReport(document, customer, company, settings, groups, warnings);
     }
 
-    private static string GetRoleLabel(ProfileRole role) => role switch
+    internal static string GetRoleLabel(ProfileRole role) => role switch
     {
         ProfileRole.Frame => "Telaio",
         ProfileRole.Sash => "Anta",

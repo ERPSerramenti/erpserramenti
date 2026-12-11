@@ -129,6 +129,18 @@
                         HorizontalAlignment="Stretch"
                         IsEnabled="{Binding HasSelection}" />
 
+                <Separator Margin="0,8" />
+
+                <TextBlock Text="Archi" FontWeight="Bold" />
+
+                <TextBlock TextWrapping="Wrap" Foreground="Gray"
+                           Text="Per i pezzi curvi: raggio, corda, freccia e sviluppo, i tronchetti per il legno e la sagoma in scala 1:1 da stampare e usare come dima." />
+
+                <Button x:Name="ArcPdfButton"
+                        Content="Crea PDF archi"
+                        HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding HasSelection}" />
+
                 <TextBlock Foreground="#C62828" TextWrapping="Wrap"
                            Text="{Binding ErrorMessage}"
                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

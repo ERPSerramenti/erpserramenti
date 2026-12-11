@@ -14,6 +14,7 @@ public partial class ProductionView : UserControl
         CuttingPdfButton.Click += OnCuttingPdfClickAsync;
         GlassPdfButton.Click += OnGlassPdfClickAsync;
         AccessoryPdfButton.Click += OnAccessoryPdfClickAsync;
+        ArcPdfButton.Click += OnArcPdfClickAsync;
     }
 
     private async void OnCuttingPdfClickAsync(object? sender, RoutedEventArgs e)
@@ -41,6 +42,15 @@ public partial class ProductionView : UserControl
 
         var result = await vm.RenderAccessoryPdfAsync();
         await SavePdfAsync(result, "Salva PDF distinta accessori");
+    }
+
+    private async void OnArcPdfClickAsync(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ViewModels.ProductionViewModel vm)
+            return;
+
+        var result = await vm.RenderArcPdfAsync();
+        await SavePdfAsync(result, "Salva PDF archi");
     }
 
     private async Task SavePdfAsync((string FileName, byte[] Content)? result, string title)

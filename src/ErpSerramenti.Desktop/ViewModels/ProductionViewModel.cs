@@ -49,6 +49,8 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
     private readonly IGlassReportPdfRenderer glassRenderer;
     private readonly AccessoryReportService accessoryReport;
     private readonly IAccessoryReportPdfRenderer accessoryRenderer;
+    private readonly ArcReportService arcReport;
+    private readonly IArcReportPdfRenderer arcRenderer;
     private IReadOnlyList<SalesDocument> allDocuments = [];
 
     /// <summary>Collezione di righe ordine filtrate.</summary>
@@ -90,7 +92,9 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
         GlassReportService glass,
         IGlassReportPdfRenderer glassRenderer,
         AccessoryReportService accessoryReport,
-        IAccessoryReportPdfRenderer accessoryRenderer)
+        IAccessoryReportPdfRenderer accessoryRenderer,
+        ArcReportService arcReport,
+        IArcReportPdfRenderer arcRenderer)
     {
         this.documents = documents;
         this.parties = parties;
@@ -99,6 +103,8 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
         this.glass = glass;
         this.glassRenderer = glassRenderer;
         this.accessoryReport = accessoryReport;
+        this.arcReport = arcReport;
+        this.arcRenderer = arcRenderer;
         this.accessoryRenderer = accessoryRenderer;
     }
 
@@ -279,6 +285,47 @@ public partial class ProductionViewModel : ViewModelBase, ILoadablePage
 
             var safeName = SelectedOrder.Number.Replace('/', '-');
             return ($"Accessori-{safeName}.pdf", bytes);
+        }
+        catch (DomainException ex)
+        {
+            ErrorMessage = ex.Message;
+            return null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            ErrorMessage = ex.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Genera il PDF della stampa archi per l'ordine selezionato.</summary>
+    public async Task<(string FileName, byte[] Content)?> RenderArcPdfAsync()
+    {
+        if (SelectedOrder is null)
+        {
+            ErrorMessage = "Seleziona un ordine.";
+            return null;
+        }
+
+        if (SelectedOrder.Windows == 0)
+        {
+            ErrorMessage = "L'ordine non ha posizioni di serramento.";
+            return null;
+        }
+
+        ErrorMessage = null;
+        try
+        {
+            var report = await arcReport.BuildAsync(
+                SelectedOrder.Document.Id, CancellationToken.None);
+            var bytes = arcRenderer.Render(report);
+
+            InfoMessage = report.Warnings.Count == 0
+                ? null
+                : string.Join("\n", report.Warnings);
+
+            var safeName = SelectedOrder.Number.Replace('/', '-');
+            return ($"Archi-{safeName}.pdf", bytes);
         }
         catch (DomainException ex)
         {

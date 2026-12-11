@@ -69,6 +69,7 @@ public static class DependencyInjection
         services.AddSingleton<ErpSerramenti.Application.Production.ICuttingReportPdfRenderer, Printing.MigraDocCuttingReportRenderer>();
         services.AddSingleton<ErpSerramenti.Application.Production.IGlassReportPdfRenderer, Printing.MigraDocGlassReportRenderer>();
         services.AddSingleton<ErpSerramenti.Application.Production.IAccessoryReportPdfRenderer, Printing.MigraDocAccessoryReportRenderer>();
+        services.AddSingleton<ErpSerramenti.Application.Production.IArcReportPdfRenderer, Printing.MigraDocArcReportRenderer>();
         services.AddScoped<IHardwareSheetRepository, HardwareSheetRepository>();
         services.AddScoped<IOpeningRepository, OpeningRepository>();
         services.AddScoped<IAccessoryRepository, AccessoryRepository>();
