@@ -24,6 +24,8 @@ public sealed class DatabaseSetupTests : IDisposable
     /// </summary>
     public void Dispose()
     {
+        // Su Windows SQLite tiene aperto il file finché il pool non viene svuotato
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);

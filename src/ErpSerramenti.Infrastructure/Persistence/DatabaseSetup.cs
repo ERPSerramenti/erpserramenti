@@ -160,6 +160,9 @@ public static class DatabaseSetup
             {
                 await using var connection = new SqliteConnection(options.ConnectionString);
                 await connection.OpenAsync(ct);
+                await connection.CloseAsync();
+                // Su Windows la connessione tenuta nel pool blocca il file: la si libera subito
+                SqliteConnection.ClearPool(connection);
                 return null;
             }
 
