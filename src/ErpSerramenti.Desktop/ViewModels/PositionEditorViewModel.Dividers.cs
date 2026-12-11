@@ -105,7 +105,7 @@ public partial class PositionEditorViewModel
     /// Geometria della posizione con le misure e i profili scelti, per il disegno e i controlli.
     /// </summary>
     public WindowGeometry? BuildPreviewGeometry(out string? error) =>
-        Drawing.GeometryPreview.TryBuild(
+        WithCornerJoints(Drawing.GeometryPreview.TryBuild(
             SelectedOpeningType?.Layout,
             Openings,
             WidthMm ?? 0m,
@@ -118,7 +118,15 @@ public partial class PositionEditorViewModel
             SashProfile?.Dimensions.FaceWidth ?? 75m,
             SashMullionProfile?.Dimensions.FaceWidth ?? MullionProfile?.Dimensions.FaceWidth ?? 60m,
             customAxes,
-            out error);
+            out error));
+
+    // Il disegno mostra se gli angoli di telaio e anta sono a 45° o a 90°
+    private WindowGeometry? WithCornerJoints(WindowGeometry? geometry) =>
+        geometry is null ? null : geometry with
+        {
+            FrameCornerJoint = FrameProfile?.CornerJoint ?? ErpSerramenti.Domain.Profiles.CornerJoint.Miter45,
+            SashCornerJoint = SashProfile?.CornerJoint ?? ErpSerramenti.Domain.Profiles.CornerJoint.Miter45,
+        };
 
     /// <summary>Torna alle parti uguali per il gruppo della riga.</summary>
     [RelayCommand]

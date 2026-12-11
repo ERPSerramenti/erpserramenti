@@ -1,3 +1,4 @@
+using ErpSerramenti.Domain.Profiles;
 namespace ErpSerramenti.Calc.Bom;
 
 using ErpSerramenti.Domain.Technical;
@@ -39,6 +40,12 @@ public sealed record WindowGeometry(decimal WidthMm, decimal HeightMm, decimal F
 {
     /// <summary>Quote di tutti i piantoni e traversi (telaio e ante).</summary>
     public IReadOnlyList<DividerAxis> Axes { get; init; } = [];
+
+    /// <summary>Giunzione degli angoli del telaio, per il disegno.</summary>
+    public CornerJoint FrameCornerJoint { get; init; } = CornerJoint.Miter45;
+
+    /// <summary>Giunzione degli angoli delle ante, per il disegno.</summary>
+    public CornerJoint SashCornerJoint { get; init; } = CornerJoint.Miter45;
 }
 
 /// <param name="FrameFaceMm">Faccia del telaio.</param>

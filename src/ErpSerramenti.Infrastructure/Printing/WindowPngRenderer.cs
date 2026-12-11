@@ -1,3 +1,4 @@
+using ErpSerramenti.Domain.Profiles;
 using ErpSerramenti.Calc.Bom;
 using ErpSerramenti.Domain.Technical;
 using SkiaSharp;
@@ -56,6 +57,7 @@ public static class WindowPngRenderer
             canvas.DrawRect(frameOuter, fillPaint);
             canvas.DrawRect(frameOuter, borderPaint);
             canvas.DrawRect(frameInner, borderPaint);
+            DrawCornerJoints(canvas, borderPaint, frameOuter, frameInner, geo.FrameCornerJoint);
         }
 
         // ── Piantoni / traversi ──────────────────────────────────────────────────
@@ -114,6 +116,7 @@ public static class WindowPngRenderer
 
                 canvas.DrawRect(sashRect, sashFill);
                 canvas.DrawRect(sashRect, sashBorder);
+                DrawCornerJoints(canvas, sashBorder, sashRect, glassRect, geo.SashCornerJoint);
                 if (sash.Dividers.Count > 0)
                 {
                     // Anta divisa: un vetro per luce e i piantoni/traversi dell'anta
@@ -339,5 +342,38 @@ public static class WindowPngRenderer
         }
 
         return sashRect.MidY;
+    }
+
+    /// <summary>
+    /// Disegna le linee di giunzione degli angoli del telaio o dell'anta.
+    /// </summary>
+    private static void DrawCornerJoints(SKCanvas canvas, SKPaint paint, SKRect outer, SKRect inner, CornerJoint joint)
+    {
+        if (inner.Width <= 0 || inner.Height <= 0)
+            return;
+
+        switch (joint)
+        {
+            case CornerJoint.Miter45:
+                canvas.DrawLine(outer.Left, outer.Top, inner.Left, inner.Top, paint);
+                canvas.DrawLine(outer.Right, outer.Top, inner.Right, inner.Top, paint);
+                canvas.DrawLine(outer.Left, outer.Bottom, inner.Left, inner.Bottom, paint);
+                canvas.DrawLine(outer.Right, outer.Bottom, inner.Right, inner.Bottom, paint);
+                break;
+
+            case CornerJoint.Butt90VerticalThrough:
+                canvas.DrawLine(inner.Left, outer.Top, inner.Left, inner.Top, paint);
+                canvas.DrawLine(inner.Right, outer.Top, inner.Right, inner.Top, paint);
+                canvas.DrawLine(inner.Left, inner.Bottom, inner.Left, outer.Bottom, paint);
+                canvas.DrawLine(inner.Right, inner.Bottom, inner.Right, outer.Bottom, paint);
+                break;
+
+            case CornerJoint.Butt90HorizontalThrough:
+                canvas.DrawLine(outer.Left, inner.Top, inner.Left, inner.Top, paint);
+                canvas.DrawLine(inner.Right, inner.Top, outer.Right, inner.Top, paint);
+                canvas.DrawLine(outer.Left, inner.Bottom, inner.Left, inner.Bottom, paint);
+                canvas.DrawLine(inner.Right, inner.Bottom, outer.Right, inner.Bottom, paint);
+                break;
+        }
     }
 }

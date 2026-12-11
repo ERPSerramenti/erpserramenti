@@ -42,6 +42,8 @@ public sealed class WindowBomCalculator
             spec.DividerAxes);
 
         // Frame cuts: 2 horizontal (width) + 2 vertical (height)
+        geometry = geometry with { FrameCornerJoint = frame.CornerJoint, SashCornerJoint = sash?.CornerJoint ?? CornerJoint.Miter45 };
+
         AddRectangleCuts(cuts, frame, ProfileRole.Frame, spec.WidthMm, spec.HeightMm);
 
         // Mullion / transom cuts from dividers

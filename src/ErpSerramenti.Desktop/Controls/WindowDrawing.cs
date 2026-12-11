@@ -1,3 +1,4 @@
+using ErpSerramenti.Domain.Profiles;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -147,6 +148,7 @@ public class WindowDrawing : Control
         {
             var innerPen = new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")), 0.8);
             ctx.DrawRectangle(null, innerPen, innerRect);
+            DrawCornerJoints(ctx, innerPen, outerRect, innerRect, geo.FrameCornerJoint);
         }
 
         // Piantoni / traversi
@@ -184,6 +186,7 @@ public class WindowDrawing : Control
         {
             var sashRect = ToPx(sash.Rect);
             ctx.DrawRectangle(sashFill, sashBorderPen, sashRect);
+            DrawCornerJoints(ctx, new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")), 0.8), sashRect, sashRect.Deflate(sashFacePx), geo.SashCornerJoint);
 
             // Vetro dell'anta (deflate di SashFaceMm)
             var glassRect = sashRect.Deflate(sashFacePx);
@@ -498,5 +501,38 @@ public class WindowDrawing : Control
             new Typeface("Inter"),
             size,
             new SolidColorBrush(color));
+    }
+
+    /// <summary>
+    /// Disegna le linee di giunzione degli angoli del telaio o dell'anta.
+    /// </summary>
+    private static void DrawCornerJoints(DrawingContext ctx, Pen pen, Rect outer, Rect inner, CornerJoint joint)
+    {
+        if (inner.Width <= 0 || inner.Height <= 0)
+            return;
+
+        switch (joint)
+        {
+            case CornerJoint.Miter45:
+                ctx.DrawLine(pen, new Point(outer.Left, outer.Top), new Point(inner.Left, inner.Top));
+                ctx.DrawLine(pen, new Point(outer.Right, outer.Top), new Point(inner.Right, inner.Top));
+                ctx.DrawLine(pen, new Point(outer.Left, outer.Bottom), new Point(inner.Left, inner.Bottom));
+                ctx.DrawLine(pen, new Point(outer.Right, outer.Bottom), new Point(inner.Right, inner.Bottom));
+                break;
+
+            case CornerJoint.Butt90VerticalThrough:
+                ctx.DrawLine(pen, new Point(inner.Left, outer.Top), new Point(inner.Left, inner.Top));
+                ctx.DrawLine(pen, new Point(inner.Right, outer.Top), new Point(inner.Right, inner.Top));
+                ctx.DrawLine(pen, new Point(inner.Left, inner.Bottom), new Point(inner.Left, outer.Bottom));
+                ctx.DrawLine(pen, new Point(inner.Right, inner.Bottom), new Point(inner.Right, outer.Bottom));
+                break;
+
+            case CornerJoint.Butt90HorizontalThrough:
+                ctx.DrawLine(pen, new Point(outer.Left, inner.Top), new Point(inner.Left, inner.Top));
+                ctx.DrawLine(pen, new Point(inner.Right, inner.Top), new Point(outer.Right, inner.Top));
+                ctx.DrawLine(pen, new Point(outer.Left, inner.Bottom), new Point(inner.Left, inner.Bottom));
+                ctx.DrawLine(pen, new Point(inner.Right, inner.Bottom), new Point(outer.Right, inner.Bottom));
+                break;
+        }
     }
 }
