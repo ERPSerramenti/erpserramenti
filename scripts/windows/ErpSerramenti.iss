@@ -63,6 +63,8 @@ const
   DbName      = 'erpserramenti';
   DbUser      = 'erp';
   ServiceName = 'postgresql-erpserramenti';
+  // Pascal Script non accetta costanti dentro le funzioni
+  Charset     = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
 // ============================================================================
 // Variabili globali
@@ -78,8 +80,6 @@ var
 // Usa lettere maiuscole, minuscole e cifre
 // ============================================================================
 function RandomPassword(Len: Integer): String;
-const
-  Charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 var
   I: Integer;
 begin
