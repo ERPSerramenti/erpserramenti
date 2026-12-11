@@ -71,8 +71,7 @@ public partial class PositionEditorViewModel
         foreach (var option in Options)
             option.IsSelected = configuration.OptionValueIds.Contains(option.ValueId);
 
-        foreach (var accessory in Accessories)
-            accessory.IsSelected = configuration.AccessoryIds.Contains(accessory.Accessory.Id);
+        SetAccessories(configuration.AccessoryIds);
 
         Description = description;
 

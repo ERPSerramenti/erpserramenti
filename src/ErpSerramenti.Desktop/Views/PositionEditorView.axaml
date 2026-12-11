@@ -235,15 +235,55 @@
 
             <!-- Accessori -->
             <TextBlock Grid.Row="18" Grid.Column="0" Text="Accessori" VerticalAlignment="Top" />
-            <ItemsControl Grid.Row="18" Grid.Column="1"
-                          ItemsSource="{Binding Accessories}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:AccessoryChoice">
-                        <CheckBox Content="{Binding Accessory.Name}"
-                                  IsChecked="{Binding IsSelected, Mode=TwoWay}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <StackPanel Grid.Row="18" Grid.Column="1" Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <ComboBox ItemsSource="{Binding AvailableAccessories}"
+                              SelectedItem="{Binding AccessoryToAdd, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Scegli un accessorio">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="dom:Accessory">
+                                <TextBlock>
+                                    <Run Text="{Binding Code}" FontWeight="Bold" /><Run Text=" " /><Run Text="{Binding Name}" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="1"
+                            Content="Aggiungi"
+                            Command="{Binding AddAccessoryCommand}" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding AddedAccessories}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AccessoryLine">
+                            <Border Padding="8"
+                                    CornerRadius="4"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                    Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Accessory.Name}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding SizeText}" FontSize="12" Opacity="0.7" />
+                                        <TextBlock Text="{Binding PriceText}" FontSize="12" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Content="Togli"
+                                            VerticalAlignment="Center"
+                                            Command="{Binding $parent[ItemsControl].((vm:PositionEditorViewModel)DataContext).RemoveAccessoryCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Nessun accessorio aggiunto."
+                           FontSize="12"
+                           Opacity="0.7"
+                           IsVisible="{Binding !AddedAccessories.Count}" />
+            </StackPanel>
 
             <!-- Errore -->
             <TextBlock Grid.Row="19" Grid.Column="0" Grid.ColumnSpan="2"

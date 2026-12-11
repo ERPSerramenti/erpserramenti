@@ -32,16 +32,63 @@ public partial class OptionChoice : ObservableObject
 }
 
 /// <summary>
-/// Singolo accessorio selezionabile nel modulo di configurazione posizione.
+/// Rappresenta una riga di accessorio aggiunto alla posizione,
+/// con le misure calcolate e il prezzo formattato.
 /// </summary>
-public partial class AccessoryChoice : ObservableObject
+public partial class AccessoryLine : ObservableObject
 {
-    /// <summary>Accessorio di catalogo.</summary>
+    /// <summary>
+    /// L'accessorio di catalogo associato a questa riga.
+    /// </summary>
     public Accessory Accessory { get; init; } = null!;
 
-    /// <summary>Indica se l'accessorio è selezionato.</summary>
+    /// <summary>
+    /// Testo formattato delle dimensioni dell'accessorio (es. "1200 × 1500 mm").
+    /// </summary>
     [ObservableProperty]
-    private bool isSelected;
+    private string sizeText = "";
+
+    /// <summary>
+    /// Testo formattato del prezzo dell'accessorio.
+    /// </summary>
+    [ObservableProperty]
+    private string priceText = "";
+
+    /// <summary>
+    /// Ricalcola misure e prezzo in base alle dimensioni del serramento e al numero di ante.
+    /// </summary>
+    /// <param name="widthMm">Larghezza del serramento in millimetri.</param>
+    /// <param name="heightMm">Altezza del serramento in millimetri.</param>
+    /// <param name="sashCount">Numero di ante del serramento.</param>
+    public void Refresh(int widthMm, int heightMm, int sashCount)
+    {
+        var size = Accessory.SizeFor(widthMm, heightMm);
+
+        var sizeStr = $"{size.WidthMm:0.#} × {size.HeightMm:0.#} mm";
+        if (size.DepthMm.HasValue)
+        {
+            sizeStr += $" × {size.DepthMm.Value:0.#} mm di profondità";
+        }
+
+        SizeText = sizeStr;
+
+        if (Accessory.CostAmount <= 0)
+        {
+            PriceText = "Prezzo non indicato";
+            return;
+        }
+
+        var (quantity, total) = Accessory.CostFor(widthMm, heightMm, sashCount);
+
+        var unit = Accessory.CostUnit switch
+        {
+            CostUnit.PerMeter => "m",
+            CostUnit.PerSquareMeter => "m²",
+            _ => "pz"
+        };
+
+        PriceText = $"{quantity:0.###} {unit} × {Accessory.CostAmount:N2} € = {total:N2} €";
+    }
 }
 
 /// <summary>
@@ -100,8 +147,96 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
     /// <summary>Opzioni selezionabili.</summary>
     public ObservableCollection<OptionChoice> Options { get; } = [];
 
-    /// <summary>Accessori selezionabili.</summary>
-    public ObservableCollection<AccessoryChoice> Accessories { get; } = [];
+    /// <summary>
+    /// Elenco completo degli accessori di catalogo disponibili per l'aggiunta alla posizione.
+    /// </summary>
+    public ObservableCollection<Accessory> AvailableAccessories { get; } = [];
+
+    /// <summary>
+    /// Accessorio attualmente selezionato nella combo per l'aggiunta.
+    /// </summary>
+    [ObservableProperty]
+    private Accessory? accessoryToAdd;
+
+    /// <summary>
+    /// Lista degli accessori già aggiunti alla posizione corrente.
+    /// </summary>
+    public ObservableCollection<AccessoryLine> AddedAccessories { get; } = [];
+
+    /// <summary>
+    /// Aggiunge l'accessorio selezionato nella combo alla lista degli accessori della posizione.
+    /// </summary>
+    [RelayCommand]
+    private void AddAccessory()
+    {
+        if (AccessoryToAdd is null)
+        {
+            ErrorMessage = "Scegli un accessorio dall'elenco.";
+            return;
+        }
+
+        if (AddedAccessories.Any(a => a.Accessory.Id == AccessoryToAdd.Id))
+        {
+            ErrorMessage = "Questo accessorio è già nella posizione.";
+            return;
+        }
+
+        var line = new AccessoryLine { Accessory = AccessoryToAdd };
+        AddedAccessories.Add(line);
+        ErrorMessage = null;
+        RefreshAccessoryLines();
+    }
+
+    /// <summary>
+    /// Rimuove un accessorio dalla lista degli accessori della posizione.
+    /// </summary>
+    /// <param name="line">La riga da rimuovere.</param>
+    [RelayCommand]
+    private void RemoveAccessory(AccessoryLine? line)
+    {
+        if (line is not null)
+        {
+            AddedAccessories.Remove(line);
+        }
+    }
+
+    /// <summary>
+    /// Ricalcola misure e prezzi di tutte le righe di accessorio in base alle dimensioni correnti.
+    /// </summary>
+    private void RefreshAccessoryLines()
+    {
+        if (WidthMm is null or <= 0 || HeightMm is null or <= 0)
+        {
+            return;
+        }
+
+        var sashCount = SelectedOpeningType?.SashCount ?? 0;
+
+        foreach (var line in AddedAccessories)
+        {
+            line.Refresh((int)WidthMm.Value, (int)HeightMm.Value, sashCount);
+        }
+    }
+
+    /// <summary>
+    /// Imposta gli accessori della posizione a partire da una collezione di identificatori.
+    /// </summary>
+    /// <param name="ids">Gli identificatori degli accessori da aggiungere.</param>
+    private void SetAccessories(IEnumerable<int> ids)
+    {
+        AddedAccessories.Clear();
+
+        foreach (var id in ids)
+        {
+            var accessory = AvailableAccessories.FirstOrDefault(a => a.Id == id);
+            if (accessory is not null)
+            {
+                AddedAccessories.Add(new AccessoryLine { Accessory = accessory });
+            }
+        }
+
+        RefreshAccessoryLines();
+    }
 
     /// <summary>Tipologia di apertura selezionata.</summary>
     [ObservableProperty]
@@ -183,6 +318,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
                 or nameof(MullionProfile) or nameof(Mirrored) or nameof(SashMullionProfile))
             {
                 RefreshHandleHeights();
+                RefreshAccessoryLines();
                 if (e.PropertyName == nameof(SelectedOpeningType))
                     ResetDividers();
                 else
@@ -244,8 +380,8 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             foreach (var sheet in sheets) HardwareSheets.Add(sheet);
 
             var accessories = await accessoryService.ListAsync(false, ct);
-            Accessories.Clear();
-            foreach (var a in accessories) Accessories.Add(new AccessoryChoice { Accessory = a });
+            AvailableAccessories.Clear();
+            foreach (var a in accessories) AvailableAccessories.Add(a);
 
             var groups = await optionGroupService.ListAsync(false, ct);
             Options.Clear();
@@ -415,7 +551,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             GlassId = SelectedGlass.Id,
             FinishId = SelectedFinish?.Id,
             OptionValueIds = Options.Where(o => o.IsSelected).Select(o => o.ValueId).ToList(),
-            AccessoryIds = Accessories.Where(a => a.IsSelected).Select(a => a.Accessory.Id).ToList(),
+            AccessoryIds = AddedAccessories.Select(a => a.Accessory.Id).ToList(),
             HardwareSheetId = SelectedHardwareSheet?.Id
         };
     }
