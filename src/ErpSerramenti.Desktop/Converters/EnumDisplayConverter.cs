@@ -169,6 +169,11 @@ public sealed class EnumDisplayConverter : IValueConverter
             (PartyRoleFilter.Customers, "Clienti"),
             (PartyRoleFilter.Suppliers, "Fornitori"),
             (PartyRoleFilter.SystemManufacturers, "Produttori di sistemi"));
+
+        Add<AccessoryDimensionSource>(
+            (AccessoryDimensionSource.WindowWidth, "Larghezza finestra"),
+            (AccessoryDimensionSource.WindowHeight, "Altezza finestra"),
+            (AccessoryDimensionSource.Fixed, "Valore fisso"));
     }
 
     private static void Add<T>(params (T Value, string Label)[] items) where T : struct, Enum

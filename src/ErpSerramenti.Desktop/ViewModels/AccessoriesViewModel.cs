@@ -41,6 +41,12 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
         Enum.GetValues<QuantityMode>();
 
     /// <summary>
+    /// Sorgenti di misura per larghezza e altezza accessorio.
+    /// </summary>
+    public IReadOnlyList<AccessoryDimensionSource> DimensionSources { get; } =
+        Enum.GetValues<AccessoryDimensionSource>();
+
+    /// <summary>
     /// Accessorio selezionato nella lista.
     /// </summary>
     [ObservableProperty]
@@ -101,6 +107,18 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
     private bool isEditingExisting;
 
     /// <summary>
+    /// Sorgente della larghezza accessorio.
+    /// </summary>
+    [ObservableProperty]
+    private AccessoryDimensionSource widthSource;
+
+    /// <summary>
+    /// Sorgente dell'altezza accessorio.
+    /// </summary>
+    [ObservableProperty]
+    private AccessoryDimensionSource heightSource;
+
+    /// <summary>
     /// Correzione larghezza in millimetri.
     /// </summary>
     [ObservableProperty]
@@ -133,14 +151,24 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
     };
 
     /// <summary>
+    /// Etichetta del campo valore larghezza.
+    /// </summary>
+    public string WidthValueLabel => WidthSource == AccessoryDimensionSource.Fixed ? "Misura mm" : "Correzione ± mm";
+
+    /// <summary>
+    /// Etichetta del campo valore altezza.
+    /// </summary>
+    public string HeightValueLabel => HeightSource == AccessoryDimensionSource.Fixed ? "Misura mm" : "Correzione ± mm";
+
+    /// <summary>
     /// Esempio di dimensione calcolata su una finestra di riferimento 1000 × 1400 mm.
     /// </summary>
     public string SizeExample
     {
         get
         {
-            var w = 1000m + (WidthCorrectionMm ?? 0m);
-            var h = 1400m + (HeightCorrectionMm ?? 0m);
+            var w = Resolve(WidthSource, WidthCorrectionMm ?? 0m);
+            var h = Resolve(HeightSource, HeightCorrectionMm ?? 0m);
             var text = $"Esempio su finestra 1000 × 1400: accessorio {w:0.#} × {h:0.#} mm";
             if (DepthMm is > 0)
             {
@@ -150,6 +178,13 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
             return text;
         }
     }
+
+    private static decimal Resolve(AccessoryDimensionSource source, decimal value) => source switch
+    {
+        AccessoryDimensionSource.WindowWidth => 1000m + value,
+        AccessoryDimensionSource.WindowHeight => 1400m + value,
+        _ => value
+    };
 
     /// <summary>
     /// Costruttore del ViewModel accessori.
@@ -187,6 +222,18 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
 
     partial void OnSelectedQuantityModeChanged(QuantityMode value) => OnPropertyChanged(nameof(QuantityModeHelp));
 
+    partial void OnWidthSourceChanged(AccessoryDimensionSource value)
+    {
+        OnPropertyChanged(nameof(SizeExample));
+        OnPropertyChanged(nameof(WidthValueLabel));
+    }
+
+    partial void OnHeightSourceChanged(AccessoryDimensionSource value)
+    {
+        OnPropertyChanged(nameof(SizeExample));
+        OnPropertyChanged(nameof(HeightValueLabel));
+    }
+
     partial void OnWidthCorrectionMmChanged(decimal? value) => OnPropertyChanged(nameof(SizeExample));
 
     partial void OnHeightCorrectionMmChanged(decimal? value) => OnPropertyChanged(nameof(SizeExample));
@@ -202,6 +249,8 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
             SelectedCategory = value.Category;
             SelectedQuantityMode = value.QuantityMode;
             FixedQuantity = value.FixedQuantity;
+            WidthSource = value.WidthSource;
+            HeightSource = value.HeightSource;
             WidthCorrectionMm = value.WidthCorrectionMm;
             HeightCorrectionMm = value.HeightCorrectionMm;
             DepthMm = value.DepthMm;
@@ -227,6 +276,8 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
         SelectedCategory = AccessoryCategory.Other;
         SelectedQuantityMode = QuantityMode.Fixed;
         FixedQuantity = 1m;
+        WidthSource = AccessoryDimensionSource.WindowWidth;
+        HeightSource = AccessoryDimensionSource.WindowHeight;
         WidthCorrectionMm = 0m;
         HeightCorrectionMm = 0m;
         DepthMm = null;
@@ -261,7 +312,8 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
                 await service.UpdateAsync(
                     SelectedItem.Id, Code, Name, SelectedCategory,
                     SelectedQuantityMode, FixedQuantity ?? 0m, articleId,
-                    WidthCorrectionMm ?? 0m, HeightCorrectionMm ?? 0m, depth,
+                    WidthSource, WidthCorrectionMm ?? 0m,
+                    HeightSource, HeightCorrectionMm ?? 0m, depth,
                     CancellationToken.None);
             }
             else
@@ -269,7 +321,8 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
                 await service.CreateAsync(
                     Code, Name, SelectedCategory,
                     SelectedQuantityMode, FixedQuantity ?? 0m, articleId,
-                    WidthCorrectionMm ?? 0m, HeightCorrectionMm ?? 0m, depth,
+                    WidthSource, WidthCorrectionMm ?? 0m,
+                    HeightSource, HeightCorrectionMm ?? 0m, depth,
                     CancellationToken.None);
             }
 

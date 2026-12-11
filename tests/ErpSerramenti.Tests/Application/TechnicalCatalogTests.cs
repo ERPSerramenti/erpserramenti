@@ -87,7 +87,7 @@ public sealed class TechnicalCatalogTests : IDisposable
         var svc = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
         var created = await svc.CreateAsync("ZAN", "Zanzariera",
             AccessoryCategory.InsectScreen, QuantityMode.AreaSquareMeters,
-            1m, null, 0m, 0m, null, ct);
+            1m, null, AccessoryDimensionSource.WindowWidth, 0m, AccessoryDimensionSource.WindowHeight, 0m, null, ct);
 
         // Assert – reload
         var svc2 = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
@@ -103,7 +103,7 @@ public sealed class TechnicalCatalogTests : IDisposable
         var svc = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
         var created = await svc.CreateAsync("DAV", "Davanzale",
             AccessoryCategory.Sill, QuantityMode.WidthMeters,
-            1m, null, 10m, 0m, 250m, ct);
+            1m, null, AccessoryDimensionSource.WindowWidth, 10m, AccessoryDimensionSource.WindowHeight, 0m, 250m, ct);
 
         // Act – reload with a fresh service
         var svc2 = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
@@ -116,6 +116,28 @@ public sealed class TechnicalCatalogTests : IDisposable
         Assert.Equal(1400, size.HeightMm);
         Assert.Equal(250, size.DepthMm);
         Assert.Equal(1.01m, reloaded.QuantityFor(1000, 1400));
+    }
+
+    [Fact]
+    public async Task Accessory_SillWidthFromWindow_FixedThickness()
+    {
+        // Arrange
+        var svc = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
+        var created = await svc.CreateAsync("DAV50", "Davanzale 50",
+            AccessoryCategory.Sill, QuantityMode.WidthMeters,
+            1m, null, AccessoryDimensionSource.WindowWidth, 40m, AccessoryDimensionSource.Fixed, 50m, 250m, ct);
+
+        // Act – reload with a fresh service
+        var svc2 = new AccessoryService(new AccessoryRepository(_db.CreateContext()));
+        var reloaded = await svc2.GetAsync(created.Id, ct);
+
+        // Assert
+        Assert.NotNull(reloaded);
+        var size = reloaded!.SizeFor(1000, 1400);
+        Assert.Equal(1040, size.WidthMm);
+        Assert.Equal(50, size.HeightMm);
+        Assert.Equal(250, size.DepthMm);
+        Assert.Equal(1.04m, reloaded.QuantityFor(1000, 1400));
     }
 
     [Fact]
@@ -135,7 +157,7 @@ public sealed class TechnicalCatalogTests : IDisposable
     {
         // Arrange
         var a = new Accessory("X", "X", AccessoryCategory.Other);
-        a.SetDimensions(-500m, 0m, null);
+        a.SetDimensions(AccessoryDimensionSource.WindowWidth, -500m, AccessoryDimensionSource.WindowHeight, 0m, null);
 
         // Act & Assert
         Assert.Throws<DomainException>(() => a.SizeFor(400, 1000));
@@ -148,6 +170,16 @@ public sealed class TechnicalCatalogTests : IDisposable
         var a = new Accessory("X", "X", AccessoryCategory.Other);
 
         // Act & Assert
-        Assert.Throws<DomainException>(() => a.SetDimensions(0m, 0m, 0m));
+        Assert.Throws<DomainException>(() => a.SetDimensions(AccessoryDimensionSource.WindowWidth, 0m, AccessoryDimensionSource.WindowHeight, 0m, 0m));
+    }
+
+    [Fact]
+    public void Accessory_FixedValueOutOfRange_Throws()
+    {
+        // Arrange
+        var a = new Accessory("X", "X", AccessoryCategory.Other);
+
+        // Act & Assert
+        Assert.Throws<DomainException>(() => a.SetDimensions(AccessoryDimensionSource.Fixed, 0m, AccessoryDimensionSource.WindowHeight, 0m, null));
     }
 }

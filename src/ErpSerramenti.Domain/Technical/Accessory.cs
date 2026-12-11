@@ -27,10 +27,16 @@ public class Accessory : Entity
     /// <summary>Indica se l'accessorio è attivo.</summary>
     public bool IsActive { get; private set; }
 
-    /// <summary>Correzione sulla larghezza della finestra in millimetri (es. +10).</summary>
+    /// <summary>Origine della larghezza dell'accessorio (larghezza finestra, altezza finestra o valore fisso).</summary>
+    public AccessoryDimensionSource WidthSource { get; private set; } = AccessoryDimensionSource.WindowWidth;
+
+    /// <summary>Origine dell'altezza dell'accessorio (larghezza finestra, altezza finestra o valore fisso).</summary>
+    public AccessoryDimensionSource HeightSource { get; private set; } = AccessoryDimensionSource.WindowHeight;
+
+    /// <summary>Correzione in mm se la sorgente è la finestra, valore della misura in mm se la sorgente è Fixed.</summary>
     public decimal WidthCorrectionMm { get; private set; }
 
-    /// <summary>Correzione sull'altezza della finestra in millimetri (es. +10).</summary>
+    /// <summary>Correzione in mm se la sorgente è la finestra, valore della misura in mm se la sorgente è Fixed.</summary>
     public decimal HeightCorrectionMm { get; private set; }
 
     /// <summary>Profondità dell'accessorio in millimetri (es. davanzale da 250 mm).</summary>
@@ -102,36 +108,40 @@ public class Accessory : Entity
     }
 
     /// <summary>
-    /// Imposta le correzioni dimensionali e la profondità dell'accessorio.
+    /// Imposta le origini delle misure, i valori/correzioni e la profondità dell'accessorio.
     /// </summary>
-    /// <param name="widthCorrectionMm">Correzione sulla larghezza della finestra in millimetri (tra -500 e +500).</param>
-    /// <param name="heightCorrectionMm">Correzione sull'altezza della finestra in millimetri (tra -500 e +500).</param>
+    /// <param name="widthSource">Origine della larghezza (larghezza finestra, altezza finestra o valore fisso).</param>
+    /// <param name="widthValueMm">Correzione in mm se la sorgente è la finestra, valore fisso in mm se la sorgente è Fixed.</param>
+    /// <param name="heightSource">Origine dell'altezza (larghezza finestra, altezza finestra o valore fisso).</param>
+    /// <param name="heightValueMm">Correzione in mm se la sorgente è la finestra, valore fisso in mm se la sorgente è Fixed.</param>
     /// <param name="depthMm">Profondità dell'accessorio in millimetri (null, oppure tra 1 e 2000).</param>
-    /// <exception cref="Domain.Common.DomainException">Se le correzioni o la profondità non sono valide.</exception>
-    public void SetDimensions(decimal widthCorrectionMm, decimal heightCorrectionMm, decimal? depthMm)
+    /// <exception cref="Domain.Common.DomainException">Se le misure o la profondità non sono valide.</exception>
+    public void SetDimensions(AccessoryDimensionSource widthSource, decimal widthValueMm,
+                              AccessoryDimensionSource heightSource, decimal heightValueMm,
+                              decimal? depthMm)
     {
-        if (widthCorrectionMm < -500m || widthCorrectionMm > 500m)
-            throw new DomainException("La correzione di misura deve essere tra -500 e +500 mm.");
-        if (heightCorrectionMm < -500m || heightCorrectionMm > 500m)
-            throw new DomainException("La correzione di misura deve essere tra -500 e +500 mm.");
+        ValidateDimension(widthSource, widthValueMm);
+        ValidateDimension(heightSource, heightValueMm);
         if (depthMm.HasValue && (depthMm.Value <= 0m || depthMm.Value > 2000m))
             throw new DomainException("La profondità deve essere tra 1 e 2000 mm.");
-        WidthCorrectionMm = widthCorrectionMm;
-        HeightCorrectionMm = heightCorrectionMm;
+        WidthSource = widthSource;
+        WidthCorrectionMm = widthValueMm;
+        HeightSource = heightSource;
+        HeightCorrectionMm = heightValueMm;
         DepthMm = depthMm;
     }
 
     /// <summary>
-    /// Calcola le misure dell'accessorio applicando le correzioni alle dimensioni della finestra.
+    /// Calcola le misure dell'accessorio in base alle origini configurate e alle dimensioni della finestra.
     /// </summary>
     /// <param name="widthMm">Larghezza della finestra in millimetri.</param>
     /// <param name="heightMm">Altezza della finestra in millimetri.</param>
     /// <returns>Le misure dell'accessorio calcolate.</returns>
-    /// <exception cref="Domain.Common.DomainException">Se con le correzioni la misura risulta zero o negativa.</exception>
+    /// <exception cref="Domain.Common.DomainException">Se con le impostazioni la misura risulta zero o negativa.</exception>
     public AccessorySize SizeFor(int widthMm, int heightMm)
     {
-        decimal w = widthMm + WidthCorrectionMm;
-        decimal h = heightMm + HeightCorrectionMm;
+        decimal w = Resolve(WidthSource, WidthCorrectionMm, widthMm, heightMm);
+        decimal h = Resolve(HeightSource, HeightCorrectionMm, widthMm, heightMm);
         if (w <= 0m || h <= 0m)
             throw new DomainException("Con le correzioni impostate la misura dell'accessorio diventa zero o negativa.");
         return new AccessorySize(w, h, DepthMm);
@@ -188,4 +198,42 @@ public class Accessory : Entity
 
         return Math.Round(result, 4, MidpointRounding.AwayFromZero);
     }
+
+    /// <summary>
+    /// Valida il valore di una misura in base all'origine selezionata.
+    /// </summary>
+    /// <param name="source">Origine della misura.</param>
+    /// <param name="value">Correzione in mm (se finestra) o valore fisso in mm.</param>
+    /// <exception cref="Domain.Common.DomainException">Se il valore non è valido per l'origine indicata.</exception>
+    private static void ValidateDimension(AccessoryDimensionSource source, decimal value)
+    {
+        if (source == AccessoryDimensionSource.Fixed)
+        {
+            if (value < 1m || value > 10000m)
+                throw new DomainException("La misura fissa deve essere tra 1 e 10000 mm.");
+        }
+        else
+        {
+            if (value < -500m || value > 500m)
+                throw new DomainException("La correzione di misura deve essere tra -500 e +500 mm.");
+        }
+    }
+
+    /// <summary>
+    /// Risolve il valore effettivo di una misura in base all'origine configurata.
+    /// </summary>
+    /// <param name="source">Origine della misura.</param>
+    /// <param name="value">Correzione in mm o valore fisso in mm.</param>
+    /// <param name="windowWidthMm">Larghezza della finestra in millimetri.</param>
+    /// <param name="windowHeightMm">Altezza della finestra in millimetri.</param>
+    /// <returns>Il valore risolto della misura in millimetri.</returns>
+    /// <exception cref="Domain.Common.DomainException">Se l'origine non è riconosciuta.</exception>
+    private static decimal Resolve(AccessoryDimensionSource source, decimal value, int windowWidthMm, int windowHeightMm)
+        => source switch
+        {
+            AccessoryDimensionSource.WindowWidth => windowWidthMm + value,
+            AccessoryDimensionSource.WindowHeight => windowHeightMm + value,
+            AccessoryDimensionSource.Fixed => value,
+            _ => throw new DomainException("Origine della misura non riconosciuta.")
+        };
 }

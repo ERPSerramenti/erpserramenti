@@ -64,24 +64,47 @@
                                Maximum="9999" />
 
                 <TextBlock Text="Misure" FontWeight="Bold" Margin="0,8,0,0" />
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                    <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock Text="Larghezza ± mm" FontSize="12" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <!-- Row 0, Col 0: Larghezza -->
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="4">
+                        <TextBlock Text="Larghezza da" FontSize="12" />
+                        <ComboBox ItemsSource="{Binding DimensionSources}"
+                                  SelectedItem="{Binding WidthSource, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{Binding WidthValueLabel}" FontSize="12" />
                         <NumericUpDown Value="{Binding WidthCorrectionMm, Mode=TwoWay}"
                                        FormatString="0.#"
                                        Minimum="-500"
-                                       Maximum="500"
+                                       Maximum="10000"
                                        Increment="1" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="4">
-                        <TextBlock Text="Altezza ± mm" FontSize="12" />
+                    <!-- Row 0, Col 1: Altezza -->
+                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
+                        <TextBlock Text="Altezza / spessore da" FontSize="12" />
+                        <ComboBox ItemsSource="{Binding DimensionSources}"
+                                  SelectedItem="{Binding HeightSource, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="{Binding HeightValueLabel}" FontSize="12" />
                         <NumericUpDown Value="{Binding HeightCorrectionMm, Mode=TwoWay}"
                                        FormatString="0.#"
                                        Minimum="-500"
-                                       Maximum="500"
+                                       Maximum="10000"
                                        Increment="1" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="4">
+                    <!-- Row 1, Col 0: Profondità -->
+                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="4">
                         <TextBlock Text="Profondità mm" FontSize="12" />
                         <NumericUpDown Value="{Binding DepthMm, Mode=TwoWay}"
                                        FormatString="0.#"
@@ -96,7 +119,7 @@
                            Foreground="Gray"
                            TextWrapping="Wrap" />
 
-                <TextBlock Text="Le correzioni si sommano alla misura della finestra (es. +10 in larghezza per un davanzale che sporge). Lascia vuota la profondità se non serve."
+                <TextBlock Text="Scegli da dove prende ogni misura: larghezza o altezza della finestra più una correzione (es. +40 per un davanzale che sporge), oppure un valore fisso (es. spessore 50). Lascia vuota la profondità se non serve."
                            FontSize="12"
                            Foreground="Gray"
                            TextWrapping="Wrap" />
