@@ -164,7 +164,9 @@ public class Accessory : Entity
         IsActive = false;
     }
 
-    /// <summary>Unità della quantità: "pz" per quantità fissa e per anta, "m" per metri, "m²" per area.</summary>
+    /// <summary>
+    /// Restituisce l'unità di misura in base alla modalità di quantità.
+    /// </summary>
     public string QuantityUnit => QuantityMode switch
     {
         QuantityMode.Fixed => "pz",
@@ -173,6 +175,8 @@ public class Accessory : Entity
         QuantityMode.WidthMeters => "m",
         QuantityMode.HeightMeters => "m",
         QuantityMode.AreaSquareMeters => "m²",
+        QuantityMode.ThreeSidesMeters => "m",
+        QuantityMode.FourSidesMeters => "m",
         _ => "pz"
     };
 
@@ -222,6 +226,9 @@ public class Accessory : Entity
         decimal quantity = CostUnit switch
         {
             CostUnit.PerPiece => pieces,
+            // Coprifili: si pagano i metri di tutti i lati
+            CostUnit.PerMeter when QuantityMode is QuantityMode.ThreeSidesMeters or QuantityMode.FourSidesMeters
+                => QuantityFor(widthMm, heightMm, sashCount),
             CostUnit.PerMeter => pieces * size.WidthMm / 1000m,
             CostUnit.PerSquareMeter => pieces * size.WidthMm * size.HeightMm / 1_000_000m,
             _ => pieces
@@ -234,12 +241,8 @@ public class Accessory : Entity
     }
 
     /// <summary>
-    /// Calcola la quantità di accessorio in base alle dimensioni del manufatto.
+    /// Calcola la quantità per un dato modo di misurazione.
     /// </summary>
-    /// <param name="widthMm">Larghezza in millimetri.</param>
-    /// <param name="heightMm">Altezza in millimetri.</param>
-    /// <param name="sashCount">Numero di ante (usato solo con QuantityMode.PerSash).</param>
-    /// <returns>La quantità calcolata, arrotondata a 4 decimali.</returns>
     public decimal QuantityFor(int widthMm, int heightMm, int sashCount = 0)
     {
         AccessorySize size = SizeFor(widthMm, heightMm);
@@ -251,10 +254,34 @@ public class Accessory : Entity
             QuantityMode.HeightMeters => size.HeightMm / 1000m,
             QuantityMode.AreaSquareMeters => size.WidthMm * size.HeightMm / 1_000_000m,
             QuantityMode.PerSash => FixedQuantity * Math.Max(sashCount, 0),
+            QuantityMode.ThreeSidesMeters => (2m * size.HeightMm + size.WidthMm) / 1000m,
+            QuantityMode.FourSidesMeters => 2m * (size.WidthMm + size.HeightMm) / 1000m,
             _ => throw new DomainException("Modalità di quantità non riconosciuta.")
         };
-
         return Math.Round(result, 4, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>
+    /// Restituisce i pezzi da tagliare per i coprifili (3 o 4 lati).
+    /// Lista vuota se la modalità non è ThreeSidesMeters o FourSidesMeters.
+    /// </summary>
+    public IReadOnlyList<(int Pieces, decimal LengthMm)> TrimPieces(int widthMm, int heightMm)
+    {
+        if (QuantityMode is not (QuantityMode.ThreeSidesMeters or QuantityMode.FourSidesMeters))
+            return Array.Empty<(int, decimal)>();
+
+        var size = SizeFor(widthMm, heightMm);
+        var pieces = new List<(int Pieces, decimal LengthMm)>
+        {
+            (2, size.HeightMm)
+        };
+
+        if (QuantityMode == QuantityMode.FourSidesMeters)
+            pieces.Add((2, size.WidthMm));
+        else
+            pieces.Add((1, size.WidthMm));
+
+        return pieces;
     }
 
     /// <summary>

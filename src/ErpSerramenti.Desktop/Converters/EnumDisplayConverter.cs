@@ -138,7 +138,8 @@ public sealed class EnumDisplayConverter : IValueConverter
             (AccessoryCategory.Sill, "Davanzale"),
             (AccessoryCategory.InsectScreen, "Zanzariera"),
             (AccessoryCategory.RollerShutter, "Tapparella"),
-            (AccessoryCategory.Other, "Altro"));
+            (AccessoryCategory.Other, "Altro"),
+            (AccessoryCategory.TrimProfile, "Coprifilo"));
 
         Add<SashSide>(
             (SashSide.Left, "Sinistra"),
@@ -152,7 +153,9 @@ public sealed class EnumDisplayConverter : IValueConverter
             (QuantityMode.WidthMeters, "Metri di larghezza"),
             (QuantityMode.HeightMeters, "Metri di altezza"),
             (QuantityMode.AreaSquareMeters, "Metri quadri"),
-            (QuantityMode.PerSash, "Per anta"));
+            (QuantityMode.PerSash, "Per anta"),
+            (QuantityMode.ThreeSidesMeters, "Coprifilo su 3 lati (metri)"),
+            (QuantityMode.FourSidesMeters, "Coprifilo su 4 lati (metri)"));
 
         Add<OpeningMovement>(
             (OpeningMovement.Fixed, "Fisso"),

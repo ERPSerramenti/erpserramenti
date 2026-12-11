@@ -182,4 +182,40 @@ public sealed class TechnicalCatalogTests : IDisposable
         // Act & Assert
         Assert.Throws<DomainException>(() => a.SetDimensions(AccessoryDimensionSource.Fixed, 0m, AccessoryDimensionSource.WindowHeight, 0m, null));
     }
+
+    [Fact]
+    public void Trim_ThreeSides_QuantityAndCost()
+    {
+        var a = new Accessory("COPR", "Coprifilo 70", AccessoryCategory.TrimProfile);
+        a.SetQuantity(QuantityMode.ThreeSidesMeters, 0m);
+        a.SetDimensions(AccessoryDimensionSource.WindowWidth, 100m, AccessoryDimensionSource.WindowHeight, 50m, null);
+        a.SetCost(CostUnit.PerMeter, 10m);
+
+        Assert.Equal(4.0m, a.QuantityFor(1000, 1400));
+
+        var (qty, total) = a.CostFor(1000, 1400, 1);
+        Assert.Equal(4.0m, qty);
+        Assert.Equal(40.00m, total);
+
+        var pieces = a.TrimPieces(1000, 1400);
+        Assert.Collection(pieces,
+            p => { Assert.Equal(2, p.Pieces); Assert.Equal(1450m, p.LengthMm); },
+            p => { Assert.Equal(1, p.Pieces); Assert.Equal(1100m, p.LengthMm); });
+    }
+
+    [Fact]
+    public void Trim_FourSides_Quantity()
+    {
+        var a = new Accessory("COPR", "Coprifilo 70", AccessoryCategory.TrimProfile);
+        a.SetQuantity(QuantityMode.FourSidesMeters, 0m);
+        a.SetDimensions(AccessoryDimensionSource.WindowWidth, 100m, AccessoryDimensionSource.WindowHeight, 50m, null);
+        a.SetCost(CostUnit.PerMeter, 10m);
+
+        Assert.Equal(5.1m, a.QuantityFor(1000, 1400));
+
+        var pieces = a.TrimPieces(1000, 1400);
+        Assert.Collection(pieces,
+            p => { Assert.Equal(2, p.Pieces); Assert.Equal(1450m, p.LengthMm); },
+            p => { Assert.Equal(2, p.Pieces); Assert.Equal(1100m, p.LengthMm); });
+    }
 }

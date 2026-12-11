@@ -152,6 +152,7 @@ public sealed class AccessoryReportService
         AccessoryCategory.Sill => "Davanzale",
         AccessoryCategory.InsectScreen => "Zanzariera",
         AccessoryCategory.RollerShutter => "Tapparella",
+        AccessoryCategory.TrimProfile => "Coprifilo",
         _ => "Altro"
     };
 }

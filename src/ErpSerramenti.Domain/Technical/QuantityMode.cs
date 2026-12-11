@@ -16,5 +16,11 @@ public enum QuantityMode
     /// <summary>Metri quadrati.</summary>
     AreaSquareMeters,
     /// <summary>Uno per ogni anta.</summary>
-    PerSash
+    PerSash,
+
+    /// <summary>Coprifilo su 3 lati: metri di due altezze più la larghezza.</summary>
+    ThreeSidesMeters,
+
+    /// <summary>Coprifilo su 4 lati: metri del perimetro.</summary>
+    FourSidesMeters
 }

@@ -14,5 +14,8 @@ public enum AccessoryCategory
     /// <summary>Tapparella.</summary>
     RollerShutter,
     /// <summary>Altro.</summary>
-    Other
+    Other,
+
+    /// <summary>Coprifilo: profilo che copre il giunto tra telaio e muro.</summary>
+    TrimProfile
 }

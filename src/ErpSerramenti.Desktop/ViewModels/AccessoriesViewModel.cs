@@ -193,6 +193,8 @@ public partial class AccessoriesViewModel : ViewModelBase, ILoadablePage
         QuantityMode.HeightMeters => "Metri di altezza: la quantità è l'altezza dell'accessorio (misura finestra + correzioni) in metri (altezza/1000).",
         QuantityMode.AreaSquareMeters => "Metri quadrati: la quantità è l'area dell'accessorio (misura finestra + correzioni) in mq (larghezza×altezza/1000000).",
         QuantityMode.PerSash => "Per anta: la quantità è il valore di \"Quantità fissa\" per ogni anta della tipologia (es. 1 = una per anta).",
+        QuantityMode.ThreeSidesMeters => "Coprifilo su 3 lati: due altezze e la larghezza (misura finestra + correzioni), in metri. Pezzi tagliati a 45°.",
+        QuantityMode.FourSidesMeters => "Coprifilo su 4 lati: due altezze e due larghezze (misura finestra + correzioni), in metri. Pezzi tagliati a 45°.",
         _ => string.Empty
     };
 
