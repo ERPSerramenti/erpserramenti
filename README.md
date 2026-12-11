@@ -39,6 +39,15 @@ dotnet test ErpSerramenti.slnx
 dotnet run --project src/ErpSerramenti.Desktop
 ```
 
+## Installazione
+
+- **Windows:** `ErpSerramenti-Setup.exe`, costruito da GitHub Actions (CI > Artifacts) con `scripts/windows/ErpSerramenti.iss`.
+- **macOS:** `bash scripts/macos/make-pkg.sh` crea `dist/ErpSerramenti.pkg`.
+
+In entrambi si sceglie se installare solo il programma (postazione) o anche il server: in quel caso PostgreSQL viene scaricato e preparato da solo (database `erpserramenti`, utente `erp`), e sul desktop compare un file con i dati per collegare le altre postazioni.
+Al primo avvio il programma chiede dove tenere i dati: solo su questo computer (SQLite) oppure in rete (PostgreSQL).
+I pacchetti non sono firmati: Windows e macOS mostrano un avviso da superare la prima volta.
+
 ## Contribuire
 
 Vedi `CONVENTIONS.md`.

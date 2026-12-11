@@ -1,0 +1,293 @@
+#!/bin/bash
+set -euo pipefail
+
+# Log: tutto l'output finisce anche nel file di log
+LOG="${ERP_LOG:-/var/log/erpserramenti-server.log}"
+exec > >(tee -a "$LOG") 2>&1
+
+# ── Variabili con override da ambiente ──────────────────────────────────────
+PG_URL="${ERP_PG_URL:-https://get.enterprisedb.com/postgresql/postgresql-18.4-2-osx-binaries.zip}"
+PREFIX="${ERP_PG_PREFIX:-/Library/Application Support/ErpSerramenti/PostgreSQL}"
+DATA="${ERP_PG_DATA:-/Users/Shared/ErpSerramenti/pgdata}"
+PORT="${ERP_PG_PORT:-5432}"
+RUN_USER="${ERP_RUN_USER:-$(stat -f%Su /dev/console)}"
+USER_HOME="${ERP_USER_HOME:-$(dscl . -read "/Users/$RUN_USER" NFSHomeDirectory | awk '{print $2}')}"
+NO_DAEMON="${ERP_NO_DAEMON:-0}"
+DB_NAME="erpserramenti"
+DB_USER="erp"
+
+# ── Funzioni di utilità ─────────────────────────────────────────────────────
+
+# Esegue un comando come RUN_USER (usa sudo solo se siamo root)
+run_as_user() {
+    if [ "$(id -u)" -eq 0 ]; then
+        sudo -u "$RUN_USER" "$@"
+    else
+        "$@"
+    fi
+}
+
+# Genera una password casuale di 20 caratteri
+rand_pw() {
+    # In una subshell senza pipefail: head chiude la pipe e tr termina con SIGPIPE
+    (set +o pipefail; LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 20)
+}
+
+echo "=== ErpSerramenti – installazione server PostgreSQL ==="
+echo "Data: $(date)"
+echo "Utente: $RUN_USER  |  Home: $USER_HOME"
+echo "Prefisso: $PREFIX"
+echo "Dati: $DATA"
+echo "Porta: $PORT"
+echo ""
+
+# ── 1. Download ed installazione di PostgreSQL ──────────────────────────────
+if [ -x "$PREFIX/bin/postgres" ]; then
+    echo "PostgreSQL è già installato: salto il download."
+else
+    echo "Scarico PostgreSQL da $PG_URL ..."
+    WORKDIR=$(mktemp -d)
+    trap 'rm -rf "$WORKDIR"' EXIT
+
+    cd "$WORKDIR"
+    curl -fsSL --retry 3 -o pg.zip "$PG_URL"
+    unzip -q pg.zip
+
+    # La cartella estratta si chiama "pgsql"
+    mkdir -p "$(dirname "$PREFIX")"
+    rm -rf "$PREFIX"
+    mv pgsql "$PREFIX"
+
+    # Rimuove l'attributo quarantine di macOS
+    xattr -dr com.apple.quarantine "$PREFIX" 2>/dev/null || true
+
+    echo "PostgreSQL installato in $PREFIX"
+fi
+
+# ── 2. Se il database esiste già, esci ──────────────────────────────────────
+if [ -f "$DATA/PG_VERSION" ]; then
+    echo ""
+    echo "Il database esiste già in $DATA: non lo ricreo."
+    echo "Non conosco le password esistenti. Se le hai dimenticate, consulta il file"
+    echo "  $USER_HOME/Desktop/ErpSerramenti - dati del server.txt"
+    echo "oppure reimposta manualmente con pg_admin."
+    echo ""
+    echo "Nessuna modifica eseguita."
+    exit 0
+fi
+
+# ── 3. Inizializzazione del database ────────────────────────────────────────
+echo ""
+echo "Creo il database in $DATA ..."
+
+SUPER_PW=$(rand_pw)
+USER_PW=$(rand_pw)
+
+mkdir -p "$DATA"
+if [ "$(id -u)" -eq 0 ]; then
+    chown "$RUN_USER" "$DATA"
+fi
+chmod 700 "$DATA"
+
+# File password temporaneo leggibile dall'utente
+PWFILE=$(mktemp)
+chown "$RUN_USER" "$PWFILE"
+chmod 600 "$PWFILE"
+echo "$SUPER_PW" > "$PWFILE"
+
+run_as_user "$PREFIX/bin/initdb" \
+    -D "$DATA" \
+    -U postgres \
+    --pwfile="$PWFILE" \
+    -A scram-sha-256 \
+    -E UTF8 \
+    --no-locale
+
+rm -f "$PWFILE"
+echo "Database inizializzato."
+
+# ── 4. Configurazione di postgresql.conf e pg_hba.conf ──────────────────────
+echo ""
+echo "Configuro postgresql.conf e pg_hba.conf ..."
+
+# Aggiunge le impostazioni al file di configurazione principale
+cat >> "$DATA/postgresql.conf" <<PGCONF
+
+# ── Aggiunto da ErpSerramenti postinstall ──
+listen_addresses = '*'
+port = $PORT
+PGCONF
+
+# Permette connessioni dalla rete locale con password
+cat >> "$DATA/pg_hba.conf" <<PGHBA
+
+# ── Aggiunto da ErpSerramenti postinstall ──
+host  all  all  samenet  scram-sha-256
+PGHBA
+
+echo "Configurazione completata."
+
+# ── 5. Avvio del server ─────────────────────────────────────────────────────
+echo ""
+echo "Avvio il server PostgreSQL ..."
+
+if [ "$NO_DAEMON" = "1" ]; then
+    # Modalità di prova: avvia direttamente con pg_ctl
+    echo "Modalità di prova (NO_DAEMON=1): avvio con pg_ctl."
+    run_as_user "$PREFIX/bin/pg_ctl" \
+        -D "$DATA" \
+        -l "$DATA/../postgres.log" \
+        -w start
+else
+    # Crea il LaunchDaemon
+    PLIST="/Library/LaunchDaemons/org.erpserramenti.postgresql.plist"
+    LOGDIR="$(dirname "$DATA")"
+
+    cat > "$PLIST" <<PLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>org.erpserramenti.postgresql</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>$PREFIX/bin/postgres</string>
+        <string>-D</string>
+        <string>$DATA</string>
+    </array>
+    <key>UserName</key>
+    <string>$RUN_USER</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>$LOGDIR/postgres.log</string>
+    <key>StandardErrorPath</key>
+    <string>$LOGDIR/postgres.log</string>
+</dict>
+</plist>
+PLISTEOF
+
+    chown root:wheel "$PLIST"
+    chmod 644 "$PLIST"
+
+    # Ferma l'eventuale servizio precedente e avvia il nuovo
+    launchctl bootout system/org.erpserramenti.postgresql 2>/dev/null || true
+    launchctl bootstrap system "$PLIST"
+
+    # Configura il firewall per consentire le connessioni in ingresso
+    /usr/libexec/ApplicationFirewall/socketfilterfw --add "$PREFIX/bin/postgres" || true
+    /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp "$PREFIX/bin/postgres" || true
+
+    echo "LaunchDaemon creato e avviato."
+fi
+
+# ── 6. Attesa che il server risponda ────────────────────────────────────────
+echo ""
+echo "Attendo che il server sia pronto (max 30 secondi) ..."
+
+READY=0
+for i in $(seq 1 30); do
+    if "$PREFIX/bin/pg_isready" -h localhost -p "$PORT" >/dev/null 2>&1; then
+        READY=1
+        break
+    fi
+    sleep 1
+done
+
+if [ "$READY" -ne 1 ]; then
+    echo ""
+    echo "ERRORE: Il database non si è avviato: guarda $LOG"
+    exit 1
+fi
+
+echo "Il server risponde sulla porta $PORT."
+
+# ── 7. Creazione di utente e database applicativo ───────────────────────────
+echo ""
+echo "Creo l'utente '$DB_USER' e il database '$DB_NAME' ..."
+
+export PGPASSWORD="$SUPER_PW"
+
+"$PREFIX/bin/psql" -h localhost -p "$PORT" -U postgres -d postgres \
+    -v ON_ERROR_STOP=1 \
+    -c "CREATE ROLE $DB_USER LOGIN PASSWORD '$USER_PW';"
+
+"$PREFIX/bin/psql" -h localhost -p "$PORT" -U postgres -d postgres \
+    -v ON_ERROR_STOP=1 \
+    -c "CREATE DATABASE $DB_NAME OWNER $DB_USER;"
+
+unset PGPASSWORD
+echo "Utente e database creati."
+
+# ── 8. Configurazione del programma per l'utente ────────────────────────────
+echo ""
+echo "Scrivo la configurazione per l'utente ..."
+
+CONF_DIR="$USER_HOME/Library/Application Support/ErpSerramenti"
+mkdir -p "$CONF_DIR"
+
+cat > "$CONF_DIR/database.json" <<JSONEOF
+{
+  "Provider": "PostgreSql",
+  "ConnectionString": "Host=localhost;Port=$PORT;Database=$DB_NAME;Username=$DB_USER;Password=$USER_PW;Timeout=5"
+}
+JSONEOF
+
+if [ "$(id -u)" -eq 0 ]; then
+    chown -R "$RUN_USER" "$CONF_DIR"
+fi
+
+echo "Configurazione scritta in $CONF_DIR/database.json"
+
+# ── 9. File di istruzioni sul desktop ───────────────────────────────────────
+echo ""
+echo "Creo il file di istruzioni sul desktop ..."
+
+HOSTNAME_LOCAL="$(scutil --get LocalHostName 2>/dev/null || hostname).local"
+DESKTOP_FILE="$USER_HOME/Desktop/ErpSerramenti - dati del server.txt"
+
+cat > "$DESKTOP_FILE" <<TXTEOF
+================================================================
+  ErpSerramenti – Dati del server del database
+================================================================
+
+Questo computer è il SERVER del database.
+
+--- Per collegare le altre postazioni ---
+
+1. Sulle altre postazioni installa ErpSerramenti SENZA il server
+   (deseleziona "Server del database" durante l'installazione).
+
+2. Al primo avvio scegli "In rete" e inserisci questi dati:
+
+   Indirizzo del server: $HOSTNAME_LOCAL
+   Porta:                $PORT
+   Nome del database:    $DB_NAME
+   Utente:               $DB_USER
+   Password:             $USER_PW
+
+--- Password dell'amministratore del database ---
+
+   Utente:               postgres
+   Password:             $SUPER_PW
+
+   Conserva questa password in un posto sicuro.
+   Serve solo per operazioni di amministrazione avanzate.
+
+================================================================
+TXTEOF
+
+if [ "$(id -u)" -eq 0 ]; then
+    chown "$RUN_USER" "$DESKTOP_FILE"
+fi
+
+echo "File creato: $DESKTOP_FILE"
+
+# ── 10. Fine ────────────────────────────────────────────────────────────────
+echo ""
+echo "Server del database pronto."
+exit 0
