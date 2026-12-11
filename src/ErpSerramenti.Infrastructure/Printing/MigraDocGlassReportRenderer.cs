@@ -130,11 +130,12 @@ public sealed class MigraDocGlassReportRenderer : IGlassReportPdfRenderer
         table.Borders.Width = 0.5;
         table.Format.Font.Size = 8;
 
+        table.AddColumn("22mm");
+        table.AddColumn("24mm");
         table.AddColumn("30mm");
-        table.AddColumn("30mm");
-        table.AddColumn("30mm");
-        table.AddColumn("25mm");
-        table.AddColumn("25mm");
+        table.AddColumn("18mm");
+        table.AddColumn("20mm");
+        table.AddColumn("56mm");
 
         var header = table.AddRow();
         header.HeadingFormat = true;
@@ -146,6 +147,7 @@ public sealed class MigraDocGlassReportRenderer : IGlassReportPdfRenderer
         header.Cells[2].AddParagraph("Altezza mm");
         header.Cells[3].AddParagraph("Quantità");
         header.Cells[4].AddParagraph("m²");
+        header.Cells[5].AddParagraph("Forma");
 
         foreach (var row in group.Rows)
         {
@@ -163,6 +165,19 @@ public sealed class MigraDocGlassReportRenderer : IGlassReportPdfRenderer
 
             var aP = r.Cells[4].AddParagraph(row.AreaM2.ToString("0.000", It));
             aP.Format.Alignment = ParagraphAlignment.Right;
+
+            // Vetri inclinati o ad arco: disegno quotato per il taglio
+            if (row.RadiusMm is not null || (row.HeightRightMm is decimal hr && hr != row.HeightMm))
+            {
+                var png = GlassShapePngRenderer.Render(row.WidthMm, row.HeightMm, row.HeightRightMm ?? row.HeightMm, row.RadiusMm);
+                var img = r.Cells[5].AddParagraph().AddImage("base64:" + Convert.ToBase64String(png));
+                img.Width = "54mm";
+                img.LockAspectRatio = true;
+            }
+            else
+            {
+                r.Cells[5].AddParagraph("rettangolare");
+            }
         }
 
         var totalRow = table.AddRow();
