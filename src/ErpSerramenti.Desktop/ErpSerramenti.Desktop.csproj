@@ -31,5 +31,6 @@
   <ItemGroup>
     <ProjectReference Include="..\ErpSerramenti.Application\ErpSerramenti.Application.csproj" />
     <ProjectReference Include="..\ErpSerramenti.Infrastructure\ErpSerramenti.Infrastructure.csproj" />
+    <ProjectReference Include="..\ErpSerramenti.Infrastructure.SqliteMigrations\ErpSerramenti.Infrastructure.SqliteMigrations.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,123 @@
+<Window x:Class="ErpSerramenti.Desktop.Views.DatabaseChoiceWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+        Title="ErpSerramenti – Primo avvio"
+        Width="560"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        CanResize="False"
+        x:DataType="vm:DatabaseChoiceViewModel">
+
+    <StackPanel Margin="28" Spacing="14">
+
+        <TextBlock Text="Benvenuto in ErpSerramenti"
+                   FontSize="22"
+                   FontWeight="Bold" />
+
+        <TextBlock Text="Dove vuoi tenere i dati del programma?"
+                   FontSize="14" />
+
+        <RadioButton GroupName="db"
+                     IsChecked="{Binding IsLocal}">
+            <StackPanel>
+                <TextBlock Text="Solo su questo computer"
+                           FontWeight="Bold" />
+                <TextBlock Text="Il programma crea da solo il suo archivio. Non serve installare altro."
+                           FontSize="12"
+                           Opacity="0.7"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </RadioButton>
+
+        <TextBlock Text="{Binding LocalPathText}"
+                   FontSize="11"
+                   Opacity="0.6"
+                   TextWrapping="Wrap"
+                   Margin="28,0,0,0"
+                   IsVisible="{Binding IsLocal}" />
+
+        <RadioButton GroupName="db"
+                     IsChecked="{Binding IsNetwork}">
+            <StackPanel>
+                <TextBlock Text="In rete, con più postazioni"
+                           FontWeight="Bold" />
+                <TextBlock Text="I dati stanno su un server PostgreSQL condiviso. Scrivi i dati che ti ha dato chi ha installato il server."
+                           FontSize="12"
+                           Opacity="0.7"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </RadioButton>
+
+        <Grid Margin="28,0,0,0"
+              IsVisible="{Binding IsNetwork}"
+              ColumnDefinitions="160,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+              RowSpacing="8"
+              ColumnSpacing="8">
+
+            <TextBlock Grid.Row="0" Grid.Column="0"
+                       Text="Indirizzo del server"
+                       VerticalAlignment="Center" />
+            <TextBox Grid.Row="0" Grid.Column="1"
+                     Text="{Binding Host}" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0"
+                       Text="Porta"
+                       VerticalAlignment="Center" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1"
+                           Value="{Binding Port}"
+                           FormatString="0"
+                           Minimum="1"
+                           Maximum="65535"
+                           Increment="1" />
+
+            <TextBlock Grid.Row="2" Grid.Column="0"
+                       Text="Nome del database"
+                       VerticalAlignment="Center" />
+            <TextBox Grid.Row="2" Grid.Column="1"
+                     Text="{Binding Database}" />
+
+            <TextBlock Grid.Row="3" Grid.Column="0"
+                       Text="Utente"
+                       VerticalAlignment="Center" />
+            <TextBox Grid.Row="3" Grid.Column="1"
+                     Text="{Binding Username}" />
+
+            <TextBlock Grid.Row="4" Grid.Column="0"
+                       Text="Password"
+                       VerticalAlignment="Center" />
+            <TextBox Grid.Row="4" Grid.Column="1"
+                     Text="{Binding Password}"
+                     PasswordChar="●" />
+        </Grid>
+
+        <Button Content="Prova il collegamento"
+                Command="{Binding TestCommand}"
+                HorizontalAlignment="Left"
+                Margin="28,0,0,0"
+                IsVisible="{Binding IsNetwork}" />
+
+        <TextBlock Text="{Binding ErrorMessage}"
+                   Foreground="#C62828"
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <TextBlock Text="{Binding SuccessMessage}"
+                   Foreground="#2E7D32"
+                   TextWrapping="Wrap"
+                   IsVisible="{Binding SuccessMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <ProgressBar IsIndeterminate="True"
+                     Height="4"
+                     IsVisible="{Binding IsBusy}" />
+
+        <Button Content="Continua"
+                Command="{Binding ContinueCommand}"
+                IsDefault="True"
+                HorizontalAlignment="Right"
+                Classes="accent"
+                MinWidth="140" />
+
+    </StackPanel>
+</Window>

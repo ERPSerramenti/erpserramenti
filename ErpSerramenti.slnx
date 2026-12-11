@@ -5,6 +5,7 @@
     <Project Path="src/ErpSerramenti.Desktop/ErpSerramenti.Desktop.csproj" />
     <Project Path="src/ErpSerramenti.Domain/ErpSerramenti.Domain.csproj" />
     <Project Path="src/ErpSerramenti.Infrastructure/ErpSerramenti.Infrastructure.csproj" />
+    <Project Path="src/ErpSerramenti.Infrastructure.SqliteMigrations/ErpSerramenti.Infrastructure.SqliteMigrations.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ErpSerramenti.Tests/ErpSerramenti.Tests.csproj" />

@@ -40,7 +40,7 @@ public static class DependencyInjection
                     o.UseNpgsql(options.ConnectionString);
                     break;
                 case DatabaseProvider.Sqlite:
-                    o.UseSqlite(options.ConnectionString);
+                    o.UseSqlite(options.ConnectionString, x => x.MigrationsAssembly(DatabaseOptions.SqliteMigrationsAssembly));
                     break;
                 default:
                     throw new NotSupportedException(
@@ -77,7 +77,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Inizializza il database creando lo schema (SQLite) o applicando le migrazioni (PostgreSQL).
+    /// Inizializza il database applicando le migrazioni (PostgreSQL o SQLite).
     /// </summary>
     /// <param name="provider">Il provider di servizi.</param>
     /// <param name="ct">Token di annullamento.</param>
@@ -90,13 +90,8 @@ public static class DependencyInjection
         ErpDbContext db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
         DatabaseOptions options = scope.ServiceProvider.GetRequiredService<DatabaseOptions>();
 
-        if (options.Provider == DatabaseProvider.Sqlite)
-        {
-            await db.Database.EnsureCreatedAsync(ct);
-        }
-        else
-        {
-            await db.Database.MigrateAsync(ct);
-        }
+        // Entrambi i database si aggiornano con le migrazioni, così passando a una versione nuova
+        // del programma lo schema si aggiorna da solo (SQLite usa le sue in SqliteMigrations).
+        await db.Database.MigrateAsync(ct);
     }
 }

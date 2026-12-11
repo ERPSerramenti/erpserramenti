@@ -11,6 +11,11 @@ public sealed class DatabaseOptions
     public const string SectionName = "Database";
 
     /// <summary>
+    /// Assembly che contiene le migrazioni per SQLite (quelle per PostgreSQL sono in Infrastructure).
+    /// </summary>
+    public const string SqliteMigrationsAssembly = "ErpSerramenti.Infrastructure.SqliteMigrations";
+
+    /// <summary>
     /// Il provider di database da utilizzare.
     /// </summary>
     public DatabaseProvider Provider { get; set; } = DatabaseProvider.PostgreSql;
