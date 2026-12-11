@@ -37,7 +37,7 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
     /// <summary>
     /// Elenco delle forme finestra disponibili per la maggiorazione.
     /// </summary>
-    public static IReadOnlyList<WindowShape> SurchargeShapes { get; } = [WindowShape.Slanted];
+    public static IReadOnlyList<WindowShape> SurchargeShapes { get; } = [WindowShape.Slanted, WindowShape.RoundArch, WindowShape.SegmentalArch];
 
     /// <summary>Forma scelta per la maggiorazione.</summary>
     [ObservableProperty]

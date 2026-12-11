@@ -101,7 +101,7 @@ public sealed class CuttingReportService
             var rows = group
                 .Select(c => new CutListRow(
                     c.Position,
-                    GetRoleLabel(c.Cut.Role),
+                    GetRoleLabel(c.Cut.Role) + (c.Cut.BendRadiusMm is decimal br ? $" curvato R {br:0}" : ""),
                     c.Cut.CutLengthMm,
                     c.Cut.AngleStart,
                     c.Cut.AngleEnd,

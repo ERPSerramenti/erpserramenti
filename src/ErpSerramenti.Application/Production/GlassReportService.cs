@@ -50,7 +50,7 @@ public sealed class GlassReportService
         var company = await _company.GetAsync(ct);
 
         var warnings = new List<string>();
-        var collected = new List<(int GlassId, string Position, decimal WidthMm, decimal HeightMm, int Quantity, decimal? HeightRightMm)>();
+        var collected = new List<(int GlassId, string Position, decimal WidthMm, decimal HeightMm, int Quantity, decimal? HeightRightMm, decimal? RadiusMm, decimal? MaxHeightMm)>();
         var hasConfiguration = false;
 
         foreach (var line in document.Lines)
@@ -72,7 +72,9 @@ public sealed class GlassReportService
                         pane.WidthMm,
                         pane.HeightMm,
                         pane.Quantity * line.Quantity,
-                        pane.HeightRightMm));
+                        pane.HeightRightMm,
+                        pane.RadiusMm,
+                        pane.MaxHeightMm));
             }
             catch (DomainException ex)
             {
@@ -100,16 +102,16 @@ public sealed class GlassReportService
                 warnings.Add($"Il vetro {glassId} non è più in anagrafica.");
 
             var merged = group
-                .GroupBy(c => (c.Position, c.WidthMm, c.HeightMm, c.HeightRightMm))
+                .GroupBy(c => (c.Position, c.WidthMm, c.HeightMm, c.HeightRightMm, c.RadiusMm, c.MaxHeightMm))
                 .Select(g =>
                 {
                     var quantity = g.Sum(x => x.Quantity);
                     var area = Math.Round(
-                        g.First().WidthMm * Math.Max(g.First().HeightMm, g.First().HeightRightMm ?? 0m) / 1_000_000m * quantity,
+                        g.First().WidthMm * Math.Max(g.First().MaxHeightMm ?? 0m, Math.Max(g.First().HeightMm, g.First().HeightRightMm ?? 0m)) / 1_000_000m * quantity,
                         3,
                         MidpointRounding.AwayFromZero);
 
-                    return new GlassListRow(g.Key.Position, g.Key.WidthMm, g.Key.HeightMm, quantity, area, g.Key.HeightRightMm);
+                    return new GlassListRow(g.Key.Position, g.Key.WidthMm, g.Key.HeightMm, quantity, area, g.Key.HeightRightMm, g.Key.RadiusMm, g.Key.MaxHeightMm);
                 })
                 .OrderByDescending(r => r.HeightMm)
                 .ThenByDescending(r => r.WidthMm)

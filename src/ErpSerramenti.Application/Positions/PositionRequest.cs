@@ -37,8 +37,9 @@ public sealed record PositionRequest(
     decimal? HandleHeightMm = null,
     int? SashMullionProfileId = null,
     IReadOnlyDictionary<string, decimal>? DividerAxes = null,
-    int? HeightRightMm = null)
+    int? HeightRightMm = null,
+    int? ArchHeightMm = null)
 {
     /// <summary>Altezza massima: per la finestra inclinata il lato più alto.</summary>
-    public int MaxHeightMm => Math.Max(HeightMm, HeightRightMm ?? HeightMm);
+    public int MaxHeightMm => Math.Max(HeightMm, ArchHeightMm ?? HeightRightMm ?? HeightMm);
 }

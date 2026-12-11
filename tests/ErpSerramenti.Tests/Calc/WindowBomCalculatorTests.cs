@@ -335,4 +335,49 @@ public sealed class WindowBomCalculatorTests
             var spec = new WindowSpec(1000, 600, layout, Openings, false, Frame, null, Bead, Mullion, HeightRightMm: 2000);
             Assert.Throws<ArgumentException>(() => Calculator.Calculate(spec));
         }
+
+    [Fact]
+    public void RoundArch_FixedWindow_CurvedTopAndArchedGlass()
+    {
+    var spec = new WindowSpec(1000, 1000, FrameZone.Leaf(), Openings, false, Frame, null, Bead, null, ArchHeightMm: 1500);
+    var r = Calculator.Calculate(spec);
+
+    // telaio ad arco (curvo in alto)
+    var top = r.Cuts.Single(c => c.Role == ProfileRole.Frame && c.BendRadiusMm == 500m);
+    Assert.Equal(1570.8m, top.NetLengthMm);
+    Assert.Equal(1576.8m, top.CutLengthMm);
+    Assert.Equal(90m, top.AngleStart);
+    Assert.Equal(90m, top.AngleEnd);
+
+    // montanti laterali
+    var side = r.Cuts.Single(c => c.Role == ProfileRole.Frame && c.AngleEnd == 90m && c.BendRadiusMm == null);
+    Assert.Equal(2, side.Quantity);
+    Assert.Equal(1000m, side.NetLengthMm);
+    Assert.Equal(45m, side.AngleStart);
+
+    // traverso basso
+    var bottom = r.Cuts.Single(c => c.Role == ProfileRole.Frame && c.AngleStart == 45m && c.AngleEnd == 45m);
+    Assert.Equal(1000m, bottom.NetLengthMm);
+
+    // vetro sagomato
+    var g = Assert.Single(r.Glass);
+    Assert.Equal(916m, g.WidthMm);
+    Assert.Equal(976m, g.HeightMm);
+    Assert.Equal(976m, g.HeightRightMm);
+    Assert.Equal(458m, g.RadiusMm);
+    Assert.Equal(1416m, g.MaxHeightMm);
+    Assert.True(g.IsShaped);
+    }
+
+    [Fact]
+    public void Arch_TotalNotAboveSides_Throws()
+    {
+    // arco pari ai montanti: la freccia sarebbe 0, non valido
+    Assert.Throws<ArgumentException>(() =>
+            Calculator.Calculate(new WindowSpec(1000, 1000, FrameZone.Leaf(), Openings, false, Frame, null, Bead, null, ArchHeightMm: 1000)));
+
+    // freccia 600 > raggio 500: arco non geometricamente possibile
+    Assert.Throws<ArgumentException>(() =>
+            Calculator.Calculate(new WindowSpec(1000, 1000, FrameZone.Leaf(), Openings, false, Frame, null, Bead, null, ArchHeightMm: 1600)));
+    }
 }

@@ -54,13 +54,18 @@ public static class WindowPngRenderer
             new(left + (float)r.X * scale, margin + (float)(r.IsSlanted ? r.TopLeftY!.Value : r.Y) * scale)
         ];
 
+        /// <summary>
+        /// Costruisce un percorso SkiaSharp per un GeoRect, con il lato alto
+        /// rettilineo o curvo (arco) tramite i punti restituiti da TopEdgePoints.
+        /// </summary>
         SKPath ToPath(GeoRect r)
         {
-            var pts = ToPts(r);
+            var pts  = ToPts(r);
             var path = new SKPath();
             path.MoveTo(pts[0]);
-            for (int i = 1; i < pts.Length; i++)
-                path.LineTo(pts[i]);
+            path.LineTo(pts[1]);
+            foreach (var (x, y) in r.TopEdgePoints())
+                path.LineTo(new SKPoint(left + (float)x * scale, margin + (float)y * scale));
             path.Close();
             return path;
         }
@@ -218,7 +223,10 @@ public static class WindowPngRenderer
     /// <summary>
     /// Calcola il rettangolo interno ad un dato rettangolo, applicando l'inclinazione superiore se presente.
     /// </summary>
-    private static GeoRect Inner(GeoRect r, decimal face, SlantedTop? top)
+    // Quota a destra: per l'arco l'altezza in chiave, per l'inclinata l'altezza destra
+    private static decimal RightDimMm(TopShape top) => top is ArchedTop ? top.BoxHeightMm : top.HeightRightMm;
+
+    private static GeoRect Inner(GeoRect r, decimal face, TopShape? top)
     {
         var inner = new GeoRect(r.X + face, r.Y + face, r.Width - 2 * face, r.Height - 2 * face);
         if (top != null && r.IsSlanted)
@@ -288,13 +296,13 @@ public static class WindowPngRenderer
         else
         {
             // Altezza destra (dal punto alto destro al fondo)
-            float topRightY = frameOuter.Top + (float)(geo.HeightMm - geo.Top.HeightRightMm) * scale;
+            float topRightY = frameOuter.Top + (float)(geo.HeightMm - RightDimMm(geo.Top)) * scale;
             float dimXRight = frameOuter.Right + 25f;
             canvas.DrawLine(dimXRight, topRightY, dimXRight, frameOuter.Bottom, linePaint);
             canvas.DrawLine(dimXRight - 8f, topRightY, dimXRight + 8f, topRightY, linePaint);
             canvas.DrawLine(dimXRight - 8f, frameOuter.Bottom, dimXRight + 8f, frameOuter.Bottom, linePaint);
             float midYRight = (topRightY + frameOuter.Bottom) / 2f;
-            canvas.DrawText(((int)geo.Top.HeightRightMm).ToString("0"), dimXRight + 12f, midYRight + 10f, SKTextAlign.Left, font, textPaint);
+            canvas.DrawText(((int)RightDimMm(geo.Top)).ToString("0"), dimXRight + 12f, midYRight + 10f, SKTextAlign.Left, font, textPaint);
 
             // Altezza sinistra (dal punto alto sinistro al fondo)
             float topLeftY = frameOuter.Top + (float)(geo.HeightMm - geo.Top.HeightLeftMm) * scale;

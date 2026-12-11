@@ -115,7 +115,8 @@ public sealed class PositionCalculationService
             mullionSpec,
             sashMullionSpec,
             request.DividerAxes,
-            request.HeightRightMm);
+            request.HeightRightMm,
+            request.ArchHeightMm);
 
         BomResult bom;
         try

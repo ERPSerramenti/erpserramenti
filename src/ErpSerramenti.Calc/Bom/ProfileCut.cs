@@ -13,7 +13,8 @@ public sealed record ProfileCut(
     decimal NetLengthMm,
     decimal CutLengthMm,
     decimal AngleStart,
-    decimal AngleEnd)
+    decimal AngleEnd,
+    decimal? BendRadiusMm = null)
 {
     /// <summary>
     /// Lunghezza totale tagliata per questo profilo.

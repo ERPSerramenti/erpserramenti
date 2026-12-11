@@ -119,7 +119,8 @@ public partial class PositionEditorViewModel
             SashMullionProfile?.Dimensions.FaceWidth ?? MullionProfile?.Dimensions.FaceWidth ?? 60m,
             customAxes,
             out error,
-            HeightRightForGeometry));
+            HeightRightForGeometry,
+            ArchHeightForGeometry));
 
     // Il disegno mostra se gli angoli di telaio e anta sono a 45° o a 90°
     private WindowGeometry? WithCornerJoints(WindowGeometry? geometry) =>

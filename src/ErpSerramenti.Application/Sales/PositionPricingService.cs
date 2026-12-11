@@ -109,12 +109,17 @@ public sealed class PositionPricingService
             }
         }
 
-        // Sovrapprezzo per la forma della finestra (es. inclinata)
+        // Sovrapprezzo per la forma della finestra (inclinata o ad arco)
         if (shape != WindowShape.Rectangle)
         {
             var surcharge = priceList.FindSurcharge(SurchargeKind.Shape, (int)shape);
             if (surcharge is not null)
-                lines.Add(new PositionPriceLine("Forma inclinata", surcharge.AmountFor(basePrice, widthMm, heightMm)));
+                lines.Add(new PositionPriceLine(shape switch
+                {
+                    WindowShape.RoundArch => "Arco a tutto sesto",
+                    WindowShape.SegmentalArch => "Arco ribassato",
+                    _ => "Forma inclinata"
+                }, surcharge.AmountFor(basePrice, widthMm, heightMm)));
         }
 
         var total = basePrice + lines.Sum(l => l.Amount);

@@ -177,7 +177,19 @@
                                        Minimum="1"
                                        Maximum="10000" />
                     </StackPanel>
+
+                    <StackPanel Grid.Column="1" Spacing="2"
+                                IsVisible="{Binding IsSegmentalArch}">
+                        <TextBlock Text="Altezza in chiave mm" FontSize="12" />
+                        <NumericUpDown Value="{Binding ArchHeightMm, Mode=TwoWay}"
+                                       FormatString="N0"
+                                       Minimum="1"
+                                       Maximum="10000" />
+                    </StackPanel>
                 </Grid>
+
+                <TextBlock Text="{Binding RoundArchInfo}" FontSize="12" Opacity="0.7"
+                           IsVisible="{Binding IsRoundArch}" />
             </StackPanel>
 
             <!-- Altezza maniglia -->

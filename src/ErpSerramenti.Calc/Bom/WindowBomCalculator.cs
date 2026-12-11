@@ -26,11 +26,15 @@ public sealed class WindowBomCalculator
         var sash = spec.Sash;
         var bead = spec.GlazingBead;
 
-        var isSlanted = spec.HeightRightMm.HasValue && spec.HeightRightMm.Value != spec.HeightMm;
-        SlantedTop? top = null;
+        TopShape? top = null;
         decimal calcHeight = spec.HeightMm;
 
-        if (isSlanted)
+        if (spec.ArchHeightMm.HasValue)
+        {
+            top = new ArchedTop(spec.WidthMm, spec.HeightMm, spec.ArchHeightMm.Value);
+            calcHeight = top.BoxHeightMm;
+        }
+        else if (spec.HeightRightMm.HasValue && spec.HeightRightMm.Value != spec.HeightMm)
         {
             top = new SlantedTop(spec.WidthMm, spec.HeightMm, spec.HeightRightMm!.Value);
             calcHeight = top.BoxHeightMm;
@@ -74,8 +78,8 @@ public sealed class WindowBomCalculator
                 if (r.IsSlanted)
                 {
                     var len = Math.Round(Math.Max(r.HeightLeft, r.HeightRight), 1, MidpointRounding.AwayFromZero);
-                    var alpha = Math.Round((decimal)(Math.Atan2((double)(r.HeightRight - r.HeightLeft), (double)r.Width) * 180.0 / Math.PI), 1, MidpointRounding.AwayFromZero);
-                    cuts.Add(new ProfileCut(mullion.ProfileId, mullion.Code, ProfileRole.Mullion, 1, len, len, 90m, 90m - Math.Abs(alpha)));
+                    var topAngle = 90m - r.TopTangentAngleAt(r.X + r.Width / 2);
+                    cuts.Add(new ProfileCut(mullion.ProfileId, mullion.Code, ProfileRole.Mullion, 1, len, len, 90m, topAngle));
                 }
                 else
                 {
@@ -115,8 +119,8 @@ public sealed class WindowBomCalculator
                         if (r.IsSlanted)
                         {
                             var len = Math.Round(Math.Max(r.HeightLeft, r.HeightRight), 1, MidpointRounding.AwayFromZero);
-                            var alpha = Math.Round((decimal)(Math.Atan2((double)(r.HeightRight - r.HeightLeft), (double)r.Width) * 180.0 / Math.PI), 1, MidpointRounding.AwayFromZero);
-                            cuts.Add(new ProfileCut(sashMullion.ProfileId, sashMullion.Code, ProfileRole.Mullion, 1, len, len, 90m, 90m - Math.Abs(alpha)));
+                            var topAngle = 90m - r.TopTangentAngleAt(r.X + r.Width / 2);
+                            cuts.Add(new ProfileCut(sashMullion.ProfileId, sashMullion.Code, ProfileRole.Mullion, 1, len, len, 90m, topAngle));
                         }
                         else
                         {
@@ -152,7 +156,7 @@ public sealed class WindowBomCalculator
     /// <summary>Crea la luce di default per un'anta senza divisioni interne.</summary>
     private static decimal R1(decimal v) => Math.Round(v, 1, MidpointRounding.AwayFromZero);
 
-    private static GeoRect CreateDefaultLight(GeoRect sashRect, decimal faceWidth, SlantedTop? top)
+    private static GeoRect CreateDefaultLight(GeoRect sashRect, decimal faceWidth, TopShape? top)
     {
         var rect = new GeoRect(
             sashRect.X + faceWidth,
@@ -212,19 +216,19 @@ public sealed class WindowBomCalculator
         decimal hl = rect.HeightLeft;
         decimal hr = rect.HeightRight;
         decimal w = rect.Width;
-        decimal topLen = rect.SlantLength;
-        decimal alpha = (decimal)(Math.Atan2((double)(hr - hl), (double)w) * 180.0 / Math.PI);
-        decimal angTL = Math.Round((90m + alpha) / 2m, 1, MidpointRounding.AwayFromZero);
-        decimal angTR = Math.Round((90m - alpha) / 2m, 1, MidpointRounding.AwayFromZero);
+        decimal topLen = rect.TopLength;
+        decimal angTL = Math.Round(rect.TopInteriorAngleLeft / 2m, 1, MidpointRounding.AwayFromZero);
+        decimal angTR = Math.Round(rect.TopInteriorAngleRight / 2m, 1, MidpointRounding.AwayFromZero);
         decimal face = profile.Dimensions.FaceWidth;
         decimal weld = profile.WeldAllowanceMm;
+        decimal? bendRadius = rect.IsArched ? Math.Round(rect.ArcRadiusMm!.Value, 0, MidpointRounding.AwayFromZero) : null;
 
         // Top side (always miter)
         var topNet = Math.Round(topLen, 1, MidpointRounding.AwayFromZero);
         var topCut = Math.Round(topLen + 2 * weld, 1, MidpointRounding.AwayFromZero);
         if (topNet <= 0)
             throw new ArgumentException("Il profilo è troppo largo per queste misure.");
-        cuts.Add(new ProfileCut(profile.ProfileId, profile.Code, role, 1, topNet, topCut, angTL, angTR));
+        cuts.Add(new ProfileCut(profile.ProfileId, profile.Code, role, 1, topNet, topCut, angTL, angTR, bendRadius));
 
         switch (profile.CornerJoint)
         {
@@ -297,7 +301,7 @@ public sealed class WindowBomCalculator
         }
     }
 
-    /// <summary>Aggiunge il vetro e il fermavetri per una luce (rettangolare o inclinata).</summary>
+    /// <summary>Aggiunge il vetro e il fermavetri per una luce (rettangolare, inclinata o ad arco).</summary>
     private static void AddLight(List<GlassPane> glass, List<ProfileCut> cuts, GeoRect light, ProfileSpec glazingOwner, ProfileSpec? bead)
     {
         decimal gsw = light.Width + 2 * glazingOwner.Dimensions.GlazingDepth - 2 * glazingOwner.Dimensions.Clearance;
@@ -317,18 +321,20 @@ public sealed class WindowBomCalculator
         {
             decimal gshL = light.HeightLeft + 2 * glazingOwner.Dimensions.GlazingDepth - 2 * glazingOwner.Dimensions.Clearance;
             decimal gshR = light.HeightRight + 2 * glazingOwner.Dimensions.GlazingDepth - 2 * glazingOwner.Dimensions.Clearance;
-            glass.Add(new GlassPane(1, R1(gsw), R1(gshL), R1(gshR)));
+            decimal? glassRadius = light.IsArched ? R1(light.ArcRadiusMm!.Value + glazingOwner.Dimensions.GlazingDepth - glazingOwner.Dimensions.Clearance) : null;
+            decimal? glassMaxH = light.IsArched ? R1(light.MaxHeight + 2 * glazingOwner.Dimensions.GlazingDepth - 2 * glazingOwner.Dimensions.Clearance) : null;
+            glass.Add(new GlassPane(1, R1(gsw), R1(gshL), R1(gshR), glassRadius, glassMaxH));
 
             if (bead is not null)
             {
-                decimal alpha = (decimal)(Math.Atan2((double)(light.HeightRight - light.HeightLeft), (double)light.Width) * 180.0 / Math.PI);
-                decimal angTL = Math.Round((90m + alpha) / 2m, 1, MidpointRounding.AwayFromZero);
-                decimal angTR = Math.Round((90m - alpha) / 2m, 1, MidpointRounding.AwayFromZero);
+                decimal angTL = Math.Round(light.TopInteriorAngleLeft / 2m, 1, MidpointRounding.AwayFromZero);
+                decimal angTR = Math.Round(light.TopInteriorAngleRight / 2m, 1, MidpointRounding.AwayFromZero);
+                decimal? bendRadius = light.IsArched ? Math.Round(light.ArcRadiusMm!.Value, 0, MidpointRounding.AwayFromZero) : null;
 
                 cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 1, light.Width, light.Width, 45m, 45m));
                 cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 1, R1(light.HeightLeft), R1(light.HeightLeft), 45m, angTL));
                 cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 1, R1(light.HeightRight), R1(light.HeightRight), 45m, angTR));
-                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 1, R1(light.SlantLength), R1(light.SlantLength), angTL, angTR));
+                cuts.Add(new ProfileCut(bead.ProfileId, bead.Code, ProfileRole.GlazingBead, 1, R1(light.TopLength), R1(light.TopLength), angTL, angTR, bendRadius));
             }
         }
     }
@@ -344,6 +350,8 @@ public sealed class WindowBomCalculator
             throw new ArgumentException("L'altezza della finestra deve essere maggiore di zero.");
         if (spec.HeightRightMm.HasValue && spec.HeightRightMm.Value <= 0)
             throw new ArgumentException("L'altezza a destra deve essere maggiore di zero.");
+        if (spec.ArchHeightMm.HasValue && spec.ArchHeightMm.Value <= spec.HeightMm)
+            throw new ArgumentException("L'altezza in chiave deve essere maggiore dell'altezza ai lati.");
         if (spec.Layout.CountSashes() > 12)
             throw new ArgumentException("Il numero di ante deve essere compreso tra 0 e 12.");
         if (spec.Layout.CountSashes() > 0 && spec.Sash is null)
@@ -357,7 +365,7 @@ public sealed class WindowBomCalculator
     private static IReadOnlyList<ProfileCut> AggregateCuts(List<ProfileCut> cuts)
     {
         var grouped = cuts
-            .GroupBy(c => (c.ProfileId, c.Role, c.NetLengthMm, c.AngleStart, c.AngleEnd))
+            .GroupBy(c => (c.ProfileId, c.Role, c.NetLengthMm, c.AngleStart, c.AngleEnd, c.BendRadiusMm))
             .Select(g => new ProfileCut(
                 g.Key.ProfileId,
                 g.First().Code,
@@ -366,7 +374,8 @@ public sealed class WindowBomCalculator
                 g.Key.NetLengthMm,
                 g.First().CutLengthMm,
                 g.Key.AngleStart,
-                g.Key.AngleEnd))
+                g.Key.AngleEnd,
+                g.Key.BendRadiusMm))
             .OrderBy(c => c.Role)
             .ThenByDescending(c => c.NetLengthMm)
             .ToList();
@@ -377,8 +386,8 @@ public sealed class WindowBomCalculator
     private static IReadOnlyList<GlassPane> AggregateGlass(List<GlassPane> glass)
     {
         var grouped = glass
-            .GroupBy(g => (g.WidthMm, g.HeightMm, g.HeightRightMm))
-            .Select(g => new GlassPane(g.Sum(x => x.Quantity), g.Key.WidthMm, g.Key.HeightMm, g.Key.HeightRightMm))
+            .GroupBy(g => (g.WidthMm, g.HeightMm, g.HeightRightMm, g.RadiusMm, g.MaxHeightMm))
+            .Select(g => new GlassPane(g.Sum(x => x.Quantity), g.Key.WidthMm, g.Key.HeightMm, g.Key.HeightRightMm, g.Key.RadiusMm, g.Key.MaxHeightMm))
             .ToList();
 
         return grouped;

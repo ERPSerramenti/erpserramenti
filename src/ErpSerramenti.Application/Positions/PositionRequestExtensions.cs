@@ -11,5 +11,5 @@ public static class PositionRequestExtensions
             c.FrameProfileId, c.SashProfileId, c.GlazingBeadProfileId, c.MullionProfileId,
             c.GlassId, c.FinishId, c.OptionValueIds, c.AccessoryIds, date,
             c.HardwareSheetId, c.Mirrored, c.HandleHeightMm,
-            c.SashMullionProfileId, c.DividerAxes, c.SlantedHeightRightMm);
+            c.SashMullionProfileId, c.DividerAxes, c.SlantedHeightRightMm, c.ArchTotalHeightMm);
 }

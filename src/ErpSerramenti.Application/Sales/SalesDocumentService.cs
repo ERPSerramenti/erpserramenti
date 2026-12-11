@@ -465,7 +465,7 @@ public sealed class SalesDocumentService
                 c.FinishId,
                 c.AccessoryIds,
                 c.OptionValueIds,
-                c.SlantedHeightRightMm is null ? ErpSerramenti.Domain.Technical.WindowShape.Rectangle : c.Shape,
+                c.EffectiveShape,
                 ct);
             unitPrice = price.Total;
         }

@@ -36,9 +36,26 @@ public sealed record PositionConfiguration
     public int? SlantedHeightRightMm =>
         Shape == ErpSerramenti.Domain.Technical.WindowShape.Slanted && HeightRightMm is int hr && hr != HeightMm ? hr : null;
 
-    /// <summary>Altezza massima della finestra: per l'inclinata il lato più alto.</summary>
+    /// <summary>Altezza in chiave scritta per l'arco ribassato (HeightMm è l'altezza ai lati).</summary>
+    public int? ArchHeightMm { get; init; }
+
+    /// <summary>Altezza totale in chiave se la finestra è ad arco, altrimenti null. Per il tutto sesto vale altezza ai lati + metà larghezza.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public int MaxHeightMm => Math.Max(HeightMm, SlantedHeightRightMm ?? HeightMm);
+    public int? ArchTotalHeightMm => Shape switch
+    {
+        ErpSerramenti.Domain.Technical.WindowShape.RoundArch => HeightMm + (int)Math.Round(WidthMm / 2m, MidpointRounding.AwayFromZero),
+        ErpSerramenti.Domain.Technical.WindowShape.SegmentalArch when ArchHeightMm is int ah && ah > HeightMm => ah,
+        _ => null
+    };
+
+    /// <summary>Forma che vale davvero per calcolo e prezzo (rettangolare se mancano le misure della forma).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ErpSerramenti.Domain.Technical.WindowShape EffectiveShape =>
+        SlantedHeightRightMm is not null || ArchTotalHeightMm is not null ? Shape : ErpSerramenti.Domain.Technical.WindowShape.Rectangle;
+
+    /// <summary>Altezza massima della finestra: per l'inclinata il lato più alto, per l'arco l'altezza in chiave.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int MaxHeightMm => Math.Max(HeightMm, ArchTotalHeightMm ?? SlantedHeightRightMm ?? HeightMm);
 
     /// <summary>Identificatore del profilo telaio.</summary>
     public int FrameProfileId { get; init; }
@@ -92,5 +109,7 @@ public sealed record PositionConfiguration
             throw new DomainException("L'altezza deve essere maggiore di zero.");
         if (Shape == ErpSerramenti.Domain.Technical.WindowShape.Slanted && HeightRightMm is not > 0)
             throw new DomainException("Per la finestra inclinata scrivi l'altezza a destra.");
+        if (Shape == ErpSerramenti.Domain.Technical.WindowShape.SegmentalArch && (ArchHeightMm is null || ArchHeightMm <= HeightMm))
+            throw new DomainException("Per l'arco ribassato scrivi l'altezza in chiave, maggiore dell'altezza ai lati.");
     }
 }

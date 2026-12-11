@@ -10,10 +10,12 @@ namespace ErpSerramenti.Application.Production;
 /// <param name="HeightMm">Altezza del vetro in millimetri.</param>
 /// <param name="Quantity">Quantità totale di pezzi per questa misura.</param>
 /// <param name="AreaM2">Area totale della riga in metri quadri (Larghezza × Altezza / 1.000.000 × Quantità).</param>
-public sealed record GlassListRow(string Position, decimal WidthMm, decimal HeightMm, int Quantity, decimal AreaM2, decimal? HeightRightMm = null)
+public sealed record GlassListRow(string Position, decimal WidthMm, decimal HeightMm, int Quantity, decimal AreaM2, decimal? HeightRightMm = null, decimal? RadiusMm = null, decimal? MaxHeightMm = null)
 {
     /// <summary>Altezza da stampare: per i vetri sagomati "sinistra / destra".</summary>
-    public string HeightText => HeightRightMm is decimal hr && hr != HeightMm
+    public string HeightText => RadiusMm is decimal r
+        ? $"{HeightMm.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))} / {(HeightRightMm ?? HeightMm).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))} arco R {r.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))}"
+        : HeightRightMm is decimal hr && hr != HeightMm
         ? $"{HeightMm.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))} / {hr.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))}"
         : HeightMm.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("it-IT"));
 }

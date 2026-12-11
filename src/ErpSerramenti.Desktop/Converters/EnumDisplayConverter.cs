@@ -62,7 +62,9 @@ public sealed class EnumDisplayConverter : IValueConverter
 
         Add<WindowShape>(
             (WindowShape.Rectangle, "Rettangolare"),
-            (WindowShape.Slanted, "Inclinata (traverso alto inclinato)"));
+            (WindowShape.Slanted, "Inclinata (traverso alto inclinato)"),
+            (WindowShape.RoundArch, "Arco a tutto sesto"),
+            (WindowShape.SegmentalArch, "Arco ribassato"));
 
         Add<CostUnit>(
             (CostUnit.PerPiece, "Al pezzo"),

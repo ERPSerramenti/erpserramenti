@@ -26,4 +26,5 @@ public sealed record WindowSpec(
     ProfileSpec? Mullion,
     ProfileSpec? SashMullion = null,
     IReadOnlyDictionary<string, decimal>? DividerAxes = null,
-    int? HeightRightMm = null);
+    int? HeightRightMm = null,
+    int? ArchHeightMm = null);

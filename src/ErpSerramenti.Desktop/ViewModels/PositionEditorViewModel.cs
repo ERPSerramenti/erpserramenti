@@ -150,7 +150,8 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
     /// <summary>
     /// Forme disponibili per la finestra.
     /// </summary>
-    public static IReadOnlyList<WindowShape> Shapes { get; } = [WindowShape.Rectangle, WindowShape.Slanted];
+    public static IReadOnlyList<WindowShape> Shapes { get; } =
+        [WindowShape.Rectangle, WindowShape.Slanted, WindowShape.RoundArch, WindowShape.SegmentalArch];
 
     /// <summary>Forma della finestra scelta.</summary>
     [ObservableProperty]
@@ -160,44 +161,112 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
     [ObservableProperty]
     private decimal? heightRightMm;
 
+    /// <summary>Altezza in chiave per l'arco ribassato.</summary>
+    [ObservableProperty]
+    private decimal? archHeightMm;
+
     /// <summary>
     /// Indica se la forma selezionata è inclinata.
     /// </summary>
     public bool IsSlanted => SelectedShape == WindowShape.Slanted;
 
     /// <summary>
+    /// Indica se la forma selezionata è un arco ribassato.
+    /// </summary>
+    public bool IsSegmentalArch => SelectedShape == WindowShape.SegmentalArch;
+
+    /// <summary>
+    /// Indica se la forma selezionata è un arco a tutto sesto.
+    /// </summary>
+    public bool IsRoundArch => SelectedShape == WindowShape.RoundArch;
+
+    /// <summary>
+    /// Indica se la forma selezionata è un arco (tutto sesto o ribassato).
+    /// </summary>
+    public bool IsArch => IsSegmentalArch || IsRoundArch;
+
+    /// <summary>
     /// Etichetta dinamica per il campo altezza.
     /// </summary>
-    public string HeightLabel => IsSlanted ? "Altezza sinistra mm" : "Altezza mm";
+    public string HeightLabel => IsSlanted
+        ? "Altezza sinistra mm"
+        : IsArch
+            ? "Altezza ai lati mm"
+            : "Altezza mm";
+
+    /// <summary>
+    /// Informazione calcolata per l'arco a tutto sesto (altezza in chiave e raggio).
+    /// </summary>
+    public string? RoundArchInfo => IsRoundArch && WidthMm > 0 && HeightMm > 0
+        ? $"Altezza in chiave {HeightMm + WidthMm / 2:N0} mm (raggio {WidthMm / 2:N0} mm)"
+        : null;
 
     partial void OnSelectedShapeChanged(WindowShape value)
     {
         OnPropertyChanged(nameof(IsSlanted));
+        OnPropertyChanged(nameof(IsSegmentalArch));
+        OnPropertyChanged(nameof(IsRoundArch));
+        OnPropertyChanged(nameof(IsArch));
         OnPropertyChanged(nameof(HeightLabel));
+        OnPropertyChanged(nameof(RoundArchInfo));
 
         if (value == WindowShape.Slanted && HeightRightMm is null)
         {
             HeightRightMm = HeightMm;
         }
+
+        if (value == WindowShape.SegmentalArch && ArchHeightMm is null)
+        {
+            ArchHeightMm = HeightMm + (WidthMm is decimal w ? Math.Round(w / 4, 0, MidpointRounding.AwayFromZero) : 0);
+        }
+    }
+
+    partial void OnWidthMmChanged(decimal? value)
+    {
+        OnPropertyChanged(nameof(RoundArchInfo));
+    }
+
+    partial void OnHeightMmChanged(decimal? value)
+    {
+        OnPropertyChanged(nameof(RoundArchInfo));
     }
 
     private decimal? HeightRightForGeometry => IsSlanted ? HeightRightMm : null;
 
+    private decimal? ArchHeightForGeometry => IsRoundArch
+        ? HeightMm + WidthMm / 2
+        : IsSegmentalArch
+            ? ArchHeightMm
+            : null;
+
     private string? ValidateShape()
     {
-        if (!IsSlanted)
+        if (IsSlanted)
         {
+            if (HeightRightMm is null or <= 0)
+            {
+                return "Per la finestra inclinata scrivi l'altezza a destra.";
+            }
+
+            if (HeightRightMm == HeightMm)
+            {
+                return "Le due altezze sono uguali: scegli la forma Rettangolare.";
+            }
+
             return null;
         }
 
-        if (HeightRightMm is null or <= 0)
+        if (IsSegmentalArch)
         {
-            return "Per la finestra inclinata scrivi l'altezza a destra.";
-        }
+            if (ArchHeightMm is null || ArchHeightMm <= HeightMm)
+            {
+                return "Per l'arco ribassato scrivi l'altezza in chiave, maggiore dell'altezza ai lati.";
+            }
 
-        if (HeightRightMm == HeightMm)
-        {
-            return "Le due altezze sono uguali: scegli la forma Rettangolare.";
+            if (ArchHeightMm > HeightMm + WidthMm / 2)
+            {
+                return "L'altezza in chiave supera il tutto sesto: al massimo altezza ai lati + metà larghezza.";
+            }
         }
 
         return null;
@@ -372,7 +441,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             if (e.PropertyName is nameof(SelectedOpeningType) or nameof(SelectedHardwareSheet)
                 or nameof(WidthMm) or nameof(HeightMm) or nameof(FrameProfile) or nameof(SashProfile)
                 or nameof(MullionProfile) or nameof(Mirrored) or nameof(SashMullionProfile)
-                or nameof(SelectedShape) or nameof(HeightRightMm))
+                or nameof(SelectedShape) or nameof(HeightRightMm) or nameof(ArchHeightMm))
             {
                 RefreshHandleHeights();
                 RefreshAccessoryLines();
@@ -607,6 +676,7 @@ public partial class PositionEditorViewModel : ViewModelBase, ILoadablePage
             HeightMm = (int)HeightMm,
             Shape = SelectedShape,
             HeightRightMm = IsSlanted ? (int?)HeightRightMm : null,
+            ArchHeightMm = IsSegmentalArch ? (int?)ArchHeightMm : null,
             FrameProfileId = FrameProfile.Id,
             SashProfileId = SashProfile?.Id,
             GlazingBeadProfileId = GlazingBeadProfile?.Id,

@@ -491,13 +491,13 @@ public class WindowDrawing : Control
         else
         {
             // Quota destra: dal punto alto destro al fondo
-            double topRightY = outerRect.Top + (double)(geo.HeightMm - geo.Top.HeightRightMm) * _lastScale;
+            double topRightY = outerRect.Top + (double)(geo.HeightMm - RightDimMm(geo.Top)) * _lastScale;
             double dimX = outerRect.Right + 20;
             ctx.DrawLine(pen, new Point(dimX, topRightY), new Point(dimX, outerRect.Bottom));
             ctx.DrawLine(pen, new Point(dimX - 4, topRightY), new Point(dimX + 4, topRightY));
             ctx.DrawLine(pen, new Point(dimX - 4, outerRect.Bottom), new Point(dimX + 4, outerRect.Bottom));
 
-            var heightRightText = MakeText(((int)geo.Top.HeightRightMm).ToString("0", CultureInfo.CurrentCulture), 13, textColor);
+            var heightRightText = MakeText(((int)RightDimMm(geo.Top)).ToString("0", CultureInfo.CurrentCulture), 13, textColor);
             double htyR = topRightY + (outerRect.Bottom - topRightY - heightRightText.Height) / 2.0;
             ctx.DrawText(heightRightText, new Point(dimX + 6, htyR));
 
@@ -545,25 +545,40 @@ public class WindowDrawing : Control
         ];
     }
 
+    /// <summary>
+    /// Converte coordinate in millimetri in pixel usando l'origine e la scala correnti.
+    /// </summary>
+    private Point ToPx(decimal x, decimal y) =>
+        new(_lastOriginX + (double)x * _lastScale,
+            _lastOriginY + (double)y * _lastScale);
+
+    /// <summary>
+    /// Costruisce la geometria Avalonia per un GeoRect.
+    /// Se non inclinato restituisce un rettangolo; altrimenti traccia il contorno
+    /// con il lato alto rettilineo o curvo (arco).
+    /// </summary>
     private Geometry ToShape(GeoRect r)
     {
         if (!r.IsSlanted)
             return new RectangleGeometry(ToPx(r));
 
         var pts = ToPxPoints(r);
-        var sg = new StreamGeometry();
+        var sg  = new StreamGeometry();
         using (var c = sg.Open())
         {
             c.BeginFigure(pts[0], true);
             c.LineTo(pts[1]);
-            c.LineTo(pts[2]);
-            c.LineTo(pts[3]);
+            foreach (var (x, y) in r.TopEdgePoints())
+                c.LineTo(ToPx(x, y));
             c.EndFigure(true);
         }
         return sg;
     }
 
-    private static GeoRect Inner(GeoRect r, decimal face, SlantedTop? top)
+    // Quota a destra: per l'arco l'altezza in chiave, per l'inclinata l'altezza destra
+    private static decimal RightDimMm(TopShape top) => top is ArchedTop ? top.BoxHeightMm : top.HeightRightMm;
+
+    private static GeoRect Inner(GeoRect r, decimal face, TopShape? top)
     {
         var inner = new GeoRect(r.X + face, r.Y + face, r.Width - 2 * face, r.Height - 2 * face);
         if (top is not null && r.IsSlanted)
