@@ -73,6 +73,14 @@ public static class DependencyInjection
         services.AddScoped<IHardwareSheetRepository, HardwareSheetRepository>();
         services.AddScoped<IOpeningRepository, OpeningRepository>();
         services.AddScoped<IAccessoryRepository, AccessoryRepository>();
+        services.AddSingleton<ErpSerramenti.Application.Assistant.IAiSettingsStore>(_ => new Assistant.JsonAiSettingsStore());
+        services.AddSingleton<ErpSerramenti.Application.Assistant.IAiChatClientFactory, Assistant.AiChatClientFactory>();
+        if (OperatingSystem.IsMacOS())
+            services.AddSingleton<ErpSerramenti.Application.Assistant.ISecretStore, Assistant.MacKeychainSecretStore>();
+        else if (OperatingSystem.IsWindows())
+            services.AddSingleton<ErpSerramenti.Application.Assistant.ISecretStore, Assistant.DpapiSecretStore>();
+        else
+            services.AddSingleton<ErpSerramenti.Application.Assistant.ISecretStore, Assistant.FileSecretStore>();
 
         return services;
     }

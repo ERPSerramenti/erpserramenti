@@ -65,5 +65,6 @@ public static class DependencyInjection
         services.AddScoped<IAssistantToolProvider, AccessoryTools>();
         services.AddScoped<IAssistantToolProvider, ProfileTools>();
         services.AddScoped<AssistantToolRegistry>();
+        services.AddScoped<AiSettingsService>();
     }
 }

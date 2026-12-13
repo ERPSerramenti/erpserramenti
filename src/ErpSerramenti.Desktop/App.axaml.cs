@@ -100,6 +100,7 @@ public partial class App : Avalonia.Application
         builder.Services.AddTransient<SalesDocumentsViewModel>();
         builder.Services.AddTransient<ProductionViewModel>();
         builder.Services.AddTransient<UsersViewModel>();
+        builder.Services.AddTransient<AiSettingsViewModel>();
         builder.Services.AddTransient<TechnicalCatalogViewModel>();
         builder.Services.AddTransient<OpeningTypesViewModel>();
         builder.Services.AddTransient<OpeningsViewModel>();

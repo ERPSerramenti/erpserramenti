@@ -56,6 +56,7 @@ public partial class MainViewModel : ViewModelBase
             new("documents", "Preventivi e ordini", "Documenti a posizioni configurate"),
             new("production", "Produzione", "Stampe e file di lavorazione degli ordini"),
             new("settings", "Impostazioni", "Azienda, utenti e numeratori"),
+            new("ai", "Assistente AI", "Scelta dell'AI: Qwen locale, ChatGPT o Claude"),
         };
 
         SelectedModule = Modules[0];

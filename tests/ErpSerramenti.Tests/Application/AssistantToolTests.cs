@@ -51,7 +51,7 @@ public class AssistantToolTests : IDisposable
         var registry = new AssistantToolRegistry([provider]);
 
         var clientiTools = registry.ForAreas(["CLIENTI"]).ToList();
-        Assert.Single(clientiTools);
+        Assert.Single(clientiTools!);
         Assert.Equal("a", clientiTools[0].Name);
 
         var toolB = registry.Find("b");
@@ -107,7 +107,7 @@ public class AssistantToolTests : IDisposable
             ["text"] = "rossi"
         }, CancellationToken.None);
 
-        var customers = ((JsonElement)result!).Deserialize<List<CustomerSummary>>(AIJsonUtilities.DefaultOptions);
+        var customers = ((JsonElement)result!).Deserialize<List<CustomerSummary>>(AIJsonUtilities.DefaultOptions)!;
         Assert.Single(customers);
         Assert.Equal("RS", customers[0].Code);
         Assert.Equal("01234567890", customers[0].VatNumber);
@@ -137,7 +137,7 @@ public class AssistantToolTests : IDisposable
         }, CancellationToken.None);
 
         var customers = ((JsonElement)searchResult!).Deserialize<List<CustomerSummary>>(AIJsonUtilities.DefaultOptions);
-        var created = Assert.Single(customers);
+        var created = Assert.Single(customers!);
 
         var updateFn = allTools.Single(t => t.Function.Name == "update_customer").Function;
         await updateFn.InvokeAsync(new AIFunctionArguments
@@ -152,7 +152,7 @@ public class AssistantToolTests : IDisposable
         }, CancellationToken.None);
 
         var updatedCustomers = ((JsonElement)updatedResult!).Deserialize<List<CustomerSummary>>(AIJsonUtilities.DefaultOptions);
-        var updated = Assert.Single(updatedCustomers);
+        var updated = Assert.Single(updatedCustomers!);
         Assert.Equal("Rossi Serramenti", updated.Name);
         Assert.Equal("0123 456", updated.Phone);
     }

@@ -1,0 +1,93 @@
+<UserControl x:Class="ErpSerramenti.Desktop.Views.AiSettingsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             x:DataType="vm:AiSettingsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.success">
+            <Setter Property="Foreground" Value="#2E7D32"/>
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="#C62828"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="640" HorizontalAlignment="Left" Margin="24" Spacing="16">
+
+            <!-- Title -->
+            <TextBlock Text="Assistente AI" FontSize="22" FontWeight="SemiBold"/>
+            <TextBlock Text="Scegli quale intelligenza artificiale usa il programma." Opacity="0.7"/>
+
+            <!-- Local Provider Card -->
+            <Border Background="{DynamicResource PanelBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="12">
+                    <RadioButton GroupName="provider" IsChecked="{Binding IsLocal}" FontWeight="Bold" Content="AI locale (Qwen)"/>
+                    <TextBlock TextWrapping="Wrap" Opacity="0.7"
+                               Text="Gira sul tuo computer: i dati non escono dall'azienda. Serve un server compatibile OpenAI (llama.cpp, Ollama, LM Studio)."/>
+                    <StackPanel IsVisible="{Binding IsLocal}" Spacing="8">
+                        <TextBlock Text="Indirizzo del server"/>
+                        <TextBox Text="{Binding LocalEndpoint}" PlaceholderText="http://localhost:1234/v1/chat/completions"/>
+                        <TextBlock Text="Modello"/>
+                        <TextBox Text="{Binding LocalModel}" PlaceholderText="es. qwen2.5-coder-32b"/>
+                        <TextBlock Text="Chiave API (facoltativa)"/>
+                        <TextBox Text="{Binding LocalApiKey}" PasswordChar="●" PlaceholderText="Facoltativa"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- OpenAI Provider Card -->
+            <Border Background="{DynamicResource PanelBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="12">
+                    <RadioButton GroupName="provider" IsChecked="{Binding IsOpenAi}" FontWeight="Bold" Content="ChatGPT (OpenAI)"/>
+                    <TextBlock TextWrapping="Wrap" Opacity="0.7"
+                               Text="Servizio di OpenAI su internet. Serve una chiave API di platform.openai.com."/>
+                    <StackPanel IsVisible="{Binding IsOpenAi}" Spacing="8">
+                        <TextBlock Text="Modello"/>
+                        <TextBox Text="{Binding OpenAiModel}" PlaceholderText="es. gpt-4o"/>
+                        <TextBlock Text="Chiave API"/>
+                        <TextBox Text="{Binding OpenAiApiKey}" PasswordChar="●" PlaceholderText="Incolla qui la nuova chiave"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasOpenAiKey}">
+                            <TextBlock Text="✓ Chiave salvata nel portachiavi" VerticalAlignment="Center"/>
+                            <Button Content="Rimuovi" Command="{Binding RemoveOpenAiKeyCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Anthropic Provider Card -->
+            <Border Background="{DynamicResource PanelBackgroundBrush}" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="12">
+                    <RadioButton GroupName="provider" IsChecked="{Binding IsAnthropic}" FontWeight="Bold" Content="Claude (Anthropic)"/>
+                    <TextBlock TextWrapping="Wrap" Opacity="0.7"
+                               Text="Servizio di Anthropic su internet. Serve una chiave API di console.anthropic.com."/>
+                    <StackPanel IsVisible="{Binding IsAnthropic}" Spacing="8">
+                        <TextBlock Text="Modello"/>
+                        <TextBox Text="{Binding AnthropicModel}" PlaceholderText="es. claude-sonnet-4-20250514"/>
+                        <TextBlock Text="Chiave API"/>
+                        <TextBox Text="{Binding AnthropicApiKey}" PasswordChar="●" PlaceholderText="Incolla qui la nuova chiave"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasAnthropicKey}">
+                            <TextBlock Text="✓ Chiave salvata nel portachiavi" VerticalAlignment="Center"/>
+                            <Button Content="Rimuovi" Command="{Binding RemoveAnthropicKeyCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Action Buttons -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Prova collegamento" Command="{Binding TestCommand}" IsEnabled="{Binding !IsBusy}"/>
+                <Button Content="Salva" Command="{Binding SaveCommand}" Classes="accent" IsEnabled="{Binding !IsBusy}"/>
+            </StackPanel>
+
+            <!-- Status Message -->
+            <TextBlock Text="{Binding StatusMessage}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding StatusMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Classes.success="{Binding IsSuccess}"
+                       Classes.error="{Binding !IsSuccess}"/>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
