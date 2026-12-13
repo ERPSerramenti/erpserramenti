@@ -112,7 +112,7 @@ public sealed class AssistantChatService(
         {
             return await RunLoopAsync(ct);
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // Se la chiamata all'AI fallisce a metà, toglie i messaggi incompleti
             // (chiamate a funzioni senza risultato) così la conversazione resta valida.
@@ -120,7 +120,7 @@ public sealed class AssistantChatService(
             _pendingCall = null;
             _pendingTool = null;
             _pendingResults = null;
-            throw;
+            throw new InvalidOperationException(AiErrorMessages.Describe(ex, current.Provider, current), ex);
         }
     }
 

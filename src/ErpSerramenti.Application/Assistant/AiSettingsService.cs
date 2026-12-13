@@ -153,7 +153,7 @@ public sealed class AiSettingsService(IAiSettingsStore store, ISecretStore secre
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             return new AiConnectionTestResult(false,
-                "Collegamento non riuscito: " + ex.Message);
+                "Collegamento non riuscito. " + AiErrorMessages.Describe(ex, provider, settings));
         }
     }
 
