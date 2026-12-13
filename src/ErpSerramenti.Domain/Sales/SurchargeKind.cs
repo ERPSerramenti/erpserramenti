@@ -15,5 +15,8 @@ public enum SurchargeKind
     OptionValue,
 
     /// <summary>Forma della finestra (es. inclinata): l'id elemento è il valore della forma.</summary>
-    Shape
+    Shape,
+
+    /// <summary>Vetro: l'id elemento è il vetro scelto nella posizione.</summary>
+    Glass
 }

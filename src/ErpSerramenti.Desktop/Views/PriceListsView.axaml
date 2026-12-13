@@ -191,53 +191,64 @@
                     <TabItem Header="Maggiorazioni">
                         <StackPanel Spacing="8" Margin="4">
 
-                            <ListBox ItemsSource="{Binding SurchargeItems}"
-                                     MaxHeight="150">
+                            <ListBox ItemsSource="{Binding SurchargeRows}"
+                                     SelectedItem="{Binding SelectedSurchargeRow, Mode=TwoWay}"
+                                     MaxHeight="220">
                                 <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="dom:Surcharge">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="{Binding Kind, Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
-                                            <TextBlock Text="{Binding ItemId}" />
-                                            <TextBlock Text="{Binding Mode, Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
-                                            <TextBlock Text="{Binding Amount, StringFormat={}{0:N2}}" />
-                                        </StackPanel>
+                                    <DataTemplate x:DataType="vm:SurchargeRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Width="330">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{Binding ItemLabel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock FontSize="12" Opacity="0.7">
+                                                    <Run Text="{Binding KindLabel}" />
+                                                    <Run Text=" · " />
+                                                    <Run Text="{Binding ModeLabel}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding AmountText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
 
-                            <TextBlock Text="Percentuale: importo in % sul prezzo base. A pezzo: importo fisso. Al m²: importo per metro quadro."
+                            <TextBlock Text="Clic su una riga per modificarla. Percentuale: importo in % sul prezzo base. A pezzo: importo fisso. Al m²: importo per metro quadro."
                                        TextWrapping="Wrap"
                                        FontSize="11"
                                        Foreground="Gray" />
 
+                            <TextBlock Text="Tipo di maggiorazione" />
                             <ComboBox ItemsSource="{Binding SurchargeKinds}"
                                       SelectedItem="{Binding SelectedSurchargeKind, Mode=TwoWay}"
-                                      PlaceholderText="Tipo maggiorazione" />
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="dom:SurchargeKind">
+                                        <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
 
-                            <StackPanel Spacing="4" IsVisible="{Binding IsItemIdVisible}">
-                                <TextBlock Text="Id elemento" />
-                                <NumericUpDown Value="{Binding SurchargeItemId, Mode=TwoWay}"
-                                               FormatString="N0"
-                                               Minimum="0"
-                                               Maximum="999999" />
-                            </StackPanel>
+                            <TextBlock Text="Elemento" />
+                            <ComboBox ItemsSource="{Binding SurchargeTargets}"
+                                      SelectedItem="{Binding SelectedSurchargeTarget, Mode=TwoWay}"
+                                      PlaceholderText="Scegli l'elemento"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SurchargeTarget">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
 
-                            <StackPanel Spacing="4" IsVisible="{Binding IsShapeSurcharge}">
-                                <TextBlock Text="Forma" />
-                                <ComboBox HorizontalAlignment="Stretch"
-                                          ItemsSource="{x:Static vm:PriceListsViewModel.SurchargeShapes}"
-                                          SelectedItem="{Binding SelectedSurchargeShape, Mode=TwoWay}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="tech:WindowShape">
-                                            <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-
+                            <TextBlock Text="Modo" />
                             <ComboBox ItemsSource="{Binding SurchargeModes}"
                                       SelectedItem="{Binding SelectedSurchargeMode, Mode=TwoWay}"
-                                      PlaceholderText="Modalità" />
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="dom:SurchargeMode">
+                                        <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
 
                             <TextBlock Text="Importo" />
                             <NumericUpDown Value="{Binding SurchargeAmount, Mode=TwoWay}"

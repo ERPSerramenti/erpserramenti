@@ -466,7 +466,8 @@ public sealed class SalesDocumentService
                 c.AccessoryIds,
                 c.OptionValueIds,
                 c.EffectiveShape,
-                ct);
+                ct,
+                c.GlassId);
             unitPrice = price.Total;
         }
         catch (DomainException ex)

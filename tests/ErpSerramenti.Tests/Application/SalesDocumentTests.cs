@@ -150,7 +150,8 @@ public sealed class SalesDocumentTests : IDisposable
         var pricing = new PositionPricingService(
             new PriceListRepository(ctx),
             new FinishRepository(ctx),
-            new AccessoryRepository(ctx));
+            new AccessoryRepository(ctx),
+            new ErpSerramenti.Infrastructure.Catalog.GlassRepository(ctx));
 
         var calculation = new PositionCalculationService(
             new OpeningTypeRepository(ctx),

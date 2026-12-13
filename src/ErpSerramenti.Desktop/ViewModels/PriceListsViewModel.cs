@@ -20,6 +20,10 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
     private readonly PriceListService service;
     private readonly OpeningTypeService openingTypeService;
     private readonly ProfileSystemService profileSystemService;
+    private readonly ErpSerramenti.Application.Catalog.FinishService finishService;
+    private readonly ErpSerramenti.Application.Catalog.GlassService glassService;
+    private readonly AccessoryService accessoryService;
+    private readonly OptionGroupService optionGroupService;
 
     private IReadOnlyList<OpeningType> openingTypes = [];
     private IReadOnlyList<ProfileSystem> systems = [];
@@ -57,6 +61,7 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
     {
         OnPropertyChanged(nameof(IsShapeSurcharge));
         OnPropertyChanged(nameof(IsItemIdVisible));
+        RefreshSurchargeTargets();
 
         if (value == SurchargeKind.Shape)
         {
@@ -255,8 +260,16 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
     public PriceListsViewModel(
         PriceListService service,
         OpeningTypeService openingTypeService,
-        ProfileSystemService profileSystemService)
+        ProfileSystemService profileSystemService,
+        ErpSerramenti.Application.Catalog.FinishService finishService,
+        ErpSerramenti.Application.Catalog.GlassService glassService,
+        AccessoryService accessoryService,
+        OptionGroupService optionGroupService)
     {
+        this.finishService = finishService;
+        this.glassService = glassService;
+        this.accessoryService = accessoryService;
+        this.optionGroupService = optionGroupService;
         this.service = service;
         this.openingTypeService = openingTypeService;
         this.profileSystemService = profileSystemService;
@@ -280,6 +293,8 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
         var list = await service.ListAsync(ShowInactive, CancellationToken.None);
         Items.Clear();
         foreach (var item in list) Items.Add(item);
+
+        await LoadSurchargeTargetsAsync();
     }
 
     partial void OnShowInactiveChanged(bool value) => _ = LoadAsync();
@@ -302,6 +317,7 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
             RebuildTableRows();
             CellItems.Clear();
             SurchargeItems.Clear();
+            RebuildSurchargeRows();
         }
     }
 
@@ -543,6 +559,11 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
     private async Task SetSurchargeAsync()
     {
         if (SelectedItem is null) return;
+        if (SelectedSurchargeTarget is null)
+        {
+            ErrorMessage = "Scegli l'elemento a cui applicare la maggiorazione.";
+            return;
+        }
         try
         {
             var kind = SelectedSurchargeKind;
@@ -589,6 +610,7 @@ public partial class PriceListsViewModel : ViewModelBase, ILoadablePage
     {
         SurchargeItems.Clear();
         foreach (var s in list.Surcharges) SurchargeItems.Add(s);
+        RebuildSurchargeRows();
     }
 
     private async Task ReloadSelectedAsync()

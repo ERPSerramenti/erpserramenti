@@ -14,6 +14,7 @@ public sealed class PositionPricingService
     private readonly IPriceListRepository priceListRepository;
     private readonly IFinishRepository finishRepository;
     private readonly IAccessoryRepository accessoryRepository;
+    private readonly IGlassRepository glassRepository;
 
     /// <summary>
     /// Costruttore del servizio di pricing.
@@ -24,8 +25,10 @@ public sealed class PositionPricingService
     public PositionPricingService(
         IPriceListRepository priceListRepository,
         IFinishRepository finishRepository,
-        IAccessoryRepository accessoryRepository)
+        IAccessoryRepository accessoryRepository,
+        IGlassRepository glassRepository)
     {
+        this.glassRepository = glassRepository;
         this.priceListRepository = priceListRepository;
         this.finishRepository = finishRepository;
         this.accessoryRepository = accessoryRepository;
@@ -55,7 +58,8 @@ public sealed class PositionPricingService
         IReadOnlyList<int> accessoryIds,
         IReadOnlyList<int> optionValueIds,
         WindowShape shape,
-        CancellationToken ct)
+        CancellationToken ct,
+        int? glassId = null)
     {
         var priceList = await priceListRepository.GetAsync(priceListId, ct)
             ?? throw new DomainException("Listino non trovato.");
@@ -82,6 +86,17 @@ public sealed class PositionPricingService
                 var description = finish is not null
                     ? "Colore " + finish.Code
                     : "Colore " + finishId.Value;
+                lines.Add(new PositionPriceLine(description, surcharge.AmountFor(basePrice, widthMm, heightMm)));
+            }
+        }
+
+        if (glassId.HasValue)
+        {
+            var surcharge = priceList.FindSurcharge(SurchargeKind.Glass, glassId.Value);
+            if (surcharge is not null)
+            {
+                var glass = await glassRepository.GetAsync(glassId.Value, ct);
+                var description = glass is not null ? "Vetro " + glass.Code : "Vetro " + glassId.Value;
                 lines.Add(new PositionPriceLine(description, surcharge.AmountFor(basePrice, widthMm, heightMm)));
             }
         }

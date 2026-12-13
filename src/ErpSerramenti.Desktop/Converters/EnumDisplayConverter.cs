@@ -115,7 +115,8 @@ public sealed class EnumDisplayConverter : IValueConverter
             (SurchargeKind.Finish, "Colore"),
             (SurchargeKind.Accessory, "Accessorio"),
             (SurchargeKind.OptionValue, "Opzione"),
-            (SurchargeKind.Shape, "Forma della finestra"));
+            (SurchargeKind.Shape, "Forma della finestra"),
+            (SurchargeKind.Glass, "Vetro"));
 
         Add<SurchargeMode>(
             (SurchargeMode.FixedPerPiece, "Importo a pezzo"),

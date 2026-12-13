@@ -122,7 +122,8 @@ public sealed class PriceListTests : IDisposable
         var pricing = new PositionPricingService(
             new PriceListRepository(ctx),
             new FinishRepository(ctx),
-            new AccessoryRepository(ctx));
+            new AccessoryRepository(ctx),
+            new ErpSerramenti.Infrastructure.Catalog.GlassRepository(ctx));
 
         var result = await pricing.PriceAsync(
             pl.Id, ot.Id, 99, 1100, 1300, null, [], [9], ErpSerramenti.Domain.Technical.WindowShape.Rectangle, ct);
@@ -157,7 +158,8 @@ public sealed class PriceListTests : IDisposable
         var pricing = new PositionPricingService(
             new PriceListRepository(ctx),
             new FinishRepository(ctx),
-            new AccessoryRepository(ctx));
+            new AccessoryRepository(ctx),
+            new ErpSerramenti.Infrastructure.Catalog.GlassRepository(ctx));
 
         await Assert.ThrowsAsync<DomainException>(() =>
             pricing.PriceAsync(pl.Id, ot.Id, 99, 1500, 1300, null, [], [], ErpSerramenti.Domain.Technical.WindowShape.Rectangle, ct));
@@ -189,7 +191,8 @@ public sealed class PriceListTests : IDisposable
         var pricing = new PositionPricingService(
             new PriceListRepository(ctx),
             new FinishRepository(ctx),
-            new AccessoryRepository(ctx));
+            new AccessoryRepository(ctx),
+            new ErpSerramenti.Infrastructure.Catalog.GlassRepository(ctx));
 
         // Act – Slanted shape triggers the surcharge
         var result = await pricing.PriceAsync(
@@ -208,7 +211,8 @@ public sealed class PriceListTests : IDisposable
         var pricing2 = new PositionPricingService(
             new PriceListRepository(ctx2),
             new FinishRepository(ctx2),
-            new AccessoryRepository(ctx2));
+            new AccessoryRepository(ctx2),
+            new ErpSerramenti.Infrastructure.Catalog.GlassRepository(ctx2));
 
         var resultRect = await pricing2.PriceAsync(
             pl.Id, ot.Id, 99, 1100, 1300, null, [], [],
@@ -217,5 +221,41 @@ public sealed class PriceListTests : IDisposable
         // Assert – no surcharge for rectangle
         Assert.Empty(resultRect.Surcharges);
         Assert.Equal(370m, resultRect.Total);
+    }
+
+    [Fact]
+    public async Task Price_GlassSurcharge_AddsSurchargeForChosenGlass()
+    {
+        var glassCtx = _db.CreateContext();
+        var glass = new Glass("BE-44", "Vetrocamera basso emissivo", 28m);
+        glassCtx.Add(glass);
+        await glassCtx.SaveChangesAsync(ct);
+
+        var otSvc = TestOpenings.Service(_db.CreateContext());
+        var ot = await otSvc.CreateWithSashesAsync("F1", "Finestra 1 anta", 1, 400, 2000, 400, 2400, ct);
+
+        var plSvc = new PriceListService(new PriceListRepository(_db.CreateContext()));
+        var pl = await plSvc.CreateAsync("L1", "Listino 2026", new DateOnly(2026, 1, 1), null, ct);
+        await plSvc.EditAsync(pl.Id, p =>
+        {
+            var t = p.AddTable(ot.Id, null, PriceTableMode.Grid);
+            t.SetCell(1000, 1200, 300m);
+            t.SetCell(1200, 1400, 370m);
+            p.SetSurcharge(SurchargeKind.Glass, glass.Id, SurchargeMode.PerSquareMeter, 20m);
+        }, ct);
+
+        var ctx = _db.CreateContext();
+        var pricing = new PositionPricingService(
+            new PriceListRepository(ctx),
+            new FinishRepository(ctx),
+            new AccessoryRepository(ctx),
+            new ErpSerramenti.Infrastructure.Catalog.GlassRepository(ctx));
+
+        var result = await pricing.PriceAsync(pl.Id, ot.Id, 99, 1100, 1300, null, [], [], ErpSerramenti.Domain.Technical.WindowShape.Rectangle, ct, glassId: glass.Id);
+        Assert.Equal(398.60m, result.Total);
+        Assert.Contains(result.Surcharges, l => l.Description == "Vetro BE-44" && l.Amount == 28.60m);
+
+        var result2 = await pricing.PriceAsync(pl.Id, ot.Id, 99, 1100, 1300, null, [], [], ErpSerramenti.Domain.Technical.WindowShape.Rectangle, ct, glassId: glass.Id + 1);
+        Assert.Equal(370m, result2.Total);
     }
 }
