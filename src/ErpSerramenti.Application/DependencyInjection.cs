@@ -1,3 +1,4 @@
+using ErpSerramenti.Application.Assistant;
 using ErpSerramenti.Application.Catalog;
 using ErpSerramenti.Application.Identity;
 using ErpSerramenti.Application.Parties;
@@ -47,6 +48,22 @@ public static class DependencyInjection
         services.AddScoped<Sales.PositionPricingService>();
         services.AddScoped<Sales.SalesDocumentService>();
         services.AddScoped<Sales.SalesDocumentPrintService>();
+        services.AddAssistantTools();
         return services;
+    }
+
+    /// <summary>
+    /// Registra gli strumenti che l'assistente AI può usare e il loro registro.
+    /// </summary>
+    private static void AddAssistantTools(this IServiceCollection services)
+    {
+        services.AddScoped<IAssistantToolProvider, CustomerTools>();
+        services.AddScoped<IAssistantToolProvider, CatalogTools>();
+        services.AddScoped<IAssistantToolProvider, SalesTools>();
+        services.AddScoped<IAssistantToolProvider, PriceListTools>();
+        services.AddScoped<IAssistantToolProvider, TechnicalTools>();
+        services.AddScoped<IAssistantToolProvider, AccessoryTools>();
+        services.AddScoped<IAssistantToolProvider, ProfileTools>();
+        services.AddScoped<AssistantToolRegistry>();
     }
 }
