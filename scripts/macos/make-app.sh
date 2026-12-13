@@ -30,6 +30,14 @@ dotnet publish "$ROOT/src/ErpSerramenti.Desktop/ErpSerramenti.Desktop.csproj" \
     -p:UseAppHost=true \
     -o "$APP/Contents/MacOS"
 
+# Server MCP (per comandare l'ERP da Claude Desktop o altre AI) nella stessa cartella
+dotnet publish "$ROOT/src/ErpSerramenti.Mcp/ErpSerramenti.Mcp.csproj" \
+    -c Release \
+    -r "$RID" \
+    --self-contained true \
+    -p:UseAppHost=true \
+    -o "$APP/Contents/MacOS"
+
 # --- Generazione dell'icona .icns ---
 
 # Cartella temporanea per l'iconset, rimossa automaticamente all'uscita

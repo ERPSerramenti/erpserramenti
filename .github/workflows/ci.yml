@@ -54,7 +54,9 @@ jobs:
           global-json-file: global.json
 
       - name: Publish win-x64
-        run: dotnet publish src/ErpSerramenti.Desktop/ErpSerramenti.Desktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
+        run: |
+          dotnet publish src/ErpSerramenti.Desktop/ErpSerramenti.Desktop.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
+          dotnet publish src/ErpSerramenti.Mcp/ErpSerramenti.Mcp.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64
 
       - name: Inno Setup
         shell: pwsh
