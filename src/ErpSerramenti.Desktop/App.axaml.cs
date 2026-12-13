@@ -101,6 +101,9 @@ public partial class App : Avalonia.Application
         builder.Services.AddTransient<ProductionViewModel>();
         builder.Services.AddTransient<UsersViewModel>();
         builder.Services.AddTransient<AiSettingsViewModel>();
+        builder.Services.AddTransient<ChatViewModel>();
+        builder.Services.AddSingleton<ErpSerramenti.Desktop.Services.AssistantNavigator>();
+        builder.Services.AddSingleton<ErpSerramenti.Application.Assistant.IAssistantNavigator>(sp => sp.GetRequiredService<ErpSerramenti.Desktop.Services.AssistantNavigator>());
         builder.Services.AddTransient<TechnicalCatalogViewModel>();
         builder.Services.AddTransient<OpeningTypesViewModel>();
         builder.Services.AddTransient<OpeningsViewModel>();

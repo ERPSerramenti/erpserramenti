@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ErpSerramenti.Application.Identity;
+using ErpSerramenti.Desktop.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ErpSerramenti.Desktop.ViewModels;
@@ -13,6 +14,9 @@ public partial class ShellViewModel : ViewModelBase
     private readonly AuthService _auth;
     private readonly ICurrentUser _currentUser;
     private readonly IServiceProvider _services;
+
+    // La chat resta la stessa finché l'utente non esce, così la conversazione non si perde cambiando pagina.
+    private ViewModelBase? _chatPage;
 
     /// <summary>
     /// La pagina corrente visualizzata nella shell.
@@ -62,11 +66,16 @@ public partial class ShellViewModel : ViewModelBase
 
     private void OnLoggedIn()
     {
-        CurrentPage = new MainViewModel(_currentUser, Logout, CreatePage);
+        _chatPage = null;
+        var main = new MainViewModel(_currentUser, Logout, CreatePage);
+        _services.GetRequiredService<AssistantNavigator>().Handler = main.OpenModule;
+        CurrentPage = main;
     }
 
     private void Logout()
     {
+        _services.GetRequiredService<AssistantNavigator>().Handler = null;
+        _chatPage = null;
         _auth.Logout();
         ShowLogin();
     }
@@ -75,6 +84,7 @@ public partial class ShellViewModel : ViewModelBase
     {
         return key switch
         {
+            "chat" => _chatPage ??= CreatePage<ChatViewModel>(),
             "parties" => CreatePage<PartiesViewModel>(),
             "profiles" => CreatePage<ProfileSystemsViewModel>(),
             "materials" => CreatePage<MaterialsViewModel>(),

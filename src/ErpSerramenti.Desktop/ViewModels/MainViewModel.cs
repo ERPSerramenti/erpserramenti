@@ -48,6 +48,7 @@ public partial class MainViewModel : ViewModelBase
 
         Modules = new List<ModuleItem>
         {
+            new("chat", "Assistente", "Chiedi all'AI: clienti, preventivi, listini, tipologie, profili"),
             new("parties", "Anagrafiche", "Clienti, fornitori e produttori di sistemi"),
             new("profiles", "Profili e sistemi", "Produttori, serie e profili importati da DXF/DWG"),
             new("materials", "Materiali e costi", "Costi di profili, vetri, ferramenta e accessori"),
@@ -60,6 +61,19 @@ public partial class MainViewModel : ViewModelBase
         };
 
         SelectedModule = Modules[0];
+    }
+
+    /// <summary>
+    /// Apre il modulo con la chiave indicata; restituisce false se non esiste.
+    /// </summary>
+    /// <param name="key">Chiave del modulo (es. "parties").</param>
+    public bool OpenModule(string key)
+    {
+        var module = Modules.FirstOrDefault(m => string.Equals(m.Key, key, StringComparison.OrdinalIgnoreCase));
+        if (module is null)
+            return false;
+        SelectedModule = module;
+        return true;
     }
 
     partial void OnSelectedModuleChanged(ModuleItem? value)

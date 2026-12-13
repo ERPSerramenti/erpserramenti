@@ -35,6 +35,9 @@ public static class AssistantAreas
     /// </summary>
     public const string Profiles = "profili";
 
+    /// <summary>Apertura delle schermate del programma; sempre disponibile e fuori da <see cref="All"/>.</summary>
+    public const string Navigation = "navigazione";
+
     /// <summary>
     /// Ottiene l'elenco completo di tutte le aree funzionali definite.
     /// </summary>
