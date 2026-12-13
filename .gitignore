@@ -427,3 +427,4 @@ FodyWeavers.xsd
 
 # App macOS creata da scripts/macos/make-app.sh
 dist/
+.DS_Store
