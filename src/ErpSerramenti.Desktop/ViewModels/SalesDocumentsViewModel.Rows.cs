@@ -211,7 +211,9 @@ public partial class SalesDocumentsViewModel
         if (SelectedDocument is null || SelectedLineRow is null)
             return null;
 
-        return new SalesLineEditorViewModel(service, SelectedDocument.Id, SelectedLineRow.Line, editorFactory());
+        var editor = new SalesLineEditorViewModel(service, SelectedDocument.Id, SelectedLineRow.Line, editorFactory());
+        editor.ConfigureCosts(costAnalysisService, SelectedDocument.Date, ShowCost, ShowMargin);
+        return editor;
     }
 
     /// <summary>
@@ -233,6 +235,8 @@ public partial class SalesDocumentsViewModel
             return null;
         }
 
-        return new SalesLineEditorViewModel(service, SelectedDocument.Id, configured, editorFactory(), presetDescription);
+        var editor = new SalesLineEditorViewModel(service, SelectedDocument.Id, configured, editorFactory(), presetDescription);
+        editor.ConfigureCosts(costAnalysisService, SelectedDocument.Date, ShowCost, ShowMargin);
+        return editor;
     }
 }

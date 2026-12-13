@@ -157,6 +157,7 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
             }
 
             UpdateDrawing();
+            await RefreshCostsAsync();
         }
         catch (Exception ex)
         {
@@ -259,7 +260,9 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
             var updatedLine = doc?.Lines.FirstOrDefault(l => l.Id == line!.Id);
             if (updatedLine is not null)
             {
+                line = updatedLine;
                 PriceSummary = BuildPriceSummary(updatedLine);
+                await RefreshCostsAsync();
             }
 
             Saved = true;

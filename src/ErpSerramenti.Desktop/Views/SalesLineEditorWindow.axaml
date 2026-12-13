@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
         xmlns:ctl="using:ErpSerramenti.Desktop.Controls"
+        xmlns:sales="using:ErpSerramenti.Application.Sales"
         x:Class="ErpSerramenti.Desktop.Views.SalesLineEditorWindow"
         x:DataType="vm:SalesLineEditorViewModel"
         Title="{Binding Title}"
@@ -20,8 +21,9 @@
         <!-- Riga 1: Contenuto principale -->
         <Grid Grid.Row="1" ColumnDefinitions="440,*" ColumnSpacing="20">
 
-            <!-- Colonna 0: Disegno finestra -->
-            <Border Grid.Column="0"
+            <!-- Colonna 0: Disegno finestra e analisi costi -->
+            <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="12">
+            <Border Grid.Row="0"
                     Background="{DynamicResource PanelBackgroundBrush}"
                     CornerRadius="10"
                     Padding="16">
@@ -49,6 +51,87 @@
                                FontSize="13" />
                 </Grid>
             </Border>
+
+            <Border Grid.Row="1"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    CornerRadius="10"
+                    Padding="16"
+                    IsVisible="{Binding ShowCosts}">
+              <StackPanel Spacing="6">
+
+                <!-- Intestazione -->
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                  <TextBlock Text="Analisi costi" FontSize="16" FontWeight="SemiBold"
+                             VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding TotalCostText}"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center"/>
+                  <Button Grid.Column="2"
+                          Content="Ricalcola"
+                          Command="{Binding RefreshCostsCommand}"
+                          ToolTip.Tip="Ricalcola i costi con le scelte attuali"
+                          VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Messaggio di stato -->
+                <TextBlock Text="{Binding CostMessage}"
+                           Opacity="0.7"
+                           IsVisible="{Binding CostMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                <!-- Costi mancanti -->
+                <TextBlock Text="{Binding MissingCostsText}"
+                           Foreground="#D9A400"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding HasMissingCosts}"/>
+
+                <!-- Dettaglio gruppi -->
+                <ScrollViewer MaxHeight="260">
+                  <ItemsControl ItemsSource="{Binding Analysis.Groups}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="sales:CostAnalysisGroup">
+                        <StackPanel Spacing="6" Margin="0,4">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding Total, StringFormat={}{0:N2} €}" FontWeight="SemiBold"/>
+                          </Grid>
+                          <ItemsControl ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="sales:CostAnalysisItem">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" TextElement.FontSize="12">
+                                  <TextBlock Text="{Binding Description}"
+                                             TextTrimming="CharacterEllipsis"
+                                             Opacity="0.85"/>
+                                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Quantity, StringFormat={}{0:0.###}}"/>
+                                    <TextBlock Text="{Binding Unit}"/>
+                                    <TextBlock Text=" × "/>
+                                    <TextBlock Text="{Binding UnitAmount, StringFormat={}{0:N2}}"/>
+                                  </StackPanel>
+                                  <TextBlock Grid.Column="2"
+                                             Text="{Binding Total, StringFormat={}{0:N2}}"
+                                             TextAlignment="Right"
+                                             MinWidth="70"/>
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Margine -->
+                <TextBlock Text="{Binding MarginText}"
+                           IsVisible="{Binding ShowMargin}"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap"/>
+
+              </StackPanel>
+            </Border>
+            </Grid>
 
             <!-- Colonna 1: Campi di modifica -->
             <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">

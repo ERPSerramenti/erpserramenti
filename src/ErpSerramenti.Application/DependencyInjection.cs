@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<Sales.PriceListService>();
         services.AddScoped<Sales.PositionPricingService>();
         services.AddScoped<Sales.SalesDocumentService>();
+        services.AddScoped<Sales.CostAnalysisService>();
         services.AddScoped<Sales.SalesDocumentPrintService>();
         services.AddAssistantTools();
         return services;

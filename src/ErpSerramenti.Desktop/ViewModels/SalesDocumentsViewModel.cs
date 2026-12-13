@@ -25,6 +25,7 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     private readonly Func<PositionEditorViewModel> editorFactory;
     private readonly ErpSerramenti.Desktop.Services.AmountsViewStore amountsViewStore;
     private readonly ErpSerramenti.Application.Identity.ICurrentUser currentUser;
+    private readonly CostAnalysisService costAnalysisService;
 
     /// <summary>
     /// Collezione dei documenti visualizzati.
@@ -142,8 +143,10 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
         SalesDocumentPrintService printService,
         Func<PositionEditorViewModel> editorFactory,
         ErpSerramenti.Desktop.Services.AmountsViewStore amountsViewStore,
-        ErpSerramenti.Application.Identity.ICurrentUser currentUser)
+        ErpSerramenti.Application.Identity.ICurrentUser currentUser,
+        CostAnalysisService costAnalysisService)
     {
+        this.costAnalysisService = costAnalysisService;
         this.editorFactory = editorFactory;
         this.amountsViewStore = amountsViewStore;
         this.currentUser = currentUser;
