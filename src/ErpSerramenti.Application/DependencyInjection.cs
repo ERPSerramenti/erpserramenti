@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ArticleService>();
         services.AddScoped<CostRuleService>();
         services.AddScoped<FinishService>();
+        services.AddScoped<CostSettingsService>();
         services.AddScoped<GlassService>();
         services.AddScoped<PartyService>();
         services.AddScoped<PaymentTermService>();

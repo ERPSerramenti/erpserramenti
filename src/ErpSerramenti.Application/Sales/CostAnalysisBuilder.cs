@@ -15,6 +15,8 @@ public static class CostAnalysisBuilder
         ("Ferramenta", "Ferramenta"),
         ("Accessorio", "Accessori"),
         ("Finitura", "Finiture"),
+        ("Manodopera", "Manodopera"),
+        ("Spese generali", "Spese generali"),
     ];
 
     /// <summary>
@@ -101,6 +103,7 @@ public static class CostAnalysisBuilder
         CostUnit.PerMeter => "m",
         CostUnit.PerKilogram => "kg",
         CostUnit.PerSquareMeter => "m²",
+        CostUnit.PerHour => "h",
         _ => unit.ToString(),
     };
 }

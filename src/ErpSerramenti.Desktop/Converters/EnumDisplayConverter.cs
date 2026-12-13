@@ -70,7 +70,8 @@ public sealed class EnumDisplayConverter : IValueConverter
             (CostUnit.PerPiece, "Al pezzo"),
             (CostUnit.PerMeter, "Al metro"),
             (CostUnit.PerKilogram, "Al kg"),
-            (CostUnit.PerSquareMeter, "Al m²"));
+            (CostUnit.PerSquareMeter, "Al m²"),
+            (CostUnit.PerHour, "All'ora"));
 
         Add<UserRole>(
             (UserRole.Administrator, "Amministratore"),

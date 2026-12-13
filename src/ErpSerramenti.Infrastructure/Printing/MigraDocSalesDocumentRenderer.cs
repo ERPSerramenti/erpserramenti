@@ -246,7 +246,7 @@ public sealed class MigraDocSalesDocumentRenderer : ISalesDocumentPdfRenderer
 
         if (includeCosts)
         {
-            AddTotalRow(table, "Costo materiali:", data.Document.TotalCost.ToString("N2", It));
+            AddTotalRow(table, "Costo:", data.Document.TotalCost.ToString("N2", It));
             AddTotalRow(table, "Margine:", data.Document.Margin.ToString("N2", It));
             if (data.Document.MarginPercent.HasValue)
                 AddTotalRow(table, "Margine %:", data.Document.MarginPercent.Value.ToString("N2", It) + "%");
@@ -350,7 +350,7 @@ public sealed class MigraDocSalesDocumentRenderer : ISalesDocumentPdfRenderer
                 var cp = section.AddParagraph();
                 cp.Format.SpaceBefore = Unit.FromMillimeter(2);
                 cp.Format.Alignment = ParagraphAlignment.Right;
-                cp.AddText($"Costo materiali per pezzo: {detail.MaterialCost.ToString("N2", It)}");
+                cp.AddText($"Costo per pezzo: {detail.MaterialCost.ToString("N2", It)}");
             }
 
             var sep = section.AddParagraph();

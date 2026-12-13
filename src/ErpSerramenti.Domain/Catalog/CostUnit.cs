@@ -15,5 +15,8 @@ public enum CostUnit
     PerKilogram,
 
     /// <summary>Costo per metro quadrato.</summary>
-    PerSquareMeter
+    PerSquareMeter,
+
+    /// <summary>All'ora (manodopera, posa).</summary>
+    PerHour
 }

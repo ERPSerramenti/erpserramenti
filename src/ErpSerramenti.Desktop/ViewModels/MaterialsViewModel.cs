@@ -27,14 +27,18 @@ public partial class MaterialsViewModel : ViewModelBase, ILoadablePage
     /// <summary>ViewModel dei prodotti commercializzati.</summary>
     public TradeProductsViewModel TradeProducts { get; }
 
+    /// <summary>ViewModel di manodopera, spese generali e ricarico.</summary>
+    public CostSettingsViewModel CostSettings { get; }
+
     /// <summary>
     /// Costruttore del ViewModel.
     /// </summary>
     /// <param name="finishes">ViewModel finiture.</param>
     /// <param name="articles">ViewModel articoli.</param>
     /// <param name="glasses">ViewModel vetri.</param>
-    public MaterialsViewModel(FinishesViewModel finishes, ArticlesViewModel articles, GlassesViewModel glasses, TradeProductsViewModel tradeProducts)
+    public MaterialsViewModel(FinishesViewModel finishes, ArticlesViewModel articles, GlassesViewModel glasses, TradeProductsViewModel tradeProducts, CostSettingsViewModel costSettings)
     {
+        CostSettings = costSettings;
         TradeProducts = tradeProducts;
         Finishes = finishes;
         Articles = articles;
@@ -51,5 +55,6 @@ public partial class MaterialsViewModel : ViewModelBase, ILoadablePage
         await Articles.LoadCommand.ExecuteAsync(null);
         await Glasses.LoadCommand.ExecuteAsync(null);
         await TradeProducts.LoadCommand.ExecuteAsync(null);
+        await CostSettings.LoadCommand.ExecuteAsync(null);
     }
 }

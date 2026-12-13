@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             x:DataType="vm:CostSettingsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.CostSettingsView">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
+
+            <!-- Titolo e descrizione -->
+            <TextBlock Text="Manodopera, spese generali e ricarico"
+                       FontSize="22" FontWeight="Bold"/>
+            <TextBlock Text="Il costo di un serramento è materiali + manodopera + spese generali. Il ricarico serve a fare il prezzo quando una misura non è nel listino."
+                       Opacity="0.7" TextWrapping="Wrap"/>
+
+            <!-- Card 1: Manodopera -->
+            <Border Background="{DynamicResource PanelBackgroundBrush}"
+                    CornerRadius="10" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Manodopera" FontSize="16" FontWeight="SemiBold"/>
+                    <Grid ColumnDefinitions="260,200" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Costo orario €/h" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                       Value="{Binding LaborHourlyRate}"
+                                       FormatString="N2" Minimum="0" Increment="1"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Minuti per ogni serramento" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                       Value="{Binding LaborMinutesPerPiece}"
+                                       FormatString="N0" Minimum="0" Increment="1"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Minuti in più per ogni anta" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="2" Grid.Column="1"
+                                       Value="{Binding LaborMinutesPerSash}"
+                                       FormatString="N0" Minimum="0" Increment="1"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Minuti in più per ogni m²" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="3" Grid.Column="1"
+                                       Value="{Binding LaborMinutesPerSquareMeter}"
+                                       FormatString="N0" Minimum="0" Increment="1"/>
+                    </Grid>
+                    <TextBlock Text="{Binding ExampleText}"
+                               Opacity="0.8" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 2: Spese generali -->
+            <Border Background="{DynamicResource PanelBackgroundBrush}"
+                    CornerRadius="10" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Spese generali" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock Text="Affitto, energia, macchine, ufficio: una percentuale che si aggiunge a materiali e manodopera."
+                               Opacity="0.7" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="260,200" RowSpacing="8" ColumnSpacing="12">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Spese generali %" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                       Value="{Binding OverheadPercent}"
+                                       FormatString="N2" Minimum="0" Maximum="300" Increment="1"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 3: Ricarico -->
+            <Border Background="{DynamicResource PanelBackgroundBrush}"
+                    CornerRadius="10" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Ricarico per il prezzo dal costo" FontSize="16" FontWeight="SemiBold"/>
+                    <Grid ColumnDefinitions="260,200" RowSpacing="8" ColumnSpacing="12">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Ricarico %" VerticalAlignment="Center"/>
+                        <NumericUpDown Grid.Row="0" Grid.Column="1"
+                                       Value="{Binding MarkupPercent}"
+                                       FormatString="N2" Minimum="0" Maximum="1000" Increment="1"/>
+                    </Grid>
+                    <TextBlock Text="{Binding MarkupText}"
+                               Opacity="0.8" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Messaggi di errore e stato -->
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="#E05555" TextWrapping="Wrap"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <TextBlock Text="{Binding StatusMessage}"
+                       Foreground="#3FA34D" TextWrapping="Wrap"
+                       IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+            <!-- Pulsante Salva -->
+            <Button Content="Salva" Classes="accent"
+                    HorizontalAlignment="Left" MinWidth="140"
+                    Command="{Binding SaveCommand}"/>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

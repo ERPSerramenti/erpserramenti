@@ -17,5 +17,8 @@
         <TabItem Header="Prodotti commercializzati">
             <ContentControl Content="{Binding TradeProducts}" />
         </TabItem>
+        <TabItem Header="Manodopera e ricarico">
+            <ContentControl Content="{Binding CostSettings}" />
+        </TabItem>
     </TabControl>
 </UserControl>

@@ -121,6 +121,45 @@ namespace ErpSerramenti.Infrastructure.SqliteMigrations.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ErpSerramenti.Domain.Catalog.CostSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("LaborHourlyRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("LaborMinutesPerPiece")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("LaborMinutesPerSash")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("LaborMinutesPerSquareMeter")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MarkupPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("OverheadPercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("cost_settings", (string)null);
+                });
+
             modelBuilder.Entity("ErpSerramenti.Domain.Catalog.Finish", b =>
                 {
                     b.Property<int>("Id")

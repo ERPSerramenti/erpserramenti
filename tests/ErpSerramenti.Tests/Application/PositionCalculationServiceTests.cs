@@ -355,4 +355,54 @@ public async Task Calculate_WithHandleHeight_KeepsOnlyMatchingArticles()
             Assert.Equal(CostUnit.PerMeter, line.Unit);
             Assert.Equal(Math.Round(expectedQuantity * 30m, 2), line.Total);
         }
+
+    [Fact]
+    public async Task Calculate_WithCostSettings_AddsLaborAndOverhead()
+    {
+        var seed = await SeedAsync();
+
+        var settingsCtx = _db.CreateContext();
+        await new CostSettingsService(new ErpSerramenti.Infrastructure.Catalog.CostSettingsRepository(settingsCtx))
+            .SaveAsync(new CostSettingsInput(30m, 60m, 15m, 0m, 10m, 0m), CancellationToken.None);
+
+        var ctx = _db.CreateContext();
+        var service = new PositionCalculationService(
+            new OpeningTypeRepository(ctx),
+            new OpeningRepository(ctx),
+            new ProfileRepository(ctx),
+            new HardwareSheetService(new HardwareSheetRepository(ctx), new OpeningRepository(ctx)),
+            new CostRuleService(new CostRuleRepository(ctx)),
+            new FinishRepository(ctx),
+            new AccessoryRepository(ctx),
+            new ArticleRepository(ctx),
+            new ErpSerramenti.Infrastructure.Catalog.CostSettingsRepository(ctx));
+
+        var request = new PositionRequest(
+            OpeningTypeId: seed.OpeningTypeId,
+            SystemId: seed.SystemId,
+            WidthMm: 1000,
+            HeightMm: 1400,
+            FrameProfileId: seed.FrameProfileId,
+            SashProfileId: seed.SashProfileId,
+            GlazingBeadProfileId: seed.BeadProfileId,
+            MullionProfileId: null,
+            GlassId: seed.GlassId,
+            FinishId: null,
+            SelectedOptionValueIds: [],
+            AccessoryIds: [],
+            Date: new DateOnly(2026, 6, 1));
+
+        var result = await service.CalculateAsync(request, CancellationToken.None);
+
+        var labor = Assert.Single(result.CostLines, l => l.Kind == "Manodopera");
+        Assert.Equal(1.25m, labor.Quantity);
+        Assert.Equal(37.50m, labor.Total);
+
+        var overhead = Assert.Single(result.CostLines, l => l.Kind == "Spese generali");
+        var baseForOverhead = result.CostLines
+            .Where(l => l.Kind != "Manodopera" && l.Kind != "Spese generali")
+            .Sum(l => l.Total) + 37.50m;
+        Assert.Equal(Math.Round(baseForOverhead * 0.10m, 2, MidpointRounding.AwayFromZero), overhead.Total);
+        Assert.Equal(result.CostLines.Sum(l => l.Total), result.MaterialCost);
+    }
 }

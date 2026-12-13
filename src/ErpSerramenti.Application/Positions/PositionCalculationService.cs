@@ -21,6 +21,7 @@ public sealed class PositionCalculationService
     private readonly HardwareSheetService _hardwareSheets;
     private readonly CostRuleService _costRules;
     private readonly IFinishRepository _finishes;
+    private readonly ICostSettingsRepository? _costSettings;
     private readonly IAccessoryRepository _accessories;
     private readonly IArticleRepository _articles;
 
@@ -35,8 +36,10 @@ public sealed class PositionCalculationService
         CostRuleService costRules,
         IFinishRepository finishes,
         IAccessoryRepository accessories,
-        IArticleRepository articles)
+        IArticleRepository articles,
+        ICostSettingsRepository? costSettings = null)
     {
+        _costSettings = costSettings;
         _openingTypes = openingTypes;
         _openings = openings;
         _profiles = profiles;
@@ -297,6 +300,13 @@ public sealed class PositionCalculationService
                     finish.CostAmount,
                     finishCost));
             }
+        }
+
+        // f2) Manodopera e spese generali (impostazioni dei costi)
+        if (_costSettings is not null && await _costSettings.GetAsync(ct) is { } settings)
+        {
+            costLines.AddRange(LaborCostCalculator.Calculate(
+                settings, request.WidthMm, request.MaxHeightMm, layout.CountSashes(), MaterialCostCalculator.Sum(costLines)));
         }
 
         // g) Total material cost

@@ -10,6 +10,7 @@ namespace ErpSerramenti.Application.Sales;
 /// </summary>
 public sealed class SalesDocumentService
 {
+    private readonly ErpSerramenti.Application.Catalog.ICostSettingsRepository? costSettings;
     private readonly ISalesDocumentRepository documents;
     private readonly PositionPricingService pricing;
     private readonly PositionCalculationService calculation;
@@ -26,8 +27,10 @@ public sealed class SalesDocumentService
         ISalesDocumentRepository documents,
         PositionPricingService pricing,
         PositionCalculationService calculation,
-        IClock clock)
+        IClock clock,
+        ErpSerramenti.Application.Catalog.ICostSettingsRepository? costSettings = null)
     {
+        this.costSettings = costSettings;
         this.documents = documents;
         this.pricing = pricing;
         this.calculation = calculation;
@@ -481,6 +484,15 @@ public sealed class SalesDocumentService
             ct);
 
         var unitCost = calc.MaterialCost;
+
+        // Misura o tipologia senza prezzo a listino: se c'è un ricarico, il prezzo viene dal costo.
+        if (priceWarning is not null && costSettings is not null
+            && await costSettings.GetAsync(ct) is { } settings
+            && settings.MarkupPriceFor(unitCost) is decimal markupPrice)
+        {
+            unitPrice = markupPrice;
+            priceWarning = $"Prezzo dal costo con ricarico del {settings.MarkupPercent:0.##}%: la misura o la tipologia non è nel listino.";
+        }
 
         var warnings = calc.Warnings.ToList();
         if (priceWarning is not null)
