@@ -2,143 +2,225 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
              x:Class="ErpSerramenti.Desktop.Views.ChatView"
-             x:DataType="vm:ChatViewModel"
-             Margin="16">
+             x:DataType="vm:ChatViewModel">
 
     <UserControl.Styles>
+        <!-- Body: stretch when conversation active, center when empty -->
+        <Style Selector="Grid#Body">
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Grid#Body.empty">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- User bubble: right-aligned, panel background, no white text -->
         <Style Selector="Border.user">
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Background">
-                <SolidColorBrush Color="{DynamicResource SystemAccentColor}" />
-            </Setter>
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="MaxWidth" Value="560" />
         </Style>
+
+        <!-- Assistant bubble: no background, left-aligned -->
         <Style Selector="Border.assistant">
             <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0,8" />
         </Style>
+
+        <!-- Error bubble: red border -->
         <Style Selector="Border.error">
             <Setter Property="BorderBrush" Value="#C62828" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="12,8" />
         </Style>
-        <Style Selector="Border.user SelectableTextBlock">
-            <Setter Property="Foreground" Value="White" />
-        </Style>
+
+        <!-- Suggestion buttons -->
         <Style Selector="Button.suggestion">
             <Setter Property="CornerRadius" Value="16" />
             <Setter Property="Margin" Value="0,4,8,4" />
             <Setter Property="Padding" Value="12,6" />
         </Style>
+
+        <!-- Chat TextBox: remove border/background in all states -->
+        <Style Selector="TextBox.chat /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TextBox.chat:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="TextBox.chat:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
+    <!-- Outer grid: Row 0 = toolbar, Row 1 = body -->
+    <Grid RowDefinitions="Auto,*" Margin="16">
 
-        <!-- Riga 0: Header -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-            <TextBlock Text="Assistente" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Content="Nuova conversazione"
-                    HorizontalAlignment="Right"
-                    Command="{Binding NewConversationCommand}" />
-        </DockPanel>
+        <!-- Row 0: New conversation button, right-aligned -->
+        <Button Grid.Row="0"
+                Content="Nuova conversazione"
+                HorizontalAlignment="Right"
+                Margin="0,0,0,8"
+                Command="{Binding NewConversationCommand}" />
 
-        <!-- Riga 1: Area messaggi -->
-        <ScrollViewer Grid.Row="1" x:Name="MessagesScroll">
-            <StackPanel>
-                <ItemsControl ItemsSource="{Binding Messages}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ChatMessageItem">
-                            <Border CornerRadius="12" Padding="12,8" Margin="0,4" MaxWidth="640"
-                                    Classes.user="{Binding IsUser}"
-                                    Classes.assistant="{Binding IsAssistant}"
-                                    Classes.error="{Binding IsError}">
-                                <SelectableTextBlock Text="{Binding Text}"
-                                                     TextWrapping="Wrap" />
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+        <!-- Row 1: Body -->
+        <Grid Grid.Row="1"
+              x:Name="Body"
+              MaxWidth="760"
+              HorizontalAlignment="Stretch"
+              RowDefinitions="*,Auto,Auto,Auto,Auto"
+              Classes.empty="{Binding ShowSuggestions}">
 
-                <!-- Suggerimenti -->
-                <WrapPanel IsVisible="{Binding ShowSuggestions}" Margin="0,8,0,0">
-                    <ItemsControl ItemsSource="{Binding Suggestions}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
+            <!-- Row 0: Greeting (empty state) OR Messages (active state) -->
+
+            <!-- Greeting -->
+            <StackPanel Grid.Row="0"
+                        IsVisible="{Binding ShowSuggestions}"
+                        Margin="0,0,0,24"
+                        Spacing="8">
+                <TextBlock Text="Cosa facciamo oggi?"
+                           FontSize="30"
+                           FontWeight="Light"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Chiedi all'assistente di cercare, creare o modificare clienti, preventivi, listini, tipologie e profili."
+                           Opacity="0.6"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Messages -->
+            <ScrollViewer Grid.Row="0"
+                          x:Name="MessagesScroll"
+                          IsVisible="{Binding !ShowSuggestions}">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Messages}">
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Button Classes="suggestion"
-                                        Content="{Binding}"
-                                        Command="{Binding $parent[UserControl].((vm:ChatViewModel)DataContext).SendSuggestionCommand}"
-                                        CommandParameter="{Binding}" />
+                            <DataTemplate x:DataType="vm:ChatMessageItem">
+                                <Border CornerRadius="12"
+                                        Padding="12,8"
+                                        Margin="0,4"
+                                        MaxWidth="640"
+                                        Classes.user="{Binding IsUser}"
+                                        Classes.assistant="{Binding IsAssistant}"
+                                        Classes.error="{Binding IsError}">
+                                    <SelectableTextBlock Text="{Binding Text}"
+                                                         TextWrapping="Wrap" />
+                                </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </WrapPanel>
 
-                <!-- Indicatore "Sto pensando…" -->
-                <TextBlock Text="Sto pensando…"
-                           Opacity="0.6"
-                           FontStyle="Italic"
-                           IsVisible="{Binding IsBusy}"
-                           Margin="0,8,0,0" />
-            </StackPanel>
-        </ScrollViewer>
+                    <!-- Thinking indicator -->
+                    <TextBlock Text="Sto pensando…"
+                               Opacity="0.6"
+                               FontStyle="Italic"
+                               IsVisible="{Binding IsBusy}"
+                               Margin="0,8,0,0" />
+                </StackPanel>
+            </ScrollViewer>
 
-        <!-- Riga 2: Scheda di conferma -->
-        <Border Grid.Row="2"
-                IsVisible="{Binding HasPending}"
-                Background="{DynamicResource PanelBackgroundBrush}"
-                BorderThickness="1"
-                CornerRadius="12"
-                Padding="16"
-                Margin="0,8">
+            <!-- Row 1: Confirmation card -->
+            <Border Grid.Row="1"
+                    IsVisible="{Binding HasPending}"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="16"
+                    Margin="0,8">
                 <Border.BorderBrush>
                     <SolidColorBrush Color="{DynamicResource SystemAccentColor}" />
                 </Border.BorderBrush>
-            <StackPanel Spacing="4">
-                <TextBlock Text="Confermi questa operazione?" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding PendingTitle}" TextWrapping="Wrap" />
-                <ItemsControl ItemsSource="{Binding PendingArguments}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:CompileBindings="False">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Text="{Binding Key, StringFormat='{}{0}:'}" Opacity="0.7" />
-                                <TextBlock Text="{Binding Value}" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-                    <Button Content="Conferma" Classes="accent" Command="{Binding ConfirmCommand}" />
-                    <Button Content="Annulla" Command="{Binding CancelCommand}" />
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Confermi questa operazione?" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding PendingTitle}" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding PendingArguments}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{Binding Key, StringFormat='{}{0}:'}" Opacity="0.7" />
+                                    <TextBlock Text="{Binding Value}" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+                        <Button Content="Conferma" Classes="accent" Command="{Binding ConfirmCommand}" />
+                        <Button Content="Annulla" Command="{Binding CancelCommand}" />
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
-        </Border>
+            </Border>
 
-        <!-- Riga 3: ProgressBar -->
-        <ProgressBar Grid.Row="3"
-                     IsIndeterminate="True"
-                     IsVisible="{Binding IsBusy}"
-                     Height="2" />
+            <!-- Row 2: ProgressBar -->
+            <ProgressBar Grid.Row="2"
+                         IsIndeterminate="True"
+                         IsVisible="{Binding IsBusy}"
+                         Height="2" />
 
-        <!-- Riga 4: Input -->
-        <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
-            <TextBox Grid.Column="0"
-                     Text="{Binding Input}"
-                     PlaceholderText="Scrivi una richiesta… (es. crea un cliente Rossi Serramenti)"
-                     AcceptsReturn="False">
-                <TextBox.KeyBindings>
-                    <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
-                </TextBox.KeyBindings>
-            </TextBox>
-            <Button Grid.Column="1"
-                    Content="Invia"
-                    Classes="accent"
-                    Command="{Binding SendCommand}"
-                    Margin="8,0,0,0"
-                    IsDefault="False" />
+            <!-- Row 3: Input box -->
+            <Border Grid.Row="3"
+                    CornerRadius="20"
+                    Padding="14,6,6,6"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderThickness="1"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    Margin="0,8,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Grid.Column="0"
+                             Classes="chat"
+                             Text="{Binding Input}"
+                             PlaceholderText="Scrivi una richiesta… (es. crea un cliente Rossi Serramenti)"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             MinHeight="44"
+                             VerticalContentAlignment="Center"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="False">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="1"
+                            Width="36"
+                            Height="36"
+                            CornerRadius="18"
+                            Classes="accent"
+                            Content="↑"
+                            FontSize="18"
+                            Padding="0"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            VerticalAlignment="Bottom"
+                            Command="{Binding SendCommand}" />
+                </Grid>
+            </Border>
+
+            <!-- Row 4: Suggestions -->
+            <ItemsControl Grid.Row="4"
+                          IsVisible="{Binding ShowSuggestions}"
+                          Margin="0,12,0,0"
+                          HorizontalAlignment="Center"
+                          ItemsSource="{Binding Suggestions}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel HorizontalAlignment="Center" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Button Classes="suggestion"
+                                Content="{Binding}"
+                                Command="{Binding $parent[UserControl].((vm:ChatViewModel)DataContext).SendSuggestionCommand}"
+                                CommandParameter="{Binding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
         </Grid>
-
     </Grid>
 </UserControl>

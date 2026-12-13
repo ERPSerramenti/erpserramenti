@@ -65,16 +65,10 @@ public partial class ChatViewModel(AssistantChatService chat) : ViewModelBase, I
     public ObservableCollection<KeyValuePair<string, string>> PendingArguments { get; } = [];
 
     /// <summary>
-    /// Comando per caricare la pagina e mostrare il messaggio di benvenuto.
+    /// Comando per caricare la pagina: il saluto iniziale è nella vista, quindi non serve altro.
     /// </summary>
     [RelayCommand]
-    private Task Load()
-    {
-        if (Messages.Count == 0)
-            AddWelcome();
-
-        return Task.CompletedTask;
-    }
+    private Task Load() => Task.CompletedTask;
 
     /// <summary>
     /// Comando per inviare il messaggio dell'utente all'assistente.
@@ -148,14 +142,6 @@ public partial class ChatViewModel(AssistantChatService chat) : ViewModelBase, I
         PendingArguments.Clear();
         ShowSuggestions = true;
         Input = string.Empty;
-        AddWelcome();
-    }
-
-    private void AddWelcome()
-    {
-        Messages.Add(new ChatMessageItem(
-            false,
-            "Ciao! Dimmi cosa vuoi fare: cercare un cliente, preparare un preventivo, creare un listino, una tipologia o un profilo…"));
     }
 
     private async Task RunAsync(Func<Task<AssistantReply>> action)
