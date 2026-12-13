@@ -5,7 +5,7 @@ namespace ErpSerramenti.Domain.Sales;
 /// <summary>
 /// Listino di vendita: aggregato principale con tabelle di prezzi e supplementi.
 /// </summary>
-public class PriceList : Entity
+public partial class PriceList : Entity
 {
     private readonly List<PriceTable> _tables = [];
     private readonly List<Surcharge> _surcharges = [];

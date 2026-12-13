@@ -158,6 +158,7 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
 
             UpdateDrawing();
             await RefreshCostsAsync();
+            await LoadProductsAsync();
         }
         catch (Exception ex)
         {

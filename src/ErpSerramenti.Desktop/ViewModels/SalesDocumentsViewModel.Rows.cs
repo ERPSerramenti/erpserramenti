@@ -213,6 +213,7 @@ public partial class SalesDocumentsViewModel
 
         var editor = new SalesLineEditorViewModel(service, SelectedDocument.Id, SelectedLineRow.Line, editorFactory());
         editor.ConfigureCosts(costAnalysisService, SelectedDocument.Date, ShowCost, ShowMargin);
+        editor.ConfigureProducts(tradeProductService, SelectedDocument.PriceListId);
         return editor;
     }
 
@@ -237,6 +238,7 @@ public partial class SalesDocumentsViewModel
 
         var editor = new SalesLineEditorViewModel(service, SelectedDocument.Id, configured, editorFactory(), presetDescription);
         editor.ConfigureCosts(costAnalysisService, SelectedDocument.Date, ShowCost, ShowMargin);
+        editor.ConfigureProducts(tradeProductService, SelectedDocument.PriceListId);
         return editor;
     }
 }

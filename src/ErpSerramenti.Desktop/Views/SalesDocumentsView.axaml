@@ -252,6 +252,7 @@
                                 <Button x:Name="MoreLinesButton" Content="Altre righe ▾">
                                     <Button.Flyout>
                                         <MenuFlyout>
+                                            <MenuItem x:Name="ProductItem" Header="Prodotto commercializzato" />
                                             <MenuItem x:Name="FreeLineItem" Header="Riga libera" />
                                             <MenuItem x:Name="InstallItem" Header="Posa in opera" />
                                             <MenuItem x:Name="DisposalItem" Header="Smaltimento vecchi serramenti" />

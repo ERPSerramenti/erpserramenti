@@ -55,6 +55,14 @@ public sealed class PriceListConfiguration : IEntityTypeConfiguration<PriceList>
         builder.Navigation(p => p.Surcharges)
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        builder.HasMany(p => p.ProductPrices)
+            .WithOne()
+            .HasForeignKey(pp => pp.PriceListId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(p => p.ProductPrices)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.Property(p => p.Version)
             .IsConcurrencyToken();
     }

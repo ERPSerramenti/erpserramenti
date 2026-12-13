@@ -22,6 +22,7 @@ public partial class SalesDocumentsView : UserControl
         LinesGrid.DoubleTapped += (_, _) => OpenLine();
         AddPositionButton.Click += (_, _) => AddLine(configured: true, preset: null);
         FreeLineItem.Click += (_, _) => AddLine(false, null);
+        ProductItem.Click += (_, _) => AddLine(false, null);
         InstallItem.Click += (_, _) => AddLine(false, "Posa in opera");
         DisposalItem.Click += (_, _) => AddLine(false, "Smaltimento vecchi serramenti");
         TransportItem.Click += (_, _) => AddLine(false, "Trasporto");

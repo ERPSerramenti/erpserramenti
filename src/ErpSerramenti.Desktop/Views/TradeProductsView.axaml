@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ErpSerramenti.Desktop.ViewModels"
+             xmlns:dom="using:ErpSerramenti.Domain.Sales"
+             xmlns:cat="using:ErpSerramenti.Domain.Catalog"
+             xmlns:conv="using:ErpSerramenti.Desktop.Converters"
+             x:DataType="vm:TradeProductsViewModel"
+             x:Class="ErpSerramenti.Desktop.Views.TradeProductsView">
+
+    <Grid ColumnDefinitions="*,420">
+
+        <!-- Left: DataGrid -->
+        <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+            <TextBlock Grid.Row="0" Text="Prodotti commercializzati"
+                       FontSize="22" FontWeight="Bold" />
+
+            <TextBlock Grid.Row="1" Opacity="0.7" TextWrapping="Wrap"
+                       Text="Zanzariere, tapparelle, posa e altro che compri o fai e rivendi: costo d'acquisto e prezzo di vendita. Si scelgono nelle righe del preventivo." />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
+                <CheckBox Content="Mostra disattivati"
+                          IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
+                <Button Content="Nuovo" Command="{Binding NewCommand}"
+                        Classes="accent" />
+            </StackPanel>
+
+            <DataGrid Grid.Row="3" IsReadOnly="True"
+                      AutoGenerateColumns="False"
+                      ItemsSource="{Binding Items}"
+                      SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Codice"
+                                        Binding="{Binding Code}"
+                                        Width="120" />
+                    <DataGridTextColumn Header="Descrizione"
+                                        Binding="{Binding Name}"
+                                        Width="*" />
+                    <DataGridTemplateColumn Header="Unità" Width="100">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="dom:TradeProduct">
+                                <TextBlock Text="{Binding Unit, Converter={x:Static conv:EnumDisplayConverter.Instance}}" VerticalAlignment="Center" Margin="12,0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Costo"
+                                        Binding="{Binding PurchaseCost, StringFormat=N2}"
+                                        Width="100" />
+                    <DataGridTextColumn Header="Prezzo"
+                                        Binding="{Binding SalePrice, StringFormat=N2}"
+                                        Width="100" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <!-- Right: Detail panel -->
+        <ScrollViewer Grid.Column="1">
+            <Border Padding="16" Background="{DynamicResource PanelBackgroundBrush}">
+                <StackPanel Spacing="8">
+
+                    <TextBlock Text="Codice" />
+                    <TextBox Text="{Binding Code, Mode=TwoWay}"
+                             PlaceholderText="Codice prodotto" />
+
+                    <TextBlock Text="Descrizione" />
+                    <TextBox Text="{Binding Name, Mode=TwoWay}"
+                             PlaceholderText="Descrizione prodotto" />
+
+                    <TextBlock Text="Unità di misura" />
+                    <ComboBox ItemsSource="{x:Static vm:TradeProductsViewModel.Units}"
+                              SelectedItem="{Binding Unit, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="cat:CostUnit">
+                                <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Text="Costo d'acquisto €" />
+                    <NumericUpDown Value="{Binding PurchaseCost, Mode=TwoWay}"
+                                   FormatString="N2"
+                                   Minimum="0" />
+
+                    <TextBlock Text="Prezzo di vendita base €" />
+                    <NumericUpDown Value="{Binding SalePrice, Mode=TwoWay}"
+                                   FormatString="N2"
+                                   Minimum="0" />
+
+                    <TextBlock Text="{Binding MarginText}"
+                               FontWeight="SemiBold" />
+
+                    <TextBlock Text="Note" />
+                    <TextBox Text="{Binding Notes, Mode=TwoWay}"
+                             AcceptsReturn="True"
+                             MinHeight="60"
+                             PlaceholderText="Note" />
+
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="#E05555"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Foreground="#3FA34D"
+                               IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                    <Button Content="Salva" Command="{Binding SaveCommand}"
+                            Classes="accent" HorizontalAlignment="Stretch" />
+
+                    <Button Content="Attiva/disattiva"
+                            Command="{Binding ToggleActiveCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                    <Border Height="1"
+                            Background="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                            Margin="0,8" />
+
+                    <TextBlock Text="Prezzo in un listino"
+                               FontWeight="SemiBold" />
+
+                    <TextBlock Opacity="0.7" TextWrapping="Wrap"
+                               Text="Se un listino ha un prezzo diverso dal prezzo base, scrivilo qui. Lascia vuoto e salva per usare il prezzo base." />
+
+                    <ComboBox ItemsSource="{Binding PriceListItems}"
+                              SelectedItem="{Binding SelectedPriceList, Mode=TwoWay}"
+                              PlaceholderText="Seleziona listino">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="dom:PriceList">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <NumericUpDown Value="{Binding ListPrice, Mode=TwoWay}"
+                                   FormatString="N2"
+                                   Minimum="0" />
+
+                    <TextBlock Text="{Binding ListPriceInfo}"
+                               Opacity="0.7"
+                               TextWrapping="Wrap" />
+
+                    <Button Content="Salva prezzo del listino"
+                            Command="{Binding SaveListPriceCommand}"
+                            HorizontalAlignment="Stretch" />
+
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>

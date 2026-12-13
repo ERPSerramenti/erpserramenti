@@ -28,7 +28,8 @@ public sealed class PriceListRepository : IPriceListRepository
     {
         IQueryable<PriceList> query = _db.Set<PriceList>()
             .Include(p => p.Tables)
-            .Include(p => p.Surcharges);
+            .Include(p => p.Surcharges)
+            .Include(p => p.ProductPrices);
 
         if (!includeInactive)
         {
@@ -52,6 +53,7 @@ public sealed class PriceListRepository : IPriceListRepository
         if (list is not null)
         {
             await _db.Entry(list).Collection(p => p.Surcharges).LoadAsync(ct);
+            await _db.Entry(list).Collection(p => p.ProductPrices).LoadAsync(ct);
         }
 
         return list;

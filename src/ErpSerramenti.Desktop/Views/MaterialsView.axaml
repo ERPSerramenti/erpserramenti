@@ -14,5 +14,8 @@
         <TabItem Header="Vetri">
             <ContentControl Content="{Binding Glasses}" />
         </TabItem>
+        <TabItem Header="Prodotti commercializzati">
+            <ContentControl Content="{Binding TradeProducts}" />
+        </TabItem>
     </TabControl>
 </UserControl>
