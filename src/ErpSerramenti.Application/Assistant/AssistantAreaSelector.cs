@@ -13,8 +13,8 @@ public static class AssistantAreaSelector
     {
         [AssistantAreas.Customers] = ["client", "anagraf", "fornitor", "partita iva", "telefono", "email"],
         [AssistantAreas.Catalog] = ["articol", "vetr", "ferrament", "guarnizion"],
-        [AssistantAreas.Sales] = ["preventiv", "ordin", "posizion", "finestr", "portafinestr", "totale", "prezzo", "ricalcol"],
-        [AssistantAreas.PriceLists] = ["listin", "prezz"],
+        [AssistantAreas.Sales] = ["preventiv", "ordin", "posizion", "finestr", "portafinestr", "totale", "prezzo", "ricalcol", "cost", "margin", "guadagn"],
+        [AssistantAreas.PriceLists] = ["listin", "prezz", "commercializz", "ricaric", "manodoper", "spese generali", "cost"],
         [AssistantAreas.Technical] = ["tipolog", "apertur", "accessor", "anta", "ante", "cassonett", "davanzal", "zanzarier", "tapparell"],
         [AssistantAreas.Profiles] = ["profil", "sistem", "telai"],
     };
