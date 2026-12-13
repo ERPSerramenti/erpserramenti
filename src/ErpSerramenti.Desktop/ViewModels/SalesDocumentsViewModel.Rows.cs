@@ -42,6 +42,9 @@ public sealed class SalesDocumentRow(SalesDocument document, string customer)
 
     /// <summary>Margine formattato come percentuale, oppure stringa vuota.</summary>
     public string MarginText { get; } = document.MarginPercent is null ? "" : $"{document.MarginPercent:N1}%";
+
+    /// <summary>Costo totale del documento.</summary>
+    public decimal TotalCost { get; } = document.TotalCost;
 }
 
 /// <summary>
@@ -81,6 +84,17 @@ public sealed class SalesLineRow(SalesDocumentLine line)
 
     /// <summary>Margine di riga.</summary>
     public decimal LineMargin { get; } = line.LineMargin;
+
+    /// <summary>Costo unitario.</summary>
+    public decimal UnitCost { get; } = line.UnitCost;
+
+    /// <summary>Costo della riga.</summary>
+    public decimal LineCost { get; } = line.LineCost;
+
+    /// <summary>Margine della riga in percentuale sul totale riga, con una cifra decimale e il simbolo %.</summary>
+    public string MarginPercentText { get; } = line.LineTotal == 0
+        ? ""
+        : $"{Math.Round(line.LineMargin / line.LineTotal * 100m, 1, MidpointRounding.AwayFromZero):N1}%";
 }
 
 public partial class SalesDocumentsViewModel

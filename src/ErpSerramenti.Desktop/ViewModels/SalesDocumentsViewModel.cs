@@ -23,6 +23,8 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     private readonly PriceListService priceLists;
 
     private readonly Func<PositionEditorViewModel> editorFactory;
+    private readonly ErpSerramenti.Desktop.Services.AmountsViewStore amountsViewStore;
+    private readonly ErpSerramenti.Application.Identity.ICurrentUser currentUser;
 
     /// <summary>
     /// Collezione dei documenti visualizzati.
@@ -138,9 +140,14 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
         PartyService parties,
         PriceListService priceLists,
         SalesDocumentPrintService printService,
-        Func<PositionEditorViewModel> editorFactory)
+        Func<PositionEditorViewModel> editorFactory,
+        ErpSerramenti.Desktop.Services.AmountsViewStore amountsViewStore,
+        ErpSerramenti.Application.Identity.ICurrentUser currentUser)
     {
         this.editorFactory = editorFactory;
+        this.amountsViewStore = amountsViewStore;
+        this.currentUser = currentUser;
+        LoadAmountsView();
         Items.CollectionChanged += (_, _) => RebuildRows();
         this.service = service;
         this.printService = printService;

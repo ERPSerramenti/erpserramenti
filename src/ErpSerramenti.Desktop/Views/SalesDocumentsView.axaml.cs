@@ -26,6 +26,7 @@ public partial class SalesDocumentsView : UserControl
         DisposalItem.Click += (_, _) => AddLine(false, "Smaltimento vecchi serramenti");
         TransportItem.Click += (_, _) => AddLine(false, "Trasporto");
         SurveyItem.Click += (_, _) => AddLine(false, "Rilievo misure");
+        DataContextChanged += OnDataContextChangedForAmounts;
     }
 
     /// <summary>
@@ -128,5 +129,67 @@ public partial class SalesDocumentsView : UserControl
 
         await using var stream = await file.OpenWriteAsync();
         await stream.WriteAsync(result.Value.Content);
+    }
+
+    private SalesDocumentsViewModel? observedViewModel;
+
+    /// <summary>
+    /// Gestisce il cambio di DataContext: si aggancia al PropertyChanged
+    /// del ViewModel corrente e applica la visibilità delle colonne.
+    /// </summary>
+    private void OnDataContextChangedForAmounts(object? sender, EventArgs e)
+    {
+        if (observedViewModel is not null)
+            observedViewModel.PropertyChanged -= OnViewModelPropertyChangedForAmounts;
+
+        observedViewModel = DataContext as SalesDocumentsViewModel;
+
+        if (observedViewModel is not null)
+        {
+            observedViewModel.PropertyChanged += OnViewModelPropertyChangedForAmounts;
+            ApplyAmountsView();
+        }
+    }
+
+    /// <summary>
+    /// Reagisce al PropertyChanged del ViewModel: se la proprietà riguarda
+    /// ShowSale, ShowCost o ShowMargin (o è null/vuota) applica la visibilità.
+    /// </summary>
+    private void OnViewModelPropertyChangedForAmounts(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SalesDocumentsViewModel.ShowSale)
+            or nameof(SalesDocumentsViewModel.ShowCost)
+            or nameof(SalesDocumentsViewModel.ShowMargin)
+            or null or "")
+        {
+            ApplyAmountsView();
+        }
+    }
+
+    /// <summary>
+    /// Imposta la visibilità delle colonne in base a ShowSale, ShowCost e ShowMargin del ViewModel.
+    /// </summary>
+    private void ApplyAmountsView()
+    {
+        if (observedViewModel is null)
+            return;
+
+        // Le colonne DataGrid non generano campi da x:Name: si riconoscono dall'intestazione.
+        string[] saleHeaders = ["Imponibile", "Totale", "Prezzo", "Sconto %"];
+        string[] costHeaders = ["Costo", "Costo unit.", "Costo riga"];
+        string[] marginHeaders = ["Margine", "Margine %"];
+
+        foreach (var col in DocumentsGrid.Columns.Concat(LinesGrid.Columns))
+        {
+            var header = col.Header as string;
+            if (header == "Netto")
+                col.IsVisible = observedViewModel.ShowSale && !observedViewModel.ShowMargin; // con i costi c'è poco spazio: basta il totale
+            else if (saleHeaders.Contains(header))
+                col.IsVisible = observedViewModel.ShowSale;
+            else if (costHeaders.Contains(header))
+                col.IsVisible = observedViewModel.ShowCost;
+            else if (marginHeaders.Contains(header))
+                col.IsVisible = observedViewModel.ShowMargin;
+        }
     }
 }

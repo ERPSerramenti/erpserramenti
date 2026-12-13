@@ -23,13 +23,46 @@
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="16" />
         </Style>
+        <Style Selector="ListBox.Segmented">
+            <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="ListBox.Segmented ListBoxItem">
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ListBox.Segmented ListBoxItem /template/ Rectangle#SelectionIndicator">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="ListBox.Segmented ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="ListBox.Segmented ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="ListBox.Segmented ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SystemAccentColor}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="ListBox.Segmented ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SystemAccentColorDark1}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
     </UserControl.Styles>
 
 
     <Grid Margin="20" RowDefinitions="Auto,Auto,*" RowSpacing="12">
 
         <!-- ═══════════════ RIGA 0 — Barra intestazione ═══════════════ -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
 
             <TextBlock Grid.Column="0"
                        Text="Preventivi e ordini"
@@ -50,13 +83,26 @@
                       Width="140"
                       VerticalAlignment="Center" />
 
-            <Button Grid.Column="3"
+            <ListBox Grid.Column="3"
+                     Classes="Segmented"
+                     ItemsSource="{Binding AmountsViewOptions}"
+                     SelectedIndex="{Binding AmountsViewIndex, Mode=TwoWay}"
+                     VerticalAlignment="Center"
+                     ToolTip.Tip="Scegli se vedere i prezzi di vendita, i costi o entrambi con il margine">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+            </ListBox>
+
+            <Button Grid.Column="4"
                     Content="Nuovo preventivo"
                     Command="{Binding NewQuoteCommand}"
                     Classes="accent"
                     VerticalAlignment="Center" />
 
-            <Button Grid.Column="4"
+            <Button Grid.Column="5"
                     Content="Nuovo ordine"
                     Command="{Binding NewOrderCommand}"
                     VerticalAlignment="Center" />
@@ -83,6 +129,7 @@
                 <DataGridTextColumn Header="Righe"     Binding="{Binding LinesCount}"  Width="85" />
                 <DataGridTextColumn Header="Imponibile" Binding="{Binding Taxable, StringFormat={}{0:N2}}" Width="120" />
                 <DataGridTextColumn Header="Totale"    Binding="{Binding Total, StringFormat={}{0:N2}}"   Width="120" />
+                <DataGridTextColumn Header="Costo" Binding="{Binding TotalCost, StringFormat={}{0:N2}}" Width="120" />
                 <DataGridTextColumn Header="Margine"   Binding="{Binding MarginText}"  Width="90" />
             </DataGrid.Columns>
         </DataGrid>
@@ -238,14 +285,17 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#"          Binding="{Binding Sequence}"          Width="50" />
                                 <DataGridTextColumn Header="Tipo"        Binding="{Binding Kind}"             Width="100" />
-                                <DataGridTextColumn Header="Descrizione" Binding="{Binding Description}"      Width="*" />
-                                <DataGridTextColumn Header="Misure"      Binding="{Binding Size}"             Width="120" />
-                                <DataGridTextColumn Header="Q.tà"        Binding="{Binding Quantity}"         Width="80" />
-                                <DataGridTextColumn Header="Prezzo"      Binding="{Binding UnitPrice, StringFormat={}{0:N2}}"      Width="100" />
-                                <DataGridTextColumn Header="Sconto %"    Binding="{Binding DiscountPercent, StringFormat={}{0:N2}}" Width="105" />
-                                <DataGridTextColumn Header="Netto"       Binding="{Binding NetUnitPrice, StringFormat={}{0:N2}}"   Width="100" />
-                                <DataGridTextColumn Header="Totale"      Binding="{Binding LineTotal, StringFormat={}{0:N2}}"      Width="110" />
-                                <DataGridTextColumn Header="Margine"     Binding="{Binding LineMargin, StringFormat={}{0:N2}}"     Width="110" />
+                                <DataGridTextColumn Header="Descrizione" Binding="{Binding Description}"      Width="*" MinWidth="180" />
+                                <DataGridTextColumn Header="Misure"      Binding="{Binding Size}"             Width="100" />
+                                <DataGridTextColumn Header="Q.tà"        Binding="{Binding Quantity}"         Width="72" />
+                                <DataGridTextColumn Header="Prezzo"      Binding="{Binding UnitPrice, StringFormat={}{0:N2}}"      Width="90" />
+                                <DataGridTextColumn Header="Sconto %"    Binding="{Binding DiscountPercent, StringFormat={}{0:N2}}" Width="95" />
+                                <DataGridTextColumn Header="Netto"       Binding="{Binding NetUnitPrice, StringFormat={}{0:N2}}"   Width="90" />
+                                <DataGridTextColumn Header="Totale"      Binding="{Binding LineTotal, StringFormat={}{0:N2}}"      Width="100" />
+                                <DataGridTextColumn Header="Costo unit." Binding="{Binding UnitCost, StringFormat={}{0:N2}}" Width="105" />
+                                <DataGridTextColumn Header="Costo riga" Binding="{Binding LineCost, StringFormat={}{0:N2}}" Width="105" />
+                                <DataGridTextColumn Header="Margine"     Binding="{Binding LineMargin, StringFormat={}{0:N2}}"     Width="90" />
+                                <DataGridTextColumn Header="Margine %" Binding="{Binding MarginPercentText}" Width="105" />
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -258,6 +308,7 @@
 
                         <!-- Colonna sinistra: totali documento -->
                         <Grid Grid.Column="0"
+                              IsVisible="{Binding ShowSale}"
                               RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                               ColumnDefinitions="160,*"
                               ColumnSpacing="8"
@@ -295,6 +346,7 @@
 
                         <!-- Colonna destra: costi e margine -->
                         <Grid Grid.Column="1"
+                              IsVisible="{Binding ShowCost}"
                               RowDefinitions="Auto,Auto,Auto"
                               ColumnDefinitions="160,*"
                               ColumnSpacing="8"
@@ -304,14 +356,16 @@
                                        Text="{Binding SelectedDocument.TotalCost, StringFormat={}{0:N2}}"
                                        HorizontalAlignment="Right" />
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Margine" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Margine" IsVisible="{Binding ShowMargin}" />
                             <TextBlock Grid.Row="1" Grid.Column="1"
                                        Text="{Binding SelectedDocument.Margin, StringFormat={}{0:N2}}"
+                                       IsVisible="{Binding ShowMargin}"
                                        HorizontalAlignment="Right" />
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Margine %" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Margine %" IsVisible="{Binding ShowMargin}" />
                             <TextBlock Grid.Row="2" Grid.Column="1"
                                        Text="{Binding SelectedDocument.MarginPercent, StringFormat={}{0:N1}}"
+                                       IsVisible="{Binding ShowMargin}"
                                        HorizontalAlignment="Right" />
                         </Grid>
                     </Grid>
@@ -360,6 +414,7 @@
                             Margin="0,0,8,8" />
                     <Button x:Name="PrintCostsButton"
                             Content="Stampa con costi"
+                            IsVisible="{Binding ShowCost}"
                             Margin="0,0,8,8" />
                     <Button Content="Elimina"
                             Command="{Binding DeleteDocumentCommand}"

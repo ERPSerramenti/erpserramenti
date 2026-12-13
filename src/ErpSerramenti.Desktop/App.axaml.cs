@@ -97,6 +97,7 @@ public partial class App : Avalonia.Application
         builder.Services.AddTransient<PriceListsViewModel>();
         builder.Services.AddTransient<PositionEditorViewModel>();
         builder.Services.AddTransient<Func<PositionEditorViewModel>>(sp => () => sp.GetRequiredService<PositionEditorViewModel>());
+        builder.Services.AddSingleton<ErpSerramenti.Desktop.Services.AmountsViewStore>(_ => new ErpSerramenti.Desktop.Services.AmountsViewStore());
         builder.Services.AddTransient<SalesDocumentsViewModel>();
         builder.Services.AddTransient<ProductionViewModel>();
         builder.Services.AddTransient<UsersViewModel>();
