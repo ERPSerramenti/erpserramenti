@@ -50,6 +50,8 @@ public static class DependencyInjection
         services.AddScoped<Sales.SalesDocumentService>();
         services.AddScoped<Sales.CostAnalysisService>();
         services.AddScoped<Sales.TradeProductService>();
+        services.AddScoped<Sales.TradeProductCategoryService>();
+        services.AddScoped<Sales.TradeProductImageService>();
         services.AddScoped<Sales.SalesDocumentPrintService>();
         services.AddAssistantTools();
         return services;

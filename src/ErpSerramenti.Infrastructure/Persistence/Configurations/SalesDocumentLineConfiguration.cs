@@ -35,6 +35,11 @@ public sealed class SalesDocumentLineConfiguration : IEntityTypeConfiguration<Sa
         builder.Property<string?>("_configurationJson")
             .HasColumnName("configuration_json");
 
+        builder.HasOne<TradeProduct>()
+            .WithMany()
+            .HasForeignKey(l => l.TradeProductId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.Ignore(l => l.Configuration);
         builder.Ignore(l => l.NetUnitPrice);
         builder.Ignore(l => l.LineTotal);

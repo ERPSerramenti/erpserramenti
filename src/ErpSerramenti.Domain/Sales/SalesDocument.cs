@@ -188,6 +188,17 @@ public class SalesDocument : Entity
     }
 
     /// <summary>
+    /// Collega o scollega un prodotto commercializzato a una riga del documento.
+    /// </summary>
+    /// <param name="lineId">Identificativo della riga.</param>
+    /// <param name="tradeProductId">Identificativo del prodotto commercializzato, o null per scollegare.</param>
+    public void SetLineProduct(int lineId, int? tradeProductId)
+    {
+        EnsureDraft();
+        FindLine(lineId).SetTradeProduct(tradeProductId);
+    }
+
+    /// <summary>
     /// Rimuove una riga dal documento e rinumera i progressivi (solo in stato bozza).
     /// </summary>
     /// <param name="lineId">Identificatore della riga da rimuovere.</param>
@@ -310,6 +321,7 @@ public class SalesDocument : Entity
             var newLine = new SalesDocumentLine(line.Sequence, line.Description, line.Quantity,
                 line.Configuration, line.UnitPrice, line.UnitCost);
             newLine.Update(line.Description, line.Quantity, line.Configuration, line.DiscountPercent);
+            newLine.SetTradeProduct(line.TradeProductId);
             order._lines.Add(newLine);
         }
 

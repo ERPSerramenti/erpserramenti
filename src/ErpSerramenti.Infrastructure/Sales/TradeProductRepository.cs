@@ -22,7 +22,7 @@ public sealed class TradeProductRepository : ITradeProductRepository
     /// <inheritdoc />
     public async Task<IReadOnlyList<TradeProduct>> ListAsync(bool includeInactive, CancellationToken ct)
     {
-        var query = _db.Set<TradeProduct>().AsQueryable();
+        var query = _db.Set<TradeProduct>().Include(tp => tp.Category).AsQueryable();
 
         if (!includeInactive)
             query = query.Where(tp => tp.IsActive);
@@ -36,6 +36,7 @@ public sealed class TradeProductRepository : ITradeProductRepository
     public async Task<TradeProduct?> GetAsync(int id, CancellationToken ct)
     {
         return await _db.Set<TradeProduct>()
+            .Include(tp => tp.Category)
             .FirstOrDefaultAsync(tp => tp.Id == id, ct);
     }
 

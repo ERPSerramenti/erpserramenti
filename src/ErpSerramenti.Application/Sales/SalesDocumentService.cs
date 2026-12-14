@@ -218,6 +218,20 @@ public sealed class SalesDocumentService
     }
 
     /// <summary>
+    /// Collega o scollega un prodotto commercializzato a una riga del documento.
+    /// </summary>
+    /// <param name="id">Identificativo del documento di vendita.</param>
+    /// <param name="lineId">Identificativo della riga.</param>
+    /// <param name="tradeProductId">Identificativo del prodotto commercializzato, o null per scollegare.</param>
+    /// <param name="ct">Token di annullamento.</param>
+    public async Task SetLineProductAsync(int id, int lineId, int? tradeProductId, CancellationToken ct)
+    {
+        var doc = await GetOrThrowAsync(id, ct);
+        doc.SetLineProduct(lineId, tradeProductId);
+        await documents.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
     /// Imposta manualmente il prezzo e il costo di una riga.
     /// </summary>
     /// <param name="id">Identificativo del documento.</param>

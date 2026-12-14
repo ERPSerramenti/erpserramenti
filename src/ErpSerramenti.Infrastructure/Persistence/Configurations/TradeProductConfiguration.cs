@@ -27,7 +27,20 @@ public sealed class TradeProductConfiguration : IEntityTypeConfiguration<TradePr
             .IsRequired()
             .HasMaxLength(200);
 
+        builder.Property(tp => tp.Model)
+            .HasMaxLength(100);
+
+        builder.Property(tp => tp.Finish)
+            .HasMaxLength(100);
+
+        builder.Property(tp => tp.Supplier)
+            .HasMaxLength(100);
+
         builder.Property(tp => tp.Unit)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        builder.Property(tp => tp.OpeningType)
             .HasConversion<string>()
             .HasMaxLength(20);
 
@@ -42,6 +55,13 @@ public sealed class TradeProductConfiguration : IEntityTypeConfiguration<TradePr
 
         builder.Property(tp => tp.IsActive)
             .IsRequired();
+
+        builder.HasOne(tp => tp.Category)
+            .WithMany()
+            .HasForeignKey(tp => tp.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Ignore(tp => tp.HasDoorDetails);
 
         builder.Property(tp => tp.Version)
             .IsConcurrencyToken();

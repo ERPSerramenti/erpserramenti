@@ -15,6 +15,7 @@ public sealed class SalesDocumentPrintService
     private readonly ICompanyProfileReader _company;
     private readonly ISalesDocumentPdfRenderer _renderer;
     private readonly PositionPrintDetailBuilder _positions;
+    private readonly ITradeProductImageRepository _images;
 
     /// <summary>
     /// Inizializza una nuova istanza di <see cref="SalesDocumentPrintService"/>.
@@ -24,13 +25,15 @@ public sealed class SalesDocumentPrintService
         IPartyRepository parties,
         ICompanyProfileReader company,
         ISalesDocumentPdfRenderer renderer,
-        PositionPrintDetailBuilder positions)
+        PositionPrintDetailBuilder positions,
+        ITradeProductImageRepository images)
     {
         _positions = positions;
         _documents = documents;
         _parties = parties;
         _company = company;
         _renderer = renderer;
+        _images = images;
     }
 
     /// <summary>
@@ -38,11 +41,13 @@ public sealed class SalesDocumentPrintService
     /// </summary>
     /// <param name="documentId">Identificativo del documento.</param>
     /// <param name="includeCosts">Se true include colonne e totali di costo/margine.</param>
+    /// <param name="includeImages">Se true stampa l'immagine principale dei prodotti commercializzati collegati alle righe.</param>
     /// <param name="ct">Token di annullamento.</param>
     /// <returns>Byte del file PDF generato.</returns>
     public async Task<byte[]> RenderAsync(
         int documentId,
         bool includeCosts,
+        bool includeImages,
         CancellationToken ct)
     {
         var doc = await _documents.GetAsync(documentId, ct)
@@ -62,8 +67,37 @@ public sealed class SalesDocumentPrintService
                 positions[line.Id] = detail;
         }
 
+        // Immagini principali dei prodotti commercializzati collegati alle righe.
+        IReadOnlyDictionary<int, byte[]>? lineImages = null;
+        if (includeImages)
+        {
+            var eligibleLines = doc.Lines
+                .Where(l => l.TradeProductId != null && l.Configuration == null)
+                .ToList();
+
+            if (eligibleLines.Count > 0)
+            {
+                var productIds = eligibleLines
+                    .Select(l => l.TradeProductId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var byProduct = await _images.MainImagesAsync(productIds, ct);
+
+                var imgDict = new Dictionary<int, byte[]>();
+                foreach (var line in eligibleLines)
+                {
+                    if (byProduct.TryGetValue(line.TradeProductId!.Value, out var img))
+                        imgDict[line.Id] = img;
+                }
+
+                if (imgDict.Count > 0)
+                    lineImages = imgDict;
+            }
+        }
+
         return _renderer.Render(
-            new SalesDocumentPrintData(doc, customer, company, positions),
+            new SalesDocumentPrintData(doc, customer, company, positions, lineImages),
             includeCosts);
     }
 

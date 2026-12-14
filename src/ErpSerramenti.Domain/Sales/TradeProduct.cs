@@ -45,6 +45,27 @@ public class TradeProduct : Entity
     /// <summary>Indica se il prodotto è attivo.</summary>
     public bool IsActive { get; private set; }
 
+    /// <summary>Id della categoria di appartenenza (opzionale).</summary>
+    public int? CategoryId { get; private set; }
+
+    /// <summary>Categoria di appartenenza (navigazione).</summary>
+    public TradeProductCategory? Category { get; private set; }
+
+    /// <summary>Modello della porta (opzionale).</summary>
+    public string? Model { get; private set; }
+
+    /// <summary>Finitura o colore della porta (opzionale).</summary>
+    public string? Finish { get; private set; }
+
+    /// <summary>Tipo di apertura della porta (opzionale).</summary>
+    public DoorOpeningType? OpeningType { get; private set; }
+
+    /// <summary>Fornitore del prodotto (opzionale).</summary>
+    public string? Supplier { get; private set; }
+
+    /// <summary>Indica se il prodotto ha dettagli porta compilati.</summary>
+    public bool HasDoorDetails => Model is not null || Finish is not null || OpeningType is not null || Supplier is not null;
+
     /// <summary>
     /// Aggiorna i dati del prodotto commercializzato.
     /// </summary>
@@ -85,6 +106,33 @@ public class TradeProduct : Entity
     public void Deactivate()
     {
         IsActive = false;
+    }
+
+    /// <summary>
+    /// Imposta la categoria del prodotto.
+    /// </summary>
+    /// <param name="categoryId">Id della categoria (null per rimuovere).</param>
+    public void SetCategory(int? categoryId)
+    {
+        if (categoryId.HasValue && categoryId.Value <= 0)
+            throw new DomainException("L'Id della categoria deve essere maggiore di zero.");
+
+        CategoryId = categoryId;
+    }
+
+    /// <summary>
+    /// Imposta i dettagli della porta interna.
+    /// </summary>
+    /// <param name="model">Modello della porta.</param>
+    /// <param name="finish">Finitura o colore.</param>
+    /// <param name="openingType">Tipo di apertura.</param>
+    /// <param name="supplier">Fornitore.</param>
+    public void SetDoorDetails(string? model, string? finish, DoorOpeningType? openingType, string? supplier)
+    {
+        Model = OptionalText(model, 100, "Il modello");
+        Finish = OptionalText(finish, 100, "La finitura");
+        OpeningType = openingType;
+        Supplier = OptionalText(supplier, 100, "Il fornitore");
     }
 
     /// <summary>
@@ -142,6 +190,18 @@ public class TradeProduct : Entity
         var trimmed = notes.Trim();
         if (trimmed.Length > 500)
             throw new DomainException("Le note non possono superare 500 caratteri.");
+
+        return trimmed;
+    }
+
+    private static string? OptionalText(string? value, int max, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        if (trimmed.Length > max)
+            throw new DomainException($"{fieldName} non può superare {max} caratteri.");
 
         return trimmed;
     }

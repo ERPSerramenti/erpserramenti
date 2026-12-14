@@ -33,6 +33,23 @@ public class SalesDocumentLine : Entity
     /// <summary>Sconto percentuale sulla riga (0..100).</summary>
     public decimal DiscountPercent { get; private set; }
 
+    /// <summary>
+    /// Prodotto commercializzato da cui nasce la riga, null se riga libera senza prodotto o posizione configurata.
+    /// </summary>
+    public int? TradeProductId { get; private set; }
+
+    /// <summary>
+    /// Imposta il prodotto commercializzato collegato alla riga.
+    /// </summary>
+    /// <param name="tradeProductId">Identificativo del prodotto commercializzato, o null per scollegare.</param>
+    internal void SetTradeProduct(int? tradeProductId)
+    {
+        if (tradeProductId is <= 0)
+            throw new DomainException("Il prodotto indicato non è valido.");
+
+        TradeProductId = tradeProductId;
+    }
+
     /// <summary>Configurazione della posizione (null se riga libera).</summary>
     public PositionConfiguration? Configuration
     {

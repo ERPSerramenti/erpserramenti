@@ -961,6 +961,9 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                     b.Property<int>("Sequence")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("TradeProductId")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("UnitCost")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -979,6 +982,8 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DocumentId");
+
+                    b.HasIndex("TradeProductId");
 
                     b.ToTable("sales_document_lines", (string)null);
                 });
@@ -1031,13 +1036,24 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("Finish")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1048,6 +1064,10 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("OpeningType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<decimal>("PurchaseCost")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
@@ -1055,6 +1075,10 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("SalePrice")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("Supplier")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Unit")
                         .IsRequired()
@@ -1067,10 +1091,81 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("Code")
                         .IsUnique();
 
                     b.ToTable("trade_products", (string)null);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Sales.TradeProductCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<bool>("ShowsDoorFields")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("trade_product_categories", (string)null);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Sales.TradeProductImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Thumbnail")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("TradeProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TradeProductId", "SortOrder");
+
+                    b.ToTable("trade_product_images", (string)null);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Technical.Accessory", b =>
@@ -1696,6 +1791,11 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                         .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("ErpSerramenti.Domain.Sales.TradeProduct", null)
+                        .WithMany()
+                        .HasForeignKey("TradeProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Sales.Surcharge", b =>
@@ -1703,6 +1803,25 @@ namespace ErpSerramenti.Infrastructure.Persistence.Migrations
                     b.HasOne("ErpSerramenti.Domain.Sales.PriceList", null)
                         .WithMany("Surcharges")
                         .HasForeignKey("PriceListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Sales.TradeProduct", b =>
+                {
+                    b.HasOne("ErpSerramenti.Domain.Sales.TradeProductCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Sales.TradeProductImage", b =>
+                {
+                    b.HasOne("ErpSerramenti.Domain.Sales.TradeProduct", null)
+                        .WithMany()
+                        .HasForeignKey("TradeProductId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

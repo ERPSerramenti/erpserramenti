@@ -58,6 +58,8 @@ public sealed class TradeProductService
 
         var product = new TradeProduct(normalizedCode, input.Name, input.Unit, input.PurchaseCost, input.SalePrice);
         product.SetNotes(input.Notes);
+        product.SetCategory(input.CategoryId);
+        product.SetDoorDetails(input.Model, input.Finish, input.OpeningType, input.Supplier);
 
         await repository.AddAsync(product, ct);
         await repository.SaveChangesAsync(ct);
@@ -87,6 +89,8 @@ public sealed class TradeProductService
 
         product.Update(normalizedCode, input.Name, input.Unit, input.PurchaseCost, input.SalePrice);
         product.SetNotes(input.Notes);
+        product.SetCategory(input.CategoryId);
+        product.SetDoorDetails(input.Model, input.Finish, input.OpeningType, input.Supplier);
 
         await repository.SaveChangesAsync(ct);
 

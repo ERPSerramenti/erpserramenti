@@ -54,6 +54,9 @@ public static class DependencyInjection
         services.AddScoped<IFinishRepository, FinishRepository>();
         services.AddScoped<ICostSettingsRepository, CostSettingsRepository>();
         services.AddScoped<ErpSerramenti.Application.Sales.ITradeProductRepository, ErpSerramenti.Infrastructure.Sales.TradeProductRepository>();
+        services.AddScoped<ErpSerramenti.Application.Sales.ITradeProductCategoryRepository, ErpSerramenti.Infrastructure.Sales.TradeProductCategoryRepository>();
+        services.AddScoped<ErpSerramenti.Application.Sales.ITradeProductImageRepository, ErpSerramenti.Infrastructure.Sales.TradeProductImageRepository>();
+        services.AddSingleton<ErpSerramenti.Application.Sales.IImageResizer, Printing.SkiaImageResizer>();
         services.AddScoped<IArticleRepository, ArticleRepository>();
         services.AddScoped<IGlassRepository, GlassRepository>();
         services.AddScoped<ICostRuleRepository, CostRuleRepository>();

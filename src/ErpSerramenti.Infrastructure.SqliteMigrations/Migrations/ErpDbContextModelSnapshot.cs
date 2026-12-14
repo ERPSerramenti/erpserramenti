@@ -918,6 +918,9 @@ namespace ErpSerramenti.Infrastructure.SqliteMigrations.Migrations
                     b.Property<int>("Sequence")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("TradeProductId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("UnitCost")
                         .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
@@ -936,6 +939,8 @@ namespace ErpSerramenti.Infrastructure.SqliteMigrations.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DocumentId");
+
+                    b.HasIndex("TradeProductId");
 
                     b.ToTable("sales_document_lines", (string)null);
                 });
@@ -984,13 +989,24 @@ namespace ErpSerramenti.Infrastructure.SqliteMigrations.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Finish")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1001,12 +1017,20 @@ namespace ErpSerramenti.Infrastructure.SqliteMigrations.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OpeningType")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("PurchaseCost")
                         .HasPrecision(18, 4)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("SalePrice")
                         .HasPrecision(18, 4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Supplier")
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Unit")
@@ -1020,10 +1044,77 @@ namespace ErpSerramenti.Infrastructure.SqliteMigrations.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("Code")
                         .IsUnique();
 
                     b.ToTable("trade_products", (string)null);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Sales.TradeProductCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ShowsDoorFields")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("trade_product_categories", (string)null);
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Sales.TradeProductImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Thumbnail")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<int>("TradeProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TradeProductId", "SortOrder");
+
+                    b.ToTable("trade_product_images", (string)null);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Technical.Accessory", b =>
@@ -1635,6 +1726,11 @@ namespace ErpSerramenti.Infrastructure.SqliteMigrations.Migrations
                         .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("ErpSerramenti.Domain.Sales.TradeProduct", null)
+                        .WithMany()
+                        .HasForeignKey("TradeProductId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("ErpSerramenti.Domain.Sales.Surcharge", b =>
@@ -1642,6 +1738,25 @@ namespace ErpSerramenti.Infrastructure.SqliteMigrations.Migrations
                     b.HasOne("ErpSerramenti.Domain.Sales.PriceList", null)
                         .WithMany("Surcharges")
                         .HasForeignKey("PriceListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Sales.TradeProduct", b =>
+                {
+                    b.HasOne("ErpSerramenti.Domain.Sales.TradeProductCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("ErpSerramenti.Domain.Sales.TradeProductImage", b =>
+                {
+                    b.HasOne("ErpSerramenti.Domain.Sales.TradeProduct", null)
+                        .WithMany()
+                        .HasForeignKey("TradeProductId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

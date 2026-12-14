@@ -200,6 +200,20 @@ public sealed class MigraDocSalesDocumentRenderer : ISalesDocumentPdfRenderer
                 cfgRun.Italic = true;
             }
 
+            if (data.LineImages is not null && data.LineImages.TryGetValue(line.Id, out var imgBytes))
+            {
+                var imgPara = descCell.AddParagraph();
+                var img = imgPara.AddImage("base64:" + Convert.ToBase64String(imgBytes));
+                // Porte e foto verticali: altezza massima 45 mm; immagini orizzontali: larghezza 40 mm.
+                using var codec = SkiaSharp.SKCodec.Create(new SkiaSharp.SKMemoryStream(imgBytes));
+                if (codec is not null && codec.Info.Height > codec.Info.Width)
+                    img.Height = Unit.FromMillimeter(45);
+                else
+                    img.Width = Unit.FromMillimeter(40);
+                img.LockAspectRatio = true;
+                imgPara.Format.SpaceBefore = Unit.FromMillimeter(2);
+            }
+
             SetCellTextRight(row, 2, line.Quantity.ToString(It));
             SetCellTextRight(row, 3, line.UnitPrice.ToString("N2", It));
             SetCellTextRight(row, 4, line.DiscountPercent.ToString("N2", It));
