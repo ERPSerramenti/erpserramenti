@@ -213,6 +213,11 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
                 var created = await service.GetAsync(documentId, ct);
                 var newLine = created?.Lines.OrderByDescending(l => l.Sequence).FirstOrDefault();
 
+                if (newLine is not null)
+                {
+                    await SaveProductLinkAsync(newLine.Id, ct);
+                }
+
                 if ((DiscountPercent ?? 0m) > 0m && newLine is not null)
                 {
                     await service.UpdateLineAsync(
@@ -255,6 +260,8 @@ public sealed partial class SalesLineEditorViewModel : ViewModelBase
 
                 await service.SetLinePriceAsync(
                     documentId, line!.Id, UnitPrice ?? 0m, UnitCost ?? 0m, ct);
+
+                await SaveProductLinkAsync(line!.Id, ct);
             }
 
             var doc = await service.GetAsync(documentId, ct);

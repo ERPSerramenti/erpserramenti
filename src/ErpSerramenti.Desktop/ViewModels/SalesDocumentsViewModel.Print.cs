@@ -9,6 +9,12 @@ namespace ErpSerramenti.Desktop.ViewModels;
 public partial class SalesDocumentsViewModel
 {
     /// <summary>
+    /// Se true la stampa mostra l'immagine principale dei prodotti commercializzati (es. porte interne).
+    /// </summary>
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
+    public partial bool PrintImages { get; set; } = true;
+
+    /// <summary>
     /// Renderizza il PDF del documento selezionato.
     /// </summary>
     /// <param name="includeCosts">Se includere i costi nel documento.</param>
@@ -19,7 +25,7 @@ public partial class SalesDocumentsViewModel
 
         try
         {
-            var bytes = await printService.RenderAsync(SelectedDocument.Id, includeCosts, CancellationToken.None);
+            var bytes = await printService.RenderAsync(SelectedDocument.Id, includeCosts, PrintImages, CancellationToken.None);
             return (SalesDocumentPrintService.SuggestedFileName(SelectedDocument), bytes);
         }
         catch (DomainException ex)

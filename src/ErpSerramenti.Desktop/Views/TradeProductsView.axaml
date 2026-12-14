@@ -10,14 +10,24 @@
     <Grid ColumnDefinitions="*,420">
 
         <!-- Left: DataGrid -->
-        <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+        <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
             <TextBlock Grid.Row="0" Text="Prodotti commercializzati"
                        FontSize="22" FontWeight="Bold" />
 
             <TextBlock Grid.Row="1" Opacity="0.7" TextWrapping="Wrap"
-                       Text="Zanzariere, tapparelle, posa e altro che compri o fai e rivendi: costo d'acquisto e prezzo di vendita. Si scelgono nelle righe del preventivo." />
+                       Text="Porte interne, zanzariere, tapparelle, posa e altro che compri o fai e rivendi: costo d'acquisto e prezzo di vendita. Si scelgono nelle righe del preventivo." />
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
+                <ComboBox ItemsSource="{Binding FilterOptions}"
+                          SelectedItem="{Binding SelectedFilter, Mode=TwoWay}"
+                          MinWidth="200"
+                          PlaceholderText="Filtra per categoria">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CategoryFilter">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
                 <CheckBox Content="Mostra disattivati"
                           IsChecked="{Binding ShowInactive, Mode=TwoWay}" />
                 <Button Content="Nuovo" Command="{Binding NewCommand}"
@@ -32,6 +42,9 @@
                     <DataGridTextColumn Header="Codice"
                                         Binding="{Binding Code}"
                                         Width="120" />
+                    <DataGridTextColumn Header="Categoria"
+                                        Binding="{Binding Category.Name}"
+                                        Width="140" />
                     <DataGridTextColumn Header="Descrizione"
                                         Binding="{Binding Name}"
                                         Width="*" />
@@ -50,12 +63,57 @@
                                         Width="100" />
                 </DataGrid.Columns>
             </DataGrid>
+
+            <!-- Category manager -->
+            <Expander Grid.Row="4" Header="Gestisci categorie">
+                <StackPanel Spacing="8" Margin="0,8,0,0">
+                    <ListBox ItemsSource="{Binding Categories}"
+                             SelectedItem="{Binding ManagedCategory, Mode=TwoWay}"
+                             MaxHeight="160">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="dom:TradeProductCategory">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{Binding Name}" />
+                                    <TextBlock Text="· campi porta"
+                                               Opacity="0.6"
+                                               IsVisible="{Binding ShowsDoorFields}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBox Text="{Binding CategoryName, Mode=TwoWay}"
+                             PlaceholderText="Nome della categoria" />
+                    <CheckBox Content="Mostra i campi delle porte (modello, finitura, apertura, fornitore)"
+                              IsChecked="{Binding CategoryIsDoor, Mode=TwoWay}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Aggiungi"
+                                Command="{Binding AddCategoryCommand}"
+                                Classes="accent" />
+                        <Button Content="Salva modifiche"
+                                Command="{Binding UpdateCategoryCommand}" />
+                        <Button Content="Elimina"
+                                Command="{Binding DeleteCategoryCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
         </Grid>
 
         <!-- Right: Detail panel -->
         <ScrollViewer Grid.Column="1">
             <Border Padding="16" Background="{DynamicResource PanelBackgroundBrush}">
                 <StackPanel Spacing="8">
+
+                    <TextBlock Text="Categoria" />
+                    <ComboBox ItemsSource="{Binding Categories}"
+                              SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                              PlaceholderText="Scegli la categoria"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="dom:TradeProductCategory">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
 
                     <TextBlock Text="Codice" />
                     <TextBox Text="{Binding Code, Mode=TwoWay}"
@@ -64,6 +122,32 @@
                     <TextBlock Text="Descrizione" />
                     <TextBox Text="{Binding Name, Mode=TwoWay}"
                              PlaceholderText="Descrizione prodotto" />
+
+                    <!-- Door-specific fields -->
+                    <StackPanel Spacing="8"
+                                IsVisible="{Binding ShowDoorFields}">
+                        <TextBlock Text="Modello" />
+                        <TextBox Text="{Binding DoorModel, Mode=TwoWay}"
+                                 PlaceholderText="Modello porta" />
+
+                        <TextBlock Text="Finitura o colore" />
+                        <TextBox Text="{Binding DoorFinish, Mode=TwoWay}"
+                                 PlaceholderText="Finitura o colore" />
+
+                        <TextBlock Text="Apertura" />
+                        <ComboBox ItemsSource="{x:Static vm:TradeProductsViewModel.OpeningTypes}"
+                                  SelectedItem="{Binding DoorOpening, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="dom:DoorOpeningType">
+                                    <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <TextBlock Text="Fornitore" />
+                        <TextBox Text="{Binding DoorSupplier, Mode=TwoWay}"
+                                 PlaceholderText="Fornitore" />
+                    </StackPanel>
 
                     <TextBlock Text="Unità di misura" />
                     <ComboBox ItemsSource="{x:Static vm:TradeProductsViewModel.Units}"
@@ -108,6 +192,72 @@
                     <Button Content="Attiva/disattiva"
                             Command="{Binding ToggleActiveCommand}"
                             HorizontalAlignment="Stretch" />
+
+                    <Border Height="1"
+                            Background="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                            Margin="0,8" />
+
+                    <!-- Images section -->
+                    <TextBlock Text="Immagini" FontWeight="SemiBold" />
+
+                    <Border x:Name="ImageDropZone"
+                            DragDrop.AllowDrop="True"
+                            CornerRadius="8"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                            Padding="8">
+                        <StackPanel Spacing="8">
+                            <Image Source="{Binding PreviewImage.Content, Converter={x:Static conv:BytesToBitmapConverter.Instance}}"
+                                   Height="240"
+                                   Stretch="Uniform"
+                                   IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                            <ItemsControl ItemsSource="{Binding Images}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="dom:TradeProductImage">
+                                        <StackPanel Margin="0,0,6,6" Spacing="2">
+                                            <Button Padding="2"
+                                                    Command="{Binding $parent[ItemsControl].((vm:TradeProductsViewModel)DataContext).ShowImageCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip.Tip="{Binding FileName}">
+                                                <Image Width="72" Height="72"
+                                                       Stretch="UniformToFill"
+                                                       Source="{Binding Thumbnail, Converter={x:Static conv:BytesToBitmapConverter.Instance}}" />
+                                            </Button>
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <Button Content="★"
+                                                        Padding="6,0"
+                                                        FontSize="12"
+                                                        ToolTip.Tip="Rendi principale"
+                                                        Command="{Binding $parent[ItemsControl].((vm:TradeProductsViewModel)DataContext).SetMainImageCommand}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Content="✕"
+                                                        Padding="6,0"
+                                                        FontSize="12"
+                                                        ToolTip.Tip="Togli"
+                                                        Command="{Binding $parent[ItemsControl].((vm:TradeProductsViewModel)DataContext).RemoveImageCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="{Binding ImagesHint}"
+                                       Opacity="0.7"
+                                       TextWrapping="Wrap" />
+
+                            <Button x:Name="AddImagesButton"
+                                    Content="Aggiungi immagini…"
+                                    IsEnabled="{Binding CanAddImages}"
+                                    HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                    </Border>
 
                     <Border Height="1"
                             Background="{DynamicResource SystemControlForegroundBaseLowBrush}"

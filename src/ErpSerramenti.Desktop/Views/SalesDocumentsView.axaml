@@ -417,6 +417,10 @@
                             Content="Stampa con costi"
                             IsVisible="{Binding ShowCost}"
                             Margin="0,0,8,8" />
+                    <CheckBox Content="Con immagini dei prodotti"
+                              IsChecked="{Binding PrintImages, Mode=TwoWay}"
+                              ToolTip.Tip="Stampa accanto alle righe l'immagine principale dei prodotti commercializzati, per esempio le porte interne."
+                              Margin="0,0,8,8" />
                     <Button Content="Elimina"
                             Command="{Binding DeleteDocumentCommand}"
                             Margin="0,0,8,8" />

@@ -27,6 +27,7 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
     private readonly ErpSerramenti.Application.Identity.ICurrentUser currentUser;
     private readonly CostAnalysisService costAnalysisService;
     private readonly TradeProductService tradeProductService;
+    private readonly TradeProductImageService tradeProductImageService;
 
     /// <summary>
     /// Collezione dei documenti visualizzati.
@@ -146,9 +147,11 @@ public partial class SalesDocumentsViewModel : ViewModelBase, ILoadablePage
         ErpSerramenti.Desktop.Services.AmountsViewStore amountsViewStore,
         ErpSerramenti.Application.Identity.ICurrentUser currentUser,
         CostAnalysisService costAnalysisService,
-        TradeProductService tradeProductService)
+        TradeProductService tradeProductService,
+        TradeProductImageService tradeProductImageService)
     {
         this.tradeProductService = tradeProductService;
+        this.tradeProductImageService = tradeProductImageService;
         this.costAnalysisService = costAnalysisService;
         this.editorFactory = editorFactory;
         this.amountsViewStore = amountsViewStore;

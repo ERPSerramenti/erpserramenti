@@ -66,6 +66,12 @@ public sealed class EnumDisplayConverter : IValueConverter
             (WindowShape.RoundArch, "Arco a tutto sesto"),
             (WindowShape.SegmentalArch, "Arco ribassato"));
 
+        Add<DoorOpeningType>(
+            (DoorOpeningType.Hinged, "Battente"),
+            (DoorOpeningType.PocketSliding, "Scorrevole a scomparsa"),
+            (DoorOpeningType.WallSliding, "Scorrevole esterno muro"),
+            (DoorOpeningType.Folding, "A libro"));
+
         Add<CostUnit>(
             (CostUnit.PerPiece, "Al pezzo"),
             (CostUnit.PerMeter, "Al metro"),

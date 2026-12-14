@@ -16,6 +16,8 @@ public partial class TradeProductsViewModel : ViewModelBase
 {
     private readonly TradeProductService service;
     private readonly PriceListService priceLists;
+    private readonly TradeProductCategoryService categoryService;
+    private readonly TradeProductImageService imageService;
 
     /// <summary>
     /// Unità di misura disponibili.
@@ -134,10 +136,14 @@ public partial class TradeProductsViewModel : ViewModelBase
     /// </summary>
     /// <param name="service">Servizio applicativo prodotti.</param>
     /// <param name="priceLists">Servizio applicativo listini prezzi.</param>
-    public TradeProductsViewModel(TradeProductService service, PriceListService priceLists)
+    /// <param name="categoryService">Servizio applicativo categorie prodotti.</param>
+    /// <param name="imageService">Servizio applicativo immagini prodotti.</param>
+    public TradeProductsViewModel(TradeProductService service, PriceListService priceLists, TradeProductCategoryService categoryService, TradeProductImageService imageService)
     {
         this.service = service;
         this.priceLists = priceLists;
+        this.categoryService = categoryService;
+        this.imageService = imageService;
     }
 
     /// <summary>
@@ -146,12 +152,12 @@ public partial class TradeProductsViewModel : ViewModelBase
     [RelayCommand]
     private async Task LoadAsync()
     {
+        await LoadCategoriesAsync();
+
         var list = await service.ListAsync(ShowInactive, CancellationToken.None);
-        Items.Clear();
-        foreach (var item in list)
-        {
-            Items.Add(item);
-        }
+        allItems.Clear();
+        allItems.AddRange(list);
+        ApplyFilter();
 
         var lists = await priceLists.ListAsync(false, CancellationToken.None);
         PriceListItems.Clear();
@@ -177,6 +183,7 @@ public partial class TradeProductsViewModel : ViewModelBase
             PurchaseCost = value.PurchaseCost;
             SalePrice = value.SalePrice;
             Notes = value.Notes;
+            ApplyExtraFields(value);
         }
         else
         {
@@ -186,10 +193,12 @@ public partial class TradeProductsViewModel : ViewModelBase
             PurchaseCost = null;
             SalePrice = null;
             Notes = null;
+            ApplyExtraFields(null);
         }
 
         ErrorMessage = null;
         UpdateListPrice();
+        _ = LoadImagesAsync(value);
     }
 
     partial void OnSelectedPriceListChanged(PriceList? value) => UpdateListPrice();
@@ -223,6 +232,8 @@ public partial class TradeProductsViewModel : ViewModelBase
         PurchaseCost = null;
         SalePrice = null;
         Notes = null;
+        ApplyExtraFields(null);
+        _ = LoadImagesAsync(null);
         ErrorMessage = null;
         StatusMessage = null;
     }
@@ -235,13 +246,20 @@ public partial class TradeProductsViewModel : ViewModelBase
     {
         try
         {
+            var isNew = SelectedItem is null;
+
             var input = new TradeProductInput(
                 Code,
                 Name,
                 Unit,
                 PurchaseCost ?? 0m,
                 SalePrice ?? 0m,
-                Notes);
+                Notes,
+                SelectedCategory?.Id,
+                ShowDoorFields ? DoorModel : null,
+                ShowDoorFields ? DoorFinish : null,
+                ShowDoorFields ? DoorOpening : null,
+                ShowDoorFields ? DoorSupplier : null);
 
             TradeProduct saved;
             if (SelectedItem is not null)
@@ -254,8 +272,15 @@ public partial class TradeProductsViewModel : ViewModelBase
             }
 
             await LoadAsync();
+            if (!Items.Any(i => i.Id == saved.Id))
+            {
+                SelectedFilter = FilterOptions.FirstOrDefault();
+            }
+
             SelectedItem = Items.FirstOrDefault(i => i.Id == saved.Id);
-            StatusMessage = "Prodotto salvato.";
+            StatusMessage = isNew
+                ? "Prodotto salvato. Ora puoi aggiungere le immagini."
+                : "Prodotto salvato.";
             ErrorMessage = null;
         }
         catch (DomainException ex)

@@ -4,6 +4,7 @@
         xmlns:ctl="using:ErpSerramenti.Desktop.Controls"
         xmlns:sales="using:ErpSerramenti.Application.Sales"
         xmlns:dom="using:ErpSerramenti.Domain.Sales"
+        xmlns:conv="using:ErpSerramenti.Desktop.Converters"
         x:Class="ErpSerramenti.Desktop.Views.SalesLineEditorWindow"
         x:DataType="vm:SalesLineEditorViewModel"
         Title="{Binding Title}"
@@ -147,19 +148,80 @@
 
                         <StackPanel Spacing="6" IsVisible="{Binding HasProducts}">
                             <TextBlock Text="Prodotto commercializzato (facoltativo)" FontWeight="SemiBold" />
-                            <ComboBox ItemsSource="{Binding Products}"
-                                      SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
-                                      PlaceholderText="Scegli un prodotto per compilare descrizione, prezzo e costo"
+
+                            <ComboBox ItemsSource="{Binding ProductCategories}"
+                                      SelectedItem="{Binding SelectedProductCategory, Mode=TwoWay}"
                                       HorizontalAlignment="Stretch">
                                 <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="dom:TradeProduct">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding Name}" />
-                                        </StackPanel>
+                                    <DataTemplate x:DataType="vm:CategoryFilter">
+                                        <TextBlock Text="{Binding Name}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <ComboBox Grid.Column="0"
+                                          ItemsSource="{Binding Products}"
+                                          SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
+                                          PlaceholderText="Scegli un prodotto per compilare descrizione, prezzo e costo"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ProductChoice">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Border Width="40" Height="40" CornerRadius="4" ClipToBounds="True"
+                                                        IsVisible="{Binding HasThumbnail}">
+                                                    <Image Stretch="UniformToFill"
+                                                           Source="{Binding Thumbnail, Converter={x:Static conv:BytesToBitmapConverter.Instance}}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Product.Code}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Product.Name}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1"
+                                        Content="Scollega"
+                                        Command="{Binding ClearProductCommand}"
+                                        ToolTip.Tip="Toglie il collegamento al prodotto (descrizione e prezzi restano)" />
+                            </Grid>
+
+                            <Image Height="160"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Left"
+                                   Source="{Binding SelectedProduct.Thumbnail, Converter={x:Static conv:BytesToBitmapConverter.Instance}}"
+                                   IsVisible="{Binding SelectedProduct.HasThumbnail, FallbackValue=False}" />
+
+                            <StackPanel Spacing="6" IsVisible="{Binding IsDoorProduct}">
+                                <TextBlock Text="Misure della porta" FontWeight="SemiBold" />
+                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Larghezza vano mm" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="Altezza vano mm" />
+
+                                    <NumericUpDown Grid.Row="1" Grid.Column="0"
+                                                   Value="{Binding DoorWidthMm}"
+                                                   Minimum="0" FormatString="0"
+                                                   HorizontalAlignment="Stretch" />
+                                    <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                                   Value="{Binding DoorHeightMm}"
+                                                   Minimum="0" FormatString="0"
+                                                   HorizontalAlignment="Stretch" />
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Senso di apertura" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="Spessore muro mm" />
+
+                                    <ComboBox Grid.Row="3" Grid.Column="0"
+                                              ItemsSource="{x:Static vm:SalesLineEditorViewModel.DoorHands}"
+                                              SelectedItem="{Binding DoorHand, Mode=TwoWay}"
+                                              HorizontalAlignment="Stretch"
+                                              PlaceholderText="Sinistra o destra" />
+                                    <NumericUpDown Grid.Row="3" Grid.Column="1"
+                                                   Value="{Binding WallThicknessMm}"
+                                                   Minimum="0" FormatString="0"
+                                                   HorizontalAlignment="Stretch" />
+                                </Grid>
+                                <TextBlock Opacity="0.7" TextWrapping="Wrap"
+                                           Text="Le misure vanno nella descrizione della riga." />
+                            </StackPanel>
                         </StackPanel>
 
                         <TextBlock Text="Descrizione" FontWeight="SemiBold" />
