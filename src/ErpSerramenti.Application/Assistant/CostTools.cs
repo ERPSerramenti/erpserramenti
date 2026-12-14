@@ -14,7 +14,8 @@ public sealed class CostTools(
     SalesDocumentService documents,
     CostAnalysisService costAnalysis,
     TradeProductService products,
-    CostSettingsService costSettings) : IAssistantToolProvider
+    CostSettingsService costSettings,
+    TradeProductCategoryService categories) : IAssistantToolProvider
 {
     /// <inheritdoc />
     public IEnumerable<AssistantTool> GetTools()
@@ -30,7 +31,12 @@ public sealed class CostTools(
             AssistantAreas.Sales);
 
         yield return new AssistantTool(
-            AIFunctionFactory.Create(ListTradeProductsAsync, "list_trade_products", "Elenca i prodotti commercializzati (acquistati e rivenduti) con costo e prezzo di vendita, filtro opzionale per testo."),
+            AIFunctionFactory.Create(ListTradeProductCategoriesAsync, "list_trade_product_categories", "Elenca le categorie dei prodotti commercializzati (per esempio Porte interne) e se mostrano i campi delle porte."),
+            AssistantToolKind.Read,
+            AssistantAreas.PriceLists);
+
+        yield return new AssistantTool(
+            AIFunctionFactory.Create(ListTradeProductsAsync, "list_trade_products", "Elenca i prodotti commercializzati (acquistati e rivenduti, per esempio porte interne) con categoria, costo e prezzo di vendita; filtri opzionali per testo e categoria."),
             AssistantToolKind.Read,
             AssistantAreas.PriceLists);
 
@@ -82,7 +88,7 @@ public sealed class CostTools(
                 line.UnitCost,
                 line.LineTotal,
                 line.LineCost,
-                lineMargin,
+                line.LineMargin,
                 marginPercent);
         }).ToList();
 
@@ -106,8 +112,16 @@ public sealed class CostTools(
         return await costAnalysis.AnalyzeAsync(line.Configuration, doc.Date, line.NetUnitPrice, ct);
     }
 
+    private async Task<IReadOnlyList<TradeProductCategorySummary>> ListTradeProductCategoriesAsync(
+        CancellationToken ct = default)
+    {
+        var all = await categories.ListAsync(ct);
+        return all.Select(c => new TradeProductCategorySummary(c.Id, c.Name, c.ShowsDoorFields)).ToList();
+    }
+
     private async Task<IReadOnlyList<TradeProductSummary>> ListTradeProductsAsync(
         [Description("Testo da cercare nel codice o nel nome del prodotto")] string? text = null,
+        [Description("Nome della categoria, per esempio Porte interne (opzionale)")] string? category = null,
         CancellationToken ct = default)
     {
         var all = await products.ListAsync(false, ct);
@@ -115,18 +129,10 @@ public sealed class CostTools(
             .Where(p => string.IsNullOrEmpty(text)
                 || p.Code.Contains(text, StringComparison.OrdinalIgnoreCase)
                 || p.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Where(p => string.IsNullOrEmpty(category)
+                || string.Equals(p.Category?.Name, category, StringComparison.OrdinalIgnoreCase))
             .Take(30)
-            .Select(p => new TradeProductSummary(
-                p.Id,
-                p.Code,
-                p.Name,
-                UnitLabel(p.Unit),
-                p.PurchaseCost,
-                p.SalePrice,
-                p.SalePrice == 0
-                    ? null
-                    : Math.Round((p.SalePrice - p.PurchaseCost) / p.SalePrice * 100m, 2),
-                p.Notes))
+            .Select(p => ToSummary(p, p.Category?.Name))
             .ToList();
         return filtered;
     }
@@ -138,21 +144,17 @@ public sealed class CostTools(
         [Description("Prezzo di vendita")] decimal salePrice,
         [Description("Unità di misura (pz, m, kg, m2, h)")] string unit = "pz",
         [Description("Note del prodotto")] string? notes = null,
+        [Description("Nome della categoria, per esempio Porte interne (opzionale)")] string? category = null,
+        [Description("Modello del prodotto (opzionale)")] string? model = null,
+        [Description("Finitura del prodotto (opzionale)")] string? finish = null,
+        [Description("Tipo di apertura (opzionale: battente, scorrevole a scomparsa, scorrevole esterno muro, a libro)")] string? opening = null,
+        [Description("Fornitore del prodotto (opzionale)")] string? supplier = null,
         CancellationToken ct = default)
     {
-        var input = new TradeProductInput(code, name, ParseUnit(unit), purchaseCost, salePrice, notes);
+        var categoryId = await ResolveCategoryIdAsync(category, ct);
+        var input = new TradeProductInput(code, name, ParseUnit(unit), purchaseCost, salePrice, notes, categoryId, model, finish, ParseOpening(opening), supplier);
         var result = await products.CreateAsync(input, ct);
-        return new TradeProductSummary(
-            result.Id,
-            result.Code,
-            result.Name,
-            UnitLabel(result.Unit),
-            result.PurchaseCost,
-            result.SalePrice,
-            result.SalePrice == 0
-                ? null
-                : Math.Round((result.SalePrice - result.PurchaseCost) / result.SalePrice * 100m, 2),
-            result.Notes);
+        return ToSummary(result, category);
     }
 
     private async Task<TradeProductSummary> UpdateTradeProductAsync(
@@ -163,31 +165,36 @@ public sealed class CostTools(
         [Description("Nuovo prezzo di vendita (opzionale)")] decimal? salePrice = null,
         [Description("Nuova unità di misura (opzionale)")] string? unit = null,
         [Description("Nuove note (opzionale)")] string? notes = null,
+        [Description("Nome della categoria, per esempio Porte interne (opzionale)")] string? category = null,
+        [Description("Nuovo modello (opzionale)")] string? model = null,
+        [Description("Nuova finitura (opzionale)")] string? finish = null,
+        [Description("Nuovo tipo di apertura (opzionale: battente, scorrevole a scomparsa, scorrevole esterno muro, a libro)")] string? opening = null,
+        [Description("Nuovo fornitore (opzionale)")] string? supplier = null,
         CancellationToken ct = default)
     {
         var existing = await products.GetAsync(id, ct)
             ?? throw new InvalidOperationException("Prodotto non trovato.");
 
+        var categoryId = category is null ? existing.CategoryId : await ResolveCategoryIdAsync(category, ct);
         var input = new TradeProductInput(
             code ?? existing.Code,
             name ?? existing.Name,
             unit is not null ? ParseUnit(unit) : existing.Unit,
             purchaseCost ?? existing.PurchaseCost,
             salePrice ?? existing.SalePrice,
-            notes ?? existing.Notes);
+            notes ?? existing.Notes,
+            categoryId,
+            model ?? existing.Model,
+            finish ?? existing.Finish,
+            opening is null ? existing.OpeningType : ParseOpening(opening),
+            supplier ?? existing.Supplier);
 
-        var result = await products.UpdateAsync(id, input, ct);
-        return new TradeProductSummary(
-            result.Id,
-            result.Code,
-            result.Name,
-            UnitLabel(result.Unit),
-            result.PurchaseCost,
-            result.SalePrice,
-            result.SalePrice == 0
-                ? null
-                : Math.Round((result.SalePrice - result.PurchaseCost) / result.SalePrice * 100m, 2),
-            result.Notes);
+        await products.UpdateAsync(id, input, ct);
+
+        var reloaded = await products.GetAsync(id, ct)
+            ?? throw new InvalidOperationException("Prodotto non trovato dopo l'aggiornamento.");
+
+        return ToSummary(reloaded, reloaded.Category?.Name);
     }
 
     private async Task<string> SetTradeProductListPriceAsync(
@@ -241,6 +248,39 @@ public sealed class CostTools(
             saved.MarkupPercent);
     }
 
+    private async Task<int?> ResolveCategoryIdAsync(string? name, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+
+        var all = await categories.ListAsync(ct);
+        var match = all.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+            throw new InvalidOperationException($"Categoria {name} non trovata.");
+
+        return match.Id;
+    }
+
+    private static TradeProductSummary ToSummary(TradeProduct p, string? categoryName)
+    {
+        return new TradeProductSummary(
+            p.Id,
+            p.Code,
+            p.Name,
+            categoryName,
+            UnitLabel(p.Unit),
+            p.PurchaseCost,
+            p.SalePrice,
+            p.SalePrice == 0
+                ? null
+                : Math.Round((p.SalePrice - p.PurchaseCost) / p.SalePrice * 100m, 2),
+            p.Model,
+            p.Finish,
+            p.OpeningType?.ToString(),
+            p.Supplier,
+            p.Notes);
+    }
+
     private static CostUnit ParseUnit(string unit)
     {
         var normalized = unit.Trim().ToLowerInvariant();
@@ -264,6 +304,22 @@ public sealed class CostTools(
         CostUnit.PerHour => "h",
         _ => throw new InvalidOperationException($"Unità sconosciuta: {u}"),
     };
+
+    private static DoorOpeningType? ParseOpening(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var normalized = value.Trim().ToLowerInvariant();
+        return normalized switch
+        {
+            "battente" or "hinged" => DoorOpeningType.Hinged,
+            "scomparsa" or "scorrevole a scomparsa" or "pocketsliding" => DoorOpeningType.PocketSliding,
+            "esterno muro" or "scorrevole esterno muro" or "wallsliding" => DoorOpeningType.WallSliding,
+            "libro" or "a libro" or "folding" => DoorOpeningType.Folding,
+            _ => throw new InvalidOperationException("Apertura non riconosciuta: usa battente, scorrevole a scomparsa, scorrevole esterno muro o a libro."),
+        };
+    }
 }
 
 /// <summary>
@@ -299,11 +355,21 @@ public sealed record TradeProductSummary(
     int Id,
     string Code,
     string Name,
+    string? Category,
     string Unit,
     decimal PurchaseCost,
     decimal SalePrice,
     decimal? MarginPercent,
+    string? Model,
+    string? Finish,
+    string? OpeningType,
+    string? Supplier,
     string? Notes);
+
+/// <summary>
+/// Riepilogo di una categoria di prodotti commercializzati.
+/// </summary>
+public sealed record TradeProductCategorySummary(int Id, string Name, bool ShowsDoorFields);
 
 /// <summary>
 /// Riepilogo delle impostazioni di costo.
